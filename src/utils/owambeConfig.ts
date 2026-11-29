@@ -71,7 +71,7 @@ export const STANDARD_DEMO_TABLES: TableFundRecord[] = [
     status: "collecting",
     contributions: [
       { slot: 1, name: "Paylode Squad Leader", email: "admin@paylodeservices.com", phone: "08012345678", paid: true, amount: 500, paidAt: "2026-11-24 20:00" },
-      { slot: 2, name: "Squad Member #2 (Test Seat)", paid: false, amount: 500 },
+      { slot: 2, name: "Squad Member #2 (Paid via Paylode)", email: "admin@paylodeservices.com", paid: true, amount: 500, paidAt: "2026-11-29 16:30" },
       { slot: 3, name: "Squad Member #3 (Test Seat)", paid: false, amount: 500 },
       { slot: 4, name: "Squad Member #4 (Test Seat)", paid: false, amount: 500 },
       { slot: 5, name: "Squad Member #5 (Test Seat)", paid: false, amount: 500 },

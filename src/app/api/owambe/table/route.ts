@@ -50,19 +50,7 @@ export async function GET(req: NextRequest) {
     }
     const cleanTarget = lookupTarget.toLowerCase();
 
-    // 1. Check standard demo tables (e.g. test-500, test-table, owambe-lekki-babes)
-    const demoFound = STANDARD_DEMO_TABLES.find(
-      (t) =>
-        t.id.toLowerCase() === cleanTarget ||
-        (t.id === "test-500" &&
-          (cleanTarget === "test-table" || cleanTarget === "test" || cleanTarget === "500"))
-    );
-
-    if (demoFound && id) {
-      return NextResponse.json({ success: true, table: demoFound });
-    }
-
-    // 2. Query Supabase Cloud Database for persistent tables created across any device
+    // 1. Query Supabase Cloud Database for persistent tables created across any device
     const supabase = createAdminClient();
 
     // Clean digits if searching by phone
@@ -110,6 +98,18 @@ export async function GET(req: NextRequest) {
           }
         } catch (_) {}
       }
+    }
+
+    // 2. Fallback to standard demo tables if not modified in database
+    const demoFound = STANDARD_DEMO_TABLES.find(
+      (t) =>
+        t.id.toLowerCase() === cleanTarget ||
+        (t.id === "test-500" &&
+          (cleanTarget === "test-table" || cleanTarget === "test" || cleanTarget === "500"))
+    );
+
+    if (demoFound) {
+      return NextResponse.json({ success: true, table: demoFound });
     }
 
     // Fallback check demo tables for query
@@ -188,18 +188,40 @@ export async function PUT(req: NextRequest) {
 
     const supabase = createAdminClient();
 
-    const { error } = await supabase
+    const { data: existing } = await supabase
       .from("feedback")
-      .update({
-        message: JSON.stringify(updatedFund),
-        name: updatedFund.squadName,
-        country_code: updatedFund.leaderPhone || "",
-      })
+      .select("id")
       .eq("category", "owambe_table")
-      .eq("location", updatedFund.id);
+      .eq("location", updatedFund.id)
+      .limit(1);
 
-    if (error) {
-      console.error("[Owambe Table PUT Error]:", error);
+    if (existing && existing.length > 0) {
+      const { error } = await supabase
+        .from("feedback")
+        .update({
+          message: JSON.stringify(updatedFund),
+          name: updatedFund.squadName,
+          country_code: updatedFund.leaderPhone || "",
+        })
+        .eq("id", existing[0].id);
+
+      if (error) {
+        console.error("[Owambe Table PUT Update Error]:", error);
+      }
+    } else {
+      const { error } = await supabase.from("feedback").insert({
+        category: "owambe_table",
+        name: updatedFund.squadName,
+        email: updatedFund.leaderEmail || "admin@paylodeservices.com",
+        location: updatedFund.id,
+        country_code: updatedFund.leaderPhone || "",
+        source_url: updatedFund.id,
+        message: JSON.stringify(updatedFund),
+      });
+
+      if (error) {
+        console.error("[Owambe Table PUT Insert Error]:", error);
+      }
     }
 
     return NextResponse.json({ success: true });

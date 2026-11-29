@@ -198,6 +198,18 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
     );
     if (demoFound) {
       setFund(demoFound as TableFundState);
+      // Fetch latest cloud state so payments made from any device sync immediately
+      fetch(`/api/owambe/table?id=${encodeURIComponent(fundId)}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.table) {
+            setFund(data.table);
+            if (typeof window !== "undefined") {
+              localStorage.setItem(`table_fund_${fundId}`, JSON.stringify(data.table));
+            }
+          }
+        })
+        .catch(() => {});
       return;
     }
 
