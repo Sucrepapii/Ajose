@@ -16,7 +16,7 @@ export function MarketingNavClient({ isLoggedIn }: MarketingNavClientProps) {
   // Close when window resized to desktop
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 768) {
+      if (window.innerWidth >= 1024) {
         setIsOpen(false);
       }
     };
@@ -38,54 +38,48 @@ export function MarketingNavClient({ isLoggedIn }: MarketingNavClientProps) {
 
   return (
     <>
-      {/* Desktop Links */}
-      <nav className="hidden md:flex items-center gap-8">
-        <Link className="text-sm font-medium hover:text-[#C5A059] transition-colors text-white" href="/#how-it-works">
+      {/* Desktop / Landscape Tablet Links (>= 1024px) */}
+      <nav className="hidden lg:flex items-center gap-4 xl:gap-7">
+        <Link className="text-xs xl:text-sm font-medium hover:text-[#C5A059] transition-colors text-white whitespace-nowrap" href="/#how-it-works">
           How it Works
         </Link>
-        <Link className="text-sm font-medium hover:text-[#C5A059] transition-colors text-white" href="/#features">
+        <Link className="text-xs xl:text-sm font-medium hover:text-[#C5A059] transition-colors text-white whitespace-nowrap" href="/#features">
           Features
         </Link>
-        <Link className="text-sm font-medium hover:text-[#D4A843] transition-colors text-[#F3EEE3] flex items-center gap-1.5" href="/#mobile-app">
+        <Link className="text-xs xl:text-sm font-medium hover:text-[#D4A843] transition-colors text-[#F3EEE3] flex items-center gap-1.5 whitespace-nowrap" href="/#mobile-app">
           <span>Mobile App</span>
         </Link>
-        <Link className="text-sm font-medium hover:text-[#D4A843] transition-colors text-[#F3EEE3]" href="/about">
+        <Link className="text-xs xl:text-sm font-medium hover:text-[#D4A843] transition-colors text-[#F3EEE3] whitespace-nowrap" href="/about">
           About
         </Link>
         {!isOwambeExpired() && (
           <Link 
-            className="text-xs font-bold text-[#D4A843] hover:text-[#f4d388] transition-colors flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.08] border border-[#D4A843]/40 hover:bg-white/[0.12] shadow-xs" 
+            className="text-xs font-bold text-[#D4A843] hover:text-[#f4d388] transition-colors flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.08] border border-[#D4A843]/40 hover:bg-white/[0.12] shadow-xs whitespace-nowrap" 
             href="/owambe"
           >
             <PartyPopper className="h-3.5 w-3.5 text-[#D4A843]" />
             <span>Owambe Table Fund</span>
           </Link>
         )}
-        {/* DIASPORA PORTAL (Commented out until international payment rail is connected)
-        <Link className="text-sm font-medium hover:text-[#C5A059] transition-colors text-white" href="/diaspora">
-          Diaspora
-        </Link>
-        */}
 
-        
         {isLoggedIn ? (
           <Link
-            className="text-sm font-bold bg-[#D4A843] text-[#0B3022] px-6 py-2.5 rounded-full hover:bg-[#e0b654] transition-all shadow-md flex items-center gap-2"
+            className="text-xs xl:text-sm font-bold bg-[#D4A843] text-[#0B3022] px-5 xl:px-6 py-2.5 rounded-full hover:bg-[#e0b654] transition-all shadow-md flex items-center gap-2 whitespace-nowrap"
             href="/dashboard"
           >
             <span>Dashboard</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         ) : (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 xl:gap-4 shrink-0">
             <Link 
               href="/login" 
-              className="text-sm font-medium text-[#F3EEE3]/90 hover:text-[#D4A843] transition-colors"
+              className="text-xs xl:text-sm font-medium text-[#F3EEE3]/90 hover:text-[#D4A843] transition-colors whitespace-nowrap"
             >
               Log in
             </Link>
             <Link
-              className="text-sm font-bold bg-[#D4A843] text-[#0B3022] px-6 py-2.5 rounded-full hover:bg-[#e0b654] transition-all shadow-md"
+              className="text-xs xl:text-sm font-bold bg-[#D4A843] text-[#0B3022] px-4 xl:px-6 py-2.5 rounded-full hover:bg-[#e0b654] transition-all shadow-md whitespace-nowrap"
               href="/signup"
             >
               Create a Group Free
@@ -94,19 +88,19 @@ export function MarketingNavClient({ isLoggedIn }: MarketingNavClientProps) {
         )}
       </nav>
 
-      {/* Mobile Burger Button */}
-      <div className="md:hidden flex items-center gap-3">
+      {/* Mobile & Portrait Tablet Burger Button (< 1024px) */}
+      <div className="lg:hidden flex items-center gap-2.5 sm:gap-3">
         {isLoggedIn ? (
           <Link
             href="/dashboard"
-            className="text-xs font-bold bg-[#D4A843] text-[#0B3022] px-4 py-2 rounded-full shadow-sm"
+            className="text-xs font-bold bg-[#D4A843] text-[#0B3022] px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full shadow-sm"
           >
             Dashboard
           </Link>
         ) : (
           <Link
             href="/signup"
-            className="text-xs font-bold bg-[#D4A843] text-[#0B3022] px-4 py-2 rounded-full shadow-sm"
+            className="text-xs font-bold bg-[#D4A843] text-[#0B3022] px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full shadow-sm"
           >
             Start Free
           </Link>
@@ -114,7 +108,7 @@ export function MarketingNavClient({ isLoggedIn }: MarketingNavClientProps) {
 
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="p-2 text-white/90 hover:text-white rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-[#C5A059]/50"
+          className="p-2 text-white/90 hover:text-white rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-[#C5A059]/50 cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
           aria-label={isOpen ? "Close menu" : "Open menu"}
           aria-expanded={isOpen}
         >
@@ -122,10 +116,10 @@ export function MarketingNavClient({ isLoggedIn }: MarketingNavClientProps) {
         </button>
       </div>
 
-      {/* Mobile Fullscreen / Slide Drawer */}
+      {/* Mobile & Tablet Fullscreen Drawer */}
       {isOpen && (
         <div 
-          className="fixed inset-0 z-50 md:hidden bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
           onClick={() => setIsOpen(false)}
         >
           <div 

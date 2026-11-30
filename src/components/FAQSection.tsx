@@ -113,7 +113,7 @@ export function FAQSection() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search a question (e.g. fees, BVN, default)..."
-              className="w-full px-5 py-3.5 bg-white border border-[#0B3022]/15 rounded-full text-sm text-[#0B3022] placeholder-[#0B3022]/45 focus:outline-none focus:ring-2 focus:ring-[#D4A843] focus:border-transparent font-medium"
+              className="w-full px-5 py-3.5 bg-white border border-[#0B3022]/15 rounded-full text-base sm:text-sm text-[#0B3022] placeholder-[#0B3022]/45 focus:outline-none focus:ring-2 focus:ring-[#D4A843] focus:border-transparent font-medium"
             />
           </div>
         </div>
@@ -126,15 +126,15 @@ export function FAQSection() {
             >
               <button
                 onClick={() => toggleFaq(i)}
-                className="w-full flex items-center justify-between p-6 cursor-pointer font-bold text-base sm:text-lg text-[#0B3022] text-left hover:bg-[#F3EEE3]/30 transition-colors gap-4"
+                className="w-full flex items-center justify-between p-4 sm:p-6 cursor-pointer font-bold text-sm sm:text-base md:text-lg text-[#0B3022] text-left hover:bg-[#F3EEE3]/30 transition-colors gap-3 sm:gap-4"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
                   {faq.category && (
-                    <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-[#0B3022] bg-[#D4A843]/25 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+                    <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-[#0B3022] bg-[#D4A843]/25 px-2.5 py-0.5 rounded-full self-start sm:self-auto shrink-0">
                       {faq.category}
                     </span>
                   )}
-                  <span>{faq.q}</span>
+                  <span className="leading-snug">{faq.q}</span>
                 </div>
                 <div
                   className={`transform transition-transform duration-300 shrink-0 ${
@@ -154,7 +154,7 @@ export function FAQSection() {
                     transition={{ duration: 0.25, ease: "easeInOut" }}
                     className="overflow-hidden"
                   >
-                    <div className="px-6 pb-6 pt-3 text-[#0B3022]/75 leading-relaxed text-sm sm:text-base border-t border-[#0B3022]/10">
+                    <div className="px-4 sm:px-6 pb-5 sm:pb-6 pt-3 text-[#0B3022]/75 leading-relaxed text-xs sm:text-sm md:text-base border-t border-[#0B3022]/10">
                       {faq.a}
                     </div>
                   </motion.div>

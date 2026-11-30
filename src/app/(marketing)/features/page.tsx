@@ -40,65 +40,65 @@ export default function FeaturesPage() {
           <div className="grid md:grid-cols-2 gap-8 lg:gap-10">
             
             {/* Feature 1 */}
-            <div className="bg-white rounded-3xl p-8 lg:p-11 border border-[#0B3022]/10 shadow-[0_12px_32px_rgba(11,48,34,0.04)] hover:border-[#D4A843]/50 transition-all group">
-              <div className="w-14 h-14 bg-[#0B3022] rounded-2xl flex items-center justify-center mb-7">
-                <ShieldCheck className="h-7 w-7 text-[#D4A843]" />
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-11 border border-[#0B3022]/10 shadow-[0_12px_32px_rgba(11,48,34,0.04)] hover:border-[#D4A843]/50 transition-all group">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-[#0B3022] rounded-2xl flex items-center justify-center mb-5 sm:mb-7">
+                <ShieldCheck className="h-6 w-6 sm:h-7 sm:w-7 text-[#D4A843]" />
               </div>
               <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#D4A843] font-bold block mb-2">
                 01 / Identity Lock
               </span>
-              <h3 className="text-2xl lg:text-3xl font-bold text-[#0B3022] mb-3 tracking-tight">
+              <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#0B3022] mb-3 tracking-tight">
                 Identity &amp; BVN Verification
               </h3>
-              <p className="text-[#0B3022]/75 text-base leading-relaxed">
+              <p className="text-[#0B3022]/75 text-sm sm:text-base leading-relaxed">
                 Every member must pass a strict BVN verification process through our open-banking partners. Eliminate anonymous defaults and ensure you know exactly who is in your pool.
               </p>
             </div>
 
             {/* Feature 2 */}
-            <div className="bg-[#0B3022] rounded-3xl p-8 lg:p-11 border border-[#0B3022] shadow-[0_18px_40px_rgba(11,48,34,0.14)] transition-all group">
-              <div className="w-14 h-14 bg-[#D4A843]/15 rounded-2xl flex items-center justify-center mb-7 border border-[#D4A843]/30">
-                <Zap className="h-7 w-7 text-[#D4A843]" />
+            <div className="bg-[#0B3022] rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-11 border border-[#0B3022] shadow-[0_18px_40px_rgba(11,48,34,0.14)] transition-all group">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-[#D4A843]/15 rounded-2xl flex items-center justify-center mb-5 sm:mb-7 border border-[#D4A843]/30">
+                <Zap className="h-6 w-6 sm:h-7 sm:w-7 text-[#D4A843]" />
               </div>
               <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#D4A843] font-bold block mb-2">
                 02 / Automated Collection
               </span>
-              <h3 className="text-2xl lg:text-3xl font-bold text-[#F3EEE3] mb-3 tracking-tight">
+              <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#F3EEE3] mb-3 tracking-tight">
                 Direct Debit Auto-Sweep
               </h3>
-              <p className="text-[#F3EEE3]/75 text-base leading-relaxed">
+              <p className="text-[#F3EEE3]/75 text-sm sm:text-base leading-relaxed">
                 No more chasing members for payments. Upon joining, members establish a direct debit mandate. Contributions are automatically swept from their linked bank accounts precisely when due.
               </p>
             </div>
 
             {/* Feature 3 */}
-            <div className="bg-[#0B3022] rounded-3xl p-8 lg:p-11 border border-[#0B3022] shadow-[0_18px_40px_rgba(11,48,34,0.14)] transition-all group">
-              <div className="w-14 h-14 bg-[#D4A843]/15 rounded-2xl flex items-center justify-center mb-7 border border-[#D4A843]/30">
-                <Repeat className="h-7 w-7 text-[#D4A843]" />
+            <div className="bg-[#0B3022] rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-11 border border-[#0B3022] shadow-[0_18px_40px_rgba(11,48,34,0.14)] transition-all group">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-[#D4A843]/15 rounded-2xl flex items-center justify-center mb-5 sm:mb-7 border border-[#D4A843]/30">
+                <Repeat className="h-6 w-6 sm:h-7 sm:w-7 text-[#D4A843]" />
               </div>
               <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#D4A843] font-bold block mb-2">
                 03 / Reputation Ledger
               </span>
-              <h3 className="text-2xl lg:text-3xl font-bold text-[#F3EEE3] mb-3 tracking-tight">
+              <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#F3EEE3] mb-3 tracking-tight">
                 Àjọṣe Trust Score
               </h3>
-              <p className="text-[#F3EEE3]/75 text-base leading-relaxed">
+              <p className="text-[#F3EEE3]/75 text-sm sm:text-base leading-relaxed">
                 We track every successful payment and default across the platform to generate a verifiable financial reputation score. Admins can restrict their groups to only allow members with high trust scores.
               </p>
             </div>
 
             {/* Feature 4 */}
-            <div className="bg-white rounded-3xl p-8 lg:p-11 border border-[#0B3022]/10 shadow-[0_12px_32px_rgba(11,48,34,0.04)] hover:border-[#D4A843]/50 transition-all group">
-              <div className="w-14 h-14 bg-[#0B3022] rounded-2xl flex items-center justify-center mb-7">
-                <MessageCircle className="h-7 w-7 text-[#D4A843]" />
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-11 border border-[#0B3022]/10 shadow-[0_12px_32px_rgba(11,48,34,0.04)] hover:border-[#D4A843]/50 transition-all group">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-[#0B3022] rounded-2xl flex items-center justify-center mb-5 sm:mb-7">
+                <MessageCircle className="h-6 w-6 sm:h-7 sm:w-7 text-[#D4A843]" />
               </div>
               <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#D4A843] font-bold block mb-2">
                 04 / Real-Time Alerts
               </span>
-              <h3 className="text-2xl lg:text-3xl font-bold text-[#0B3022] mb-3 tracking-tight">
+              <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#0B3022] mb-3 tracking-tight">
                 WhatsApp Integration
               </h3>
-              <p className="text-[#0B3022]/75 text-base leading-relaxed">
+              <p className="text-[#0B3022]/75 text-sm sm:text-base leading-relaxed">
                 Receive instant notifications for payouts, upcoming debits, and group updates directly on WhatsApp. Keep your group engaged without requiring them to check the app daily.
               </p>
             </div>

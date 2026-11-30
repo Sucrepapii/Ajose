@@ -74,25 +74,25 @@ export default function HowItWorksPage() {
         <div className="container mx-auto px-6 max-w-5xl relative">
           
           {/* Central Line */}
-          <div className="absolute left-[28px] md:left-1/2 top-0 bottom-0 w-px bg-[#0B3022]/15 -translate-x-1/2" />
+          <div className="absolute left-[20px] sm:left-[28px] md:left-1/2 top-0 bottom-0 w-px bg-[#0B3022]/15 -translate-x-1/2" />
 
-          <div className="space-y-12 md:space-y-20 relative">
+          <div className="space-y-10 sm:space-y-12 md:space-y-20 relative">
             {steps.map((step, idx) => (
               <div key={idx} className={`relative flex flex-col md:flex-row items-start md:items-center ${step.align === 'left' ? 'md:flex-row-reverse' : ''}`}>
                 
                 {/* Timeline Dot */}
-                <div className="absolute left-[28px] md:left-1/2 w-14 h-14 bg-[#0B3022] rounded-full flex items-center justify-center -translate-x-1/2 border-4 border-[#F3EEE3] shadow-md z-10">
+                <div className="absolute left-[20px] sm:left-[28px] md:left-1/2 w-10 h-10 sm:w-14 sm:h-14 bg-[#0B3022] rounded-full flex items-center justify-center -translate-x-1/2 border-3 sm:border-4 border-[#F3EEE3] shadow-md z-10">
                   {step.icon}
                 </div>
 
                 {/* Content Box */}
-                <div className={` pl-20 md:pl-0 w-full md:w-1/2 ${step.align === 'left' ? 'md:pr-16 text-left md:text-right' : 'md:pl-16 text-left'}`}>
-                  <div className="bg-white p-8 rounded-3xl border border-[#0B3022]/10 shadow-[0_12px_32px_rgba(11,48,34,0.04)] hover:border-[#D4A843]/60 transition-all relative group">
-                    <span className="inline-block font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#D4A843] mb-2">
+                <div className={`pl-12 sm:pl-20 md:pl-0 w-full md:w-1/2 ${step.align === 'left' ? 'md:pr-16 text-left md:text-right' : 'md:pl-16 text-left'}`}>
+                  <div className="bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-[#0B3022]/10 shadow-[0_12px_32px_rgba(11,48,34,0.04)] hover:border-[#D4A843]/60 transition-all relative group">
+                    <span className="inline-block font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-[#D4A843] mb-2">
                       Step {step.num}
                     </span>
-                    <h3 className="text-2xl font-bold text-[#0B3022] mb-3 tracking-tight">{step.title}</h3>
-                    <p className="text-[#0B3022]/75 text-base leading-relaxed">
+                    <h3 className="text-xl sm:text-2xl font-bold text-[#0B3022] mb-2 sm:mb-3 tracking-tight">{step.title}</h3>
+                    <p className="text-[#0B3022]/75 text-sm sm:text-base leading-relaxed">
                       {step.description}
                     </p>
                   </div>

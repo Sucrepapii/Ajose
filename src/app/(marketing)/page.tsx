@@ -115,18 +115,18 @@ export default function Home() {
               {/* High-Contrast Pill CTAs */}
               <motion.div
                 variants={fadeIn}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5"
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5"
               >
                 <Link
                   href="/signup"
-                  className="inline-flex h-14 items-center justify-center rounded-full bg-[#D4A843] px-8 text-base font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5"
+                  className="inline-flex h-13 sm:h-14 items-center justify-center rounded-full bg-[#D4A843] px-6 sm:px-8 text-sm sm:text-base font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5 text-center min-h-[44px]"
                 >
                   <span>Start an Ajo Circle — It&rsquo;s Free</span>
-                  <ArrowRight className="w-4 h-4 text-[#0B3022]" />
+                  <ArrowRight className="w-4 h-4 text-[#0B3022] shrink-0" />
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex h-14 items-center justify-center rounded-full border border-[#F3EEE3]/20 bg-white/[0.04] hover:bg-white/[0.09] px-7 text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm"
+                  className="inline-flex h-13 sm:h-14 items-center justify-center rounded-full border border-[#F3EEE3]/20 bg-white/[0.04] hover:bg-white/[0.09] px-5 sm:px-7 text-xs sm:text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm text-center min-h-[44px]"
                 >
                   <span>Have an invite code? Join Circle &rarr;</span>
                 </Link>
@@ -135,7 +135,7 @@ export default function Home() {
               {/* Restrained Trust Microcopy */}
               <motion.div
                 variants={fadeIn}
-                className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#F3EEE3]/80 font-medium"
+                className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#F3EEE3]/80 font-medium"
               >
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-[#D4A843]" />
@@ -167,7 +167,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: -16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.55, duration: 0.5 }}
-                className="hidden sm:block absolute -top-3 -right-2 z-30 w-72 rounded-2xl bg-[#111613] text-[#F3EEE3] p-4 sm:p-5 shadow-[0_20px_50px_rgba(0,0,0,0.45)] border border-white/10"
+                className="hidden xl:block absolute -top-3 -right-2 z-30 w-72 rounded-2xl bg-[#111613] text-[#F3EEE3] p-4 sm:p-5 shadow-[0_20px_50px_rgba(0,0,0,0.45)] border border-white/10"
               >
                 <div className="flex items-center justify-between text-xs text-[#F3EEE3]/70 font-mono pb-2.5 mb-2.5 border-b border-white/10">
                   <span className="font-bold text-[#F3EEE3]">Morning Auto-Sweep</span>
@@ -306,7 +306,7 @@ export default function Home() {
                 </div>
 
                 {/* Organizer Earnings Strip inside Card */}
-                <div className="rounded-2xl bg-[#EAE3D2] p-4 border border-[#111613]/10 flex items-center justify-between">
+                <div className="rounded-2xl bg-[#EAE3D2] p-3.5 sm:p-4 border border-[#111613]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-[#111613]">
@@ -320,8 +320,8 @@ export default function Home() {
                       Across 3 circles at 5% organizer rate
                     </p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-2xl font-bold font-mono text-[#0B3022]">
+                  <div className="text-left sm:text-right">
+                    <span className="text-xl sm:text-2xl font-bold font-mono text-[#0B3022]">
                       ₦450,000
                     </span>
                     <span className="block text-xs text-[#111613]/70 font-medium">
@@ -336,7 +336,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.75, duration: 0.5 }}
-                className="hidden sm:flex items-center gap-3 absolute -bottom-2 -left-2 z-30 rounded-full bg-[#111613] text-[#F3EEE3] px-5 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.4)] border border-white/10"
+                className="hidden xl:flex items-center gap-3 absolute -bottom-2 -left-2 z-30 rounded-full bg-[#111613] text-[#F3EEE3] px-5 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.4)] border border-white/10"
               >
                 <span className="w-2.5 h-2.5 rounded-full bg-[#D4A843] animate-pulse" />
                 <span className="text-xs sm:text-sm font-semibold">
@@ -520,23 +520,24 @@ export default function Home() {
               </motion.div>
 
               {/* Pill Segmented Control */}
-              <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-full bg-[#F3EEE3] border border-[#111613]/12 mb-6">
+              <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 sm:p-1.5 rounded-full bg-[#F3EEE3] border border-[#111613]/12 mb-6">
                 {[
-                  { title: "Audited Records", icon: ShieldCheck },
-                  { title: "Automated Turns", icon: Rocket },
-                  { title: "Admin Control", icon: Lock },
+                  { title: "Audited Records", short: "Audited", icon: ShieldCheck },
+                  { title: "Automated Turns", short: "Automated", icon: Rocket },
+                  { title: "Admin Control", short: "Admin", icon: Lock },
                 ].map((feature, i) => (
                   <button
                     key={i}
                     onClick={() => setActiveFeatureTab(i)}
-                    className={`py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 sm:py-2.5 px-1.5 sm:px-3 rounded-full text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer min-h-[40px] sm:min-h-[44px] ${
                       activeFeatureTab === i
                         ? "bg-[#0B3022] text-[#F3EEE3] shadow-sm"
                         : "text-[#111613]/70 hover:text-[#111613]"
                     }`}
                   >
                     <feature.icon className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{feature.title}</span>
+                    <span className="hidden sm:inline truncate">{feature.title}</span>
+                    <span className="sm:hidden truncate text-[11px]">{feature.short}</span>
                   </button>
                 ))}
               </div>
@@ -645,7 +646,7 @@ export default function Home() {
               </motion.div>
 
               {/* Showcase Tab Selectors */}
-              <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-full bg-[#F3EEE3] border border-[#111613]/12 mb-6">
+              <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 sm:p-1.5 rounded-full bg-[#F3EEE3] border border-[#111613]/12 mb-6">
                 {[
                   { title: "Overview", icon: LayoutDashboard },
                   { title: "Roster", icon: Users },
@@ -654,7 +655,7 @@ export default function Home() {
                   <button
                     key={i}
                     onClick={() => setActiveShowcase(i)}
-                    className={`py-2.5 px-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 sm:py-2.5 px-2 sm:px-3 rounded-full text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] sm:min-h-[44px] ${
                       activeShowcase === i
                         ? "bg-[#0B3022] text-[#F3EEE3] shadow-sm"
                         : "text-[#111613]/65 hover:text-[#111613]"

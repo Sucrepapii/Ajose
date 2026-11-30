@@ -413,7 +413,7 @@ export function TableFundCreator() {
                 placeholder="e.g. Lekki Babes Table, Tech Bros VIP, Island Squad"
                 value={squadName}
                 onChange={(e) => setSquadName(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
+                className="w-full px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
               />
             </div>
 
@@ -428,7 +428,7 @@ export function TableFundCreator() {
                   placeholder="e.g. Tunde Adeyemi"
                   value={leaderName}
                   onChange={(e) => setLeaderName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
                 />
               </div>
 
@@ -442,7 +442,7 @@ export function TableFundCreator() {
                   placeholder="08012345678"
                   value={leaderPhone}
                   onChange={(e) => setLeaderPhone(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
                 />
               </div>
             </div>
@@ -458,7 +458,7 @@ export function TableFundCreator() {
                   placeholder="e.g. tunde@gmail.com"
                   value={leaderEmail}
                   onChange={(e) => setLeaderEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022] bg-[#FDFBF7]"
                 />
                 <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
               </div>

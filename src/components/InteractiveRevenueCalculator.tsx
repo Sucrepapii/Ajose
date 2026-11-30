@@ -145,13 +145,13 @@ export function InteractiveRevenueCalculator({
               </span>
             </div>
 
-            <div className="grid grid-cols-5 gap-2 mb-2">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2 mb-2">
               {[0, 2.5, 5, 7.5, 10].map((pct) => (
                 <button
                   key={pct}
                   type="button"
                   onClick={() => setCommissionPct(pct)}
-                  className={`py-2 rounded-full text-xs font-mono font-bold transition-all cursor-pointer ${
+                  className={`py-2 px-1 rounded-full text-[11px] sm:text-xs font-mono font-bold transition-all cursor-pointer min-h-[38px] flex items-center justify-center ${
                     commissionPct === pct
                       ? "bg-[#D4A843] text-[#0B3022] shadow-sm"
                       : "bg-white/[0.06] hover:bg-white/[0.12] text-[#F3EEE3]/85 border border-white/10"

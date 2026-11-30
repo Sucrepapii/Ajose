@@ -685,20 +685,20 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
           </div>
 
           {/* Progress Card */}
-          <div className="bg-[#FAF7F0] text-[#0B3022] rounded-2xl p-6 shadow-md border border-[#D4A843]/30">
-            <div className="flex justify-between items-baseline mb-2">
+          <div className="bg-[#FAF7F0] text-[#0B3022] rounded-2xl p-5 sm:p-6 shadow-md border border-[#D4A843]/30">
+            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2.5 mb-2">
               <div>
                 <span className="text-xs font-mono uppercase tracking-wider text-[#0B3022]/60 font-semibold block">
                   Funded Amount
                 </span>
-                <span className="text-3xl font-mono font-bold text-[#0B3022]">
+                <span className="text-2xl sm:text-3xl font-mono font-bold text-[#0B3022] break-words">
                   ₦{currentTotal.toLocaleString()}
-                  <span className="text-sm font-normal text-[#0B3022]/60 ml-2">
+                  <span className="text-xs sm:text-sm font-normal text-[#0B3022]/60 ml-2 inline-block">
                     / ₦{fund.totalTargetWithFees.toLocaleString()}
                   </span>
                 </span>
               </div>
-              <div className="text-right">
+              <div className="text-left sm:text-right">
                 <span className="text-2xl font-bold font-mono text-[#D4A843]">{progressPct}%</span>
                 <span className="text-xs font-mono text-[#0B3022]/60 block">{paidCount} of {fund.memberCount} Paid</span>
               </div>
@@ -714,11 +714,11 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
 
             {isComplete ? (
               <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-xs font-bold text-emerald-800">
-                <PartyPopper className="w-4 h-4 text-emerald-600" />
+                <PartyPopper className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>100% FUNDED! Table funds have been released to The Owambe Party. Your table is booked!</span>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-xs text-[#0B3022]/70 font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-4 text-xs text-[#0B3022]/70 font-mono">
                 <span>₦{fund.perMemberTotal.toLocaleString()} per member share</span>
                 <span>{fund.memberCount - paidCount} slots remaining</span>
               </div>
@@ -726,19 +726,19 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
           </div>
 
           {/* Share Buttons */}
-          <div className="flex flex-wrap items-center gap-3 mt-6">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-6">
             <button
               onClick={shareOnWhatsApp}
-              className="py-3 px-5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto py-3.5 px-5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-4 h-4 shrink-0" />
               <span>Share to Squad WhatsApp Group</span>
             </button>
             <button
               onClick={copyLink}
-              className="py-3 px-5 bg-white/10 hover:bg-white/15 text-[#F3EEE3] rounded-xl text-xs font-bold transition-all border border-white/20 flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto py-3.5 px-5 bg-white/10 hover:bg-white/15 text-[#F3EEE3] rounded-xl text-xs sm:text-sm font-bold transition-all border border-white/20 flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
             >
-              {copied ? <Check className="w-4 h-4 text-[#D4A843]" /> : <Copy className="w-4 h-4" />}
+              {copied ? <Check className="w-4 h-4 text-[#D4A843] shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
               <span>{copied ? "Link Copied to Clipboard!" : "Copy Table Link"}</span>
             </button>
           </div>
@@ -869,7 +869,7 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                   placeholder="e.g. Femi Balogun"
                   value={payingName}
                   onChange={(e) => setPayingName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
                 />
               </div>
 
@@ -883,7 +883,7 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                   placeholder="e.g. femi@gmail.com"
                   value={payingEmail}
                   onChange={(e) => setPayingEmail(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
                 />
                 <span className="text-[10px] text-gray-500 mt-0.5 block">
                   Your official payment receipt and event entry ticket will be delivered here.
@@ -899,7 +899,7 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                   placeholder="08022334455"
                   value={payingPhone}
                   onChange={(e) => setPayingPhone(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
                 />
               </div>
 
@@ -935,19 +935,19 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 mt-4">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 mt-5">
                 <button
                   type="button"
                   onClick={() => setPayingSlot(null)}
-                  className="py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+                  className="w-full sm:w-auto py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 min-h-[44px]"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                   <span>Back</span>
                 </button>
                 <button
                   onClick={() => handlePayShare(payingSlot)}
                   disabled={isProcessing || !payingName.trim() || !payingEmail.trim()}
-                  className="flex-1 py-3.5 px-4 bg-[#0B3022] hover:bg-[#124230] text-[#F3EEE3] rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full sm:flex-1 py-3.5 px-4 bg-[#0B3022] hover:bg-[#124230] text-[#F3EEE3] rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 min-h-[44px]"
                 >
                   {isProcessing ? "Connecting Checkout..." : `Pay ₦${fund.perMemberTotal.toLocaleString()} (Transfer, OPay, Card)`}
                 </button>
