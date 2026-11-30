@@ -21,10 +21,19 @@ jobs:
         run: |
           echo "Initiating automated sweep across all active Daily, Weekly, and Monthly circles..."
           if [ -z "${REPO_CRON_SECRET}" ]; then
-            echo "::error ::CRON_SECRET repository secret is not configured in GitHub Secrets. Aborting sweep."
+            echo "::error title=Missing CRON_SECRET::CRON_SECRET is not configured in GitHub Repository Secrets. Go to GitHub Repo -> Settings -> Secrets and variables -> Actions -> New repository secret -> Name: CRON_SECRET"
+            echo "=========================================================================="
+            echo "ERROR: CRON_SECRET secret is missing in your GitHub Repository settings."
+            echo "To fix this:"
+            echo "1. Go to https://github.com/Sucrepapii/Ajose/settings/secrets/actions"
+            echo "2. Click 'New repository secret'"
+            echo "3. Name: CRON_SECRET"
+            echo "4. Secret: (paste the same CRON_SECRET set in your Vercel project)"
+            echo "=========================================================================="
             exit 1
           fi
-          
+
+          echo "CRON_SECRET found (${#REPO_CRON_SECRET} characters). Connecting to sweep endpoint..."
           TARGET_URL="${AJOSE_BASE_URL:-https://ajose.ng}"
           CURL_EXIT=0
           HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/sweep" \
@@ -32,7 +41,7 @@ jobs:
             -H "Content-Type: application/json") || CURL_EXIT=$?
           
           if [ $CURL_EXIT -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
-            echo "Direct connection to ajose.ng failed (curl code $CURL_EXIT). Retrying via https://www.ajose.ng..."
+            echo "Direct connection to ajose.ng returned curl code $CURL_EXIT. Retrying via https://www.ajose.ng..."
             TARGET_URL="https://www.ajose.ng"
             CURL_EXIT=0
             HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/sweep" \
@@ -49,7 +58,10 @@ jobs:
           if [ "$HTTP_STATUS" = "200" ]; then
             echo "Automated sweep executed successfully."
           elif [ $CURL_EXIT -ne 0 ]; then
-            echo "::error ::Failed to reach sweep endpoint (curl exit code: $CURL_EXIT)."
+            echo "::error ::Failed to reach sweep endpoint at $TARGET_URL (curl exit code: $CURL_EXIT)."
+            echo "Diagnostics:"
+            getent hosts ajose.ng || echo "DNS resolution for ajose.ng failed."
+            getent hosts www.ajose.ng || echo "DNS resolution for www.ajose.ng failed."
             exit 1
           else
             echo "::warning ::Sweep endpoint returned HTTP $HTTP_STATUS"
