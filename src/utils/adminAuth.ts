@@ -45,10 +45,8 @@ export async function getSuperAdminSession(): Promise<AdminSession> {
         .eq("id", user.id)
         .maybeSingle();
 
-      const emailLower = user.email.toLowerCase();
-      const isPartnerEmail = emailLower.includes("nbc") || emailLower.includes("owambe") || emailLower.startsWith("partner@");
-      const isSuper = Boolean(profile?.is_super_admin) && !isPartnerEmail;
-      const isEventPartner = profile?.admin_role === "Event Partner" || profile?.role === "Event Partner" || isPartnerEmail;
+      const isSuper = Boolean(profile?.is_super_admin);
+      const isEventPartner = profile?.admin_role === "Event Partner" || profile?.role === "Event Partner";
       const role = isEventPartner ? "Event Partner" : (profile?.admin_role || (isSuper ? "Super Admin" : undefined));
 
       if (isSuper || role || isEventPartner) {
@@ -60,7 +58,7 @@ export async function getSuperAdminSession(): Promise<AdminSession> {
             email: user.email
           },
           profile: {
-            first_name: profile?.first_name || (isEventPartner ? "NBC Operations" : user.email.split("@")[0]),
+            first_name: profile?.first_name || (isEventPartner ? "Event Operations" : user.email.split("@")[0]),
             role: role || (isEventPartner ? "Event Partner" : "Staff"),
             is_super_admin: isSuper
           },

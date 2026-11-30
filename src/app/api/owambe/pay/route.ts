@@ -32,9 +32,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const flwSecretKey =
-      process.env.FLW_SECRET_KEY ||
-      "FLWSECK-af6b744904af126995af79c0a8570385-1a20fb8e4f4vt-X";
+    const flwSecretKey = process.env.FLW_SECRET_KEY;
+    if (!flwSecretKey) {
+      console.error("[Flutterwave Configuration Error]: Missing FLW_SECRET_KEY environment variable.");
+      return NextResponse.json(
+        { error: "Payment gateway is not properly configured. Please contact support." },
+        { status: 500 }
+      );
+    }
 
     // Format phone number for Nigerian telcos (e.g. 08012345678)
     let formattedPhone = (phone || "08012345678").trim();

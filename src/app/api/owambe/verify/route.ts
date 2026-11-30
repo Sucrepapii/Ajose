@@ -20,9 +20,14 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const flwSecretKey =
-      process.env.FLW_SECRET_KEY ||
-      "FLWSECK-af6b744904af126995af79c0a8570385-1a20fb8e4f4vt-X";
+    const flwSecretKey = process.env.FLW_SECRET_KEY;
+    if (!flwSecretKey) {
+      console.error("[Flutterwave Verification Error]: Missing FLW_SECRET_KEY environment variable.");
+      return NextResponse.json(
+        { error: "Payment verification gateway not configured." },
+        { status: 500 }
+      );
+    }
 
     // 1. Try Flutterwave verification
     const flwVerifyUrl = transactionId

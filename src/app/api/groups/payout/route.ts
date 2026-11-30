@@ -145,7 +145,18 @@ export async function POST(req: Request) {
     const clearanceTime = lastPaymentTime + settlementDelayMs;
     const isSettlementCleared = Date.now() >= clearanceTime;
 
-    if (method !== "manual_bank_transfer" && !isSettlementCleared && !forceBypassSettlement) {
+    // Only platform Super Admins can override the 48-hour settlement window
+    let canBypassSettlement = false;
+    if (forceBypassSettlement) {
+      const { data: callerProfile } = await supabaseAdmin
+        .from("users")
+        .select("is_super_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+      canBypassSettlement = Boolean(callerProfile?.is_super_admin);
+    }
+
+    if (method !== "manual_bank_transfer" && !isSettlementCleared && !canBypassSettlement) {
       const hoursRemaining = Math.max(1, Math.ceil((clearanceTime - Date.now()) / (1000 * 60 * 60)));
       return NextResponse.json({
         error: `Interbank clearing in progress (~${hoursRemaining}h remaining). Direct-debit contributions settle via NIBSS within 48 hours. Automated payout will be unlocked once funds clear into your account. Alternatively, you can transfer directly via your bank app now and choose 'Mark Transferred via Bank App'.`,
