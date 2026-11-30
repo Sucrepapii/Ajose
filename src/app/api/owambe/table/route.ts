@@ -102,10 +102,7 @@ export async function GET(req: NextRequest) {
 
     // 2. Fallback to standard demo tables if not modified in database
     const demoFound = STANDARD_DEMO_TABLES.find(
-      (t) =>
-        t.id.toLowerCase() === cleanTarget ||
-        (t.id === "test-500" &&
-          (cleanTarget === "test-table" || cleanTarget === "test" || cleanTarget === "500"))
+      (t) => t.id.toLowerCase() === cleanTarget
     );
 
     if (demoFound) {
