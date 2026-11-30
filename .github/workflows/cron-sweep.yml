@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REPO_CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      AJOSE_BASE_URL: ${{ secrets.AJOSE_BASE_URL }}
     steps:
       - name: Trigger Automated Contribution Sweep (Daily, Weekly, Monthly)
         run: |
@@ -24,10 +25,22 @@ jobs:
             exit 1
           fi
           
-          HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "https://ajose.ng/api/cron/sweep" \
+          TARGET_URL="${AJOSE_BASE_URL:-https://ajose.ng}"
+          CURL_EXIT=0
+          HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/sweep" \
             -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
-            -H "Content-Type: application/json" || echo "000")
+            -H "Content-Type: application/json") || CURL_EXIT=$?
           
+          if [ $CURL_EXIT -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
+            echo "Direct connection to ajose.ng failed (curl code $CURL_EXIT). Retrying via https://www.ajose.ng..."
+            TARGET_URL="https://www.ajose.ng"
+            CURL_EXIT=0
+            HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/sweep" \
+              -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
+              -H "Content-Type: application/json") || CURL_EXIT=$?
+          fi
+
+          echo "Target URL: $TARGET_URL"
           echo "HTTP Status: $HTTP_STATUS"
           echo "Response Body:"
           cat /tmp/sweep_response.json 2>/dev/null || echo "No response body"
@@ -35,6 +48,9 @@ jobs:
 
           if [ "$HTTP_STATUS" = "200" ]; then
             echo "Automated sweep executed successfully."
+          elif [ $CURL_EXIT -ne 0 ]; then
+            echo "::error ::Failed to reach sweep endpoint (curl exit code: $CURL_EXIT)."
+            exit 1
           else
             echo "::warning ::Sweep endpoint returned HTTP $HTTP_STATUS"
           fi
@@ -48,10 +64,22 @@ jobs:
             exit 1
           fi
           
-          HTTP_STATUS=$(curl -s -S -o /tmp/reminders_response.json -w "%{http_code}" -X POST "https://ajose.ng/api/cron/reminders" \
+          TARGET_URL="${AJOSE_BASE_URL:-https://ajose.ng}"
+          CURL_EXIT=0
+          HTTP_STATUS=$(curl -s -S -o /tmp/reminders_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/reminders" \
             -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
-            -H "Content-Type: application/json" || echo "000")
+            -H "Content-Type: application/json") || CURL_EXIT=$?
+
+          if [ $CURL_EXIT -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
+            echo "Direct connection to ajose.ng failed (curl code $CURL_EXIT). Retrying via https://www.ajose.ng..."
+            TARGET_URL="https://www.ajose.ng"
+            CURL_EXIT=0
+            HTTP_STATUS=$(curl -s -S -o /tmp/reminders_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/reminders" \
+              -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
+              -H "Content-Type: application/json") || CURL_EXIT=$?
+          fi
           
+          echo "Target URL: $TARGET_URL"
           echo "HTTP Status: $HTTP_STATUS"
           cat /tmp/reminders_response.json 2>/dev/null || echo "No response body"
           echo ""
