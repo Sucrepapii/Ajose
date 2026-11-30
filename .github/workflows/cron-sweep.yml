@@ -19,10 +19,13 @@ jobs:
       - name: Trigger Automated Contribution Sweep (Daily, Weekly, Monthly)
         run: |
           echo "Initiating automated sweep across all active Daily, Weekly, and Monthly circles..."
-          SECRET="${REPO_CRON_SECRET:-ajose_sec_cron_99f2b810d7a6e4c}"
+          if [ -z "${REPO_CRON_SECRET}" ]; then
+            echo "::error ::CRON_SECRET repository secret is not configured in GitHub Secrets. Aborting sweep."
+            exit 1
+          fi
           
           HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "https://ajose.ng/api/cron/sweep" \
-            -H "Authorization: Bearer ${SECRET}" \
+            -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
             -H "Content-Type: application/json" || echo "000")
           
           echo "HTTP Status: $HTTP_STATUS"
@@ -40,10 +43,13 @@ jobs:
         if: github.event.schedule == '0 8 * * *' || github.event_name == 'workflow_dispatch'
         run: |
           echo "Triggering 24-hour pre-debit member funding reminders..."
-          SECRET="${REPO_CRON_SECRET:-ajose_sec_cron_99f2b810d7a6e4c}"
+          if [ -z "${REPO_CRON_SECRET}" ]; then
+            echo "::error ::CRON_SECRET repository secret is not configured in GitHub Secrets. Aborting reminders."
+            exit 1
+          fi
           
           HTTP_STATUS=$(curl -s -S -o /tmp/reminders_response.json -w "%{http_code}" -X POST "https://ajose.ng/api/cron/reminders" \
-            -H "Authorization: Bearer ${SECRET}" \
+            -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
             -H "Content-Type: application/json" || echo "000")
           
           echo "HTTP Status: $HTTP_STATUS"
