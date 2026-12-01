@@ -59,7 +59,7 @@ export default async function DashboardLayout({
     : (email ? email.substring(0, 2).toUpperCase() : "ME");
 
   return (
-    <div className="min-h-screen bg-[#F3EEE3] flex flex-col md:flex-row font-sans text-[#0B3022] relative">
+    <div className="h-[100dvh] overflow-hidden bg-[#F3EEE3] flex flex-col md:flex-row font-sans text-[#0B3022] relative">
       <AutoLogout />
       <OnboardingTour />
       <PushNotificationManager userId={user.id} />
@@ -119,7 +119,7 @@ export default async function DashboardLayout({
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3EEE3]">
+      <main className="flex-1 min-w-0 flex flex-col h-[calc(100dvh-64px)] md:h-[100dvh] overflow-hidden bg-[#F3EEE3]">
         {/* Topbar */}
         <div className="h-20 bg-[#F3EEE3]/85 backdrop-blur-md border-b border-[#0B3022]/10 flex items-center px-8 hidden md:flex shrink-0 relative z-40">
           <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
@@ -147,8 +147,8 @@ export default async function DashboardLayout({
         </div>
         
         {/* Page Content with Mobile Bottom Nav Clearance */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 pb-28 md:pb-8 overscroll-contain">
-          <div className="max-w-7xl mx-auto w-full">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 lg:p-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6 lg:pb-8 overscroll-contain">
+          <div className="max-w-7xl mx-auto w-full min-w-0">
             {children}
           </div>
         </div>

@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import Link from "next/link";
@@ -15,7 +14,8 @@ import {
   Sparkles,
   Building2,
   EyeOff,
-  Coins
+  Coins,
+  MessageCircle
 } from "lucide-react";
 import { CopyInviteButton } from "@/components/CopyInviteButton";
 import { OrganizerShareKitModal } from "@/components/OrganizerShareKitModal";
@@ -29,7 +29,6 @@ import { TriggerSweepClient } from "@/components/TriggerSweepClient";
 import { ConfirmTransferClient } from "@/components/ConfirmTransferClient";
 import { AuthorizeGroupMandateClient } from "@/components/AuthorizeGroupMandateClient";
 import { PayoutHandshakeClient } from "@/components/PayoutHandshakeClient";
-import { GroupWorkspaceTabsClient } from "@/components/GroupWorkspaceTabsClient";
 import { getPublicDisplayName, getAliasAvatar } from "@/utils/alias";
 
 export const dynamic = "force-dynamic";
@@ -341,6 +340,16 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
         </div>
         
         <div className="flex items-center gap-2 sm:gap-3 justify-end flex-wrap">
+          {(isAdmin || currentUserMembership) && (
+            <Link
+              href={`/dashboard/chat?group=${groupId}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B3022] hover:bg-[#124532] text-[#F3EEE3] transition-colors font-bold text-xs shadow-xs"
+              title="Open Circle Chat"
+            >
+              <MessageCircle className="h-4 w-4 text-[#D4A843]" />
+              <span>Circle Chat</span>
+            </Link>
+          )}
           {isAdmin && (
             <OrganizerShareKitModal 
               groupId={groupId}
@@ -391,14 +400,6 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        <GroupWorkspaceTabsClient
-          groupId={groupId}
-          groupName={group.name}
-          currentUserId={user.id}
-          isAdmin={isAdmin}
-          canChat={Boolean(isAdmin || currentUserMembership)}
-        >
       {/* 2-Way Payout Handshake Card */}
       {pendingPayoutTx && (
         <PayoutHandshakeClient 
@@ -1109,8 +1110,6 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
         </div>
       </div>
 
-        </GroupWorkspaceTabsClient>
-      </Suspense>
     </div>
   );
 }

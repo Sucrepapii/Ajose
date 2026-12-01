@@ -14,7 +14,7 @@ export default async function DashboardChatPage() {
   }
 
   return (
-    <div className="w-full pb-20 md:pb-4 animate-in fade-in duration-300">
+    <div className="w-full min-w-0 animate-in fade-in duration-200">
       <Suspense fallback={null}>
         <CircleChatHubClient currentUserId={user.id} />
       </Suspense>

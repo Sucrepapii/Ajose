@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { Bell, CheckCircle2, Info, AlertTriangle, Check, MessageCircle } from "lucide-react";
@@ -20,7 +20,7 @@ export function NotificationBell({ userId }: { userId: string }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
     // Initial fetch
@@ -117,23 +117,29 @@ export function NotificationBell({ userId }: { userId: string }) {
     <div className="relative z-50" ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2 rounded-full bg-white text-[#1F2937]/70 hover:text-[#0B3022] border border-gray-200 shadow-sm relative transition-colors"
+        className="p-2 rounded-full bg-white text-[#1F2937]/75 hover:text-[#0B3022] border border-gray-200 shadow-sm relative transition-colors cursor-pointer min-w-[38px] min-h-[38px] flex items-center justify-center"
+        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
+        aria-expanded={isOpen}
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-mono font-extrabold rounded-full border-2 border-white flex items-center justify-center">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-200 rounded-2xl shadow-2xl z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="fixed inset-x-3 top-[68px] md:absolute md:inset-x-auto md:top-full md:right-0 md:mt-3 md:w-96 bg-white border border-gray-200 rounded-2xl shadow-2xl z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
           
           <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-[#FDFBF7]">
-            <h3 className="font-bold text-[#0B3022]">Notifications</h3>
+            <h3 className="font-bold text-[#0B3022] text-sm sm:text-base">
+              Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
+            </h3>
             {unreadCount > 0 && (
               <button 
                 onClick={handleMarkAllAsRead}
-                className="text-xs text-[#C5A059] hover:text-[#A48243] font-bold flex items-center gap-1"
+                className="text-xs text-[#C5A059] hover:text-[#A48243] font-bold flex items-center gap-1 cursor-pointer"
               >
                 <Check className="h-3 w-3" />
                 Mark all read
@@ -141,7 +147,7 @@ export function NotificationBell({ userId }: { userId: string }) {
             )}
           </div>
 
-          <div className="max-h-[350px] overflow-y-auto">
+          <div className="max-h-[min(65dvh,380px)] overflow-y-auto overscroll-contain">
             {notifications.length === 0 ? (
               <div className="p-8 text-center">
                 <Bell className="h-8 w-8 text-gray-300 mx-auto mb-3" />

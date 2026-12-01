@@ -530,7 +530,7 @@ export function CircleChatClient({
             <button
               type="button"
               onClick={onBack}
-              className="md:hidden p-2 -ml-1 rounded-xl text-[#F3EEE3]/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              className="lg:hidden p-2 -ml-1 rounded-xl text-[#F3EEE3]/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0 min-w-[38px] min-h-[38px] flex items-center justify-center"
               aria-label="Back to circle chats"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -540,11 +540,11 @@ export function CircleChatClient({
             <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-white truncate">
                 {groupName}
               </h2>
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider font-bold bg-[#D4A843]/20 border border-[#D4A843]/40 text-[#D4A843] px-2 py-0.5 rounded-full shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider font-bold bg-[#D4A843]/20 border border-[#D4A843]/40 text-[#D4A843] px-2 py-0.5 rounded-full shrink-0">
                 <EyeOff className="w-2.5 h-2.5" /> Alias Only
               </span>
             </div>
@@ -610,7 +610,7 @@ export function CircleChatClient({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-3 bg-[#FAF7F0] relative"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 sm:px-5 py-3.5 space-y-3 bg-[#FAF7F0] relative overscroll-contain"
       >
         {isLoading ? (
           <div className="h-full flex flex-col items-center justify-center gap-2 text-[#0B3022]/50">
@@ -699,7 +699,7 @@ export function CircleChatClient({
                         )}
 
                         <div
-                          className={`max-w-[85%] sm:max-w-[72%] flex flex-col ${
+                          className={`max-w-[86%] sm:max-w-[78%] lg:max-w-[72%] min-w-0 flex flex-col ${
                             isMine ? "items-end" : "items-start"
                           }`}
                         >
@@ -761,7 +761,7 @@ export function CircleChatClient({
                               </div>
                             )}
 
-                            <p className="whitespace-pre-wrap">
+                            <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                               {msg.is_deleted
                                 ? msg.body
                                 : renderMessageBody(msg.body, isMine || isAnnounce)}

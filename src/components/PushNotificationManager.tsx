@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { toast } from "sonner";
 import { Bell, ShieldCheck, X } from "lucide-react";
@@ -41,7 +41,7 @@ function playNotificationChime() {
 
 export function PushNotificationManager({ userId }: { userId: string }) {
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [showPrompt, setShowPrompt] = useState(false);
   const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
@@ -250,7 +250,7 @@ export function PushNotificationManager({ userId }: { userId: string }) {
   if (!showPrompt || permission !== "default") return null;
 
   return (
-    <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 max-w-sm w-full bg-[#0B3022] text-white p-4 rounded-2xl shadow-2xl border border-[#C5A059]/40 animate-in slide-in-from-bottom-5 duration-300">
+    <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-6 inset-x-3 md:inset-x-auto md:right-6 md:w-full md:max-w-sm z-50 bg-[#0B3022] text-white p-4 rounded-2xl shadow-2xl border border-[#C5A059]/40 animate-in slide-in-from-bottom-5 duration-300">
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-xl bg-[#C5A059]/20 flex items-center justify-center shrink-0 border border-[#C5A059]/30">
           <Bell className="h-5 w-5 text-[#C5A059] animate-pulse" />

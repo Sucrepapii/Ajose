@@ -75,12 +75,12 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
       const fetchedRooms: ChatRoomSummary[] = data.rooms || [];
       setRooms(fetchedRooms);
 
-      // Auto-select first room on desktop if none selected yet
+      // Auto-select first room on landscape tablet/desktop (lg+) if none selected yet
       if (
         !selectedGroupIdRef.current &&
         fetchedRooms.length > 0 &&
         typeof window !== "undefined" &&
-        window.innerWidth >= 768
+        window.innerWidth >= 1024
       ) {
         setSelectedGroupId(fetchedRooms[0].id);
       }
@@ -182,7 +182,7 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
 
   if (isLoading) {
     return (
-      <div className="bg-white border border-[#0B3022]/12 rounded-3xl h-[calc(100dvh-165px)] min-h-[500px] flex flex-col items-center justify-center gap-3 text-[#0B3022]/60">
+      <div className="bg-white border border-[#0B3022]/12 rounded-2xl sm:rounded-3xl h-[calc(100dvh-160px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-128px)] lg:h-[calc(100dvh-144px)] min-h-[320px] flex flex-col items-center justify-center gap-3 text-[#0B3022]/60">
         <Loader2 className="w-7 h-7 animate-spin text-[#D4A843]" />
         <p className="text-xs font-mono uppercase tracking-wider">Loading Circle Chats...</p>
       </div>
@@ -211,12 +211,12 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
   }
 
   return (
-    <div className="bg-white border border-[#0B3022]/12 rounded-3xl overflow-hidden shadow-md flex h-[calc(100dvh-155px)] md:h-[calc(100dvh-135px)] min-h-[520px]">
+    <div className="bg-white border border-[#0B3022]/12 rounded-2xl sm:rounded-3xl overflow-hidden shadow-md flex w-full min-w-0 h-[calc(100dvh-160px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-128px)] lg:h-[calc(100dvh-144px)] min-h-[320px]">
       {/* LEFT PANE: WhatsApp-Style Circle Conversations List */}
       <aside
         className={`${
-          selectedRoom ? "hidden md:flex" : "flex"
-        } w-full md:w-80 lg:w-96 border-r border-[#0B3022]/10 flex-col bg-[#FAF7F0] shrink-0`}
+          selectedRoom ? "hidden lg:flex" : "flex"
+        } w-full lg:w-72 xl:w-80 2xl:w-96 border-r border-[#0B3022]/10 flex-col bg-[#FAF7F0] shrink-0 min-w-0 overflow-hidden`}
       >
         {/* List Header */}
         <div className="p-4 bg-[#0B3022] text-[#F3EEE3] border-b border-white/10 shrink-0">
@@ -354,8 +354,8 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
       {/* RIGHT PANE: Active Real-Time Circle Chat Room */}
       <section
         className={`${
-          selectedRoom ? "flex" : "hidden md:flex"
-        } flex-1 flex-col min-w-0 bg-[#FAF7F0]`}
+          selectedRoom ? "flex" : "hidden lg:flex"
+        } flex-1 flex-col min-w-0 overflow-hidden bg-[#FAF7F0]`}
       >
         {selectedRoom ? (
           <CircleChatClient
