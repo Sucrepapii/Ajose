@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   X, 
   LayoutDashboard, 
   Users, 
+  MessageCircle,
   ArrowRightLeft, 
   ShieldCheck, 
   Settings, 
@@ -33,7 +34,26 @@ export function MobileDashboardHeader({
   initials,
 }: MobileDashboardHeaderProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [chatUnread, setChatUnread] = useState(0);
   const pathname = usePathname();
+
+  const refreshUnread = useCallback(async () => {
+    try {
+      const res = await fetch("/api/chat/unread");
+      if (!res.ok) return;
+      const data = await res.json();
+      setChatUnread(Number(data?.totalUnread || 0));
+    } catch (_) {}
+  }, []);
+
+  useEffect(() => {
+    refreshUnread();
+    const handleUpdate = () => refreshUnread();
+    window.addEventListener("ajose:chat-unread-changed", handleUpdate);
+    return () => {
+      window.removeEventListener("ajose:chat-unread-changed", handleUpdate);
+    };
+  }, [refreshUnread, pathname]);
 
   // Close drawer on route change
   useEffect(() => {
@@ -55,6 +75,7 @@ export function MobileDashboardHeader({
   const navLinks = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/groups", label: "My Groups", icon: Users },
+    { href: "/dashboard/chat", label: "Circle Chats", icon: MessageCircle, badge: chatUnread },
     { href: "/dashboard/transactions", label: "Transactions", icon: ArrowRightLeft },
     { href: "/dashboard/referrals", label: "Refer & Earn", icon: Gift },
     { href: "/dashboard/verify", label: "Verify Identity", icon: ShieldCheck },
@@ -82,6 +103,20 @@ export function MobileDashboardHeader({
         </Link>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/chat"
+            className="p-2 rounded-full bg-white text-[#1F2937]/75 hover:text-[#0B3022] border border-gray-200 shadow-sm relative transition-colors"
+            aria-label="Open Circle Chats"
+            title="Circle Chats"
+          >
+            <MessageCircle className="h-5 w-5" />
+            {chatUnread > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D4A843] text-[#0B3022] text-[10px] font-mono font-extrabold flex items-center justify-center border border-[#0B3022]">
+                {chatUnread > 99 ? "99+" : chatUnread}
+              </span>
+            )}
+          </Link>
+
           <NotificationBell userId={userId} />
           
           <button
@@ -162,14 +197,27 @@ export function MobileDashboardHeader({
                     key={link.href}
                     href={link.href}
                     onClick={() => setIsOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
+                    className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
                       isActive
                         ? "bg-[#D4A843] text-[#0B3022] font-bold shadow-md"
                         : "text-[#F3EEE3]/80 hover:bg-[#F3EEE3]/10 hover:text-[#F3EEE3]"
                     }`}
                   >
-                    <Icon className={`h-4 w-4 ${isActive ? "text-[#0B3022]" : "text-[#D4A843]"}`} />
-                    <span>{link.label}</span>
+                    <span className="flex items-center gap-3">
+                      <Icon className={`h-4 w-4 ${isActive ? "text-[#0B3022]" : "text-[#D4A843]"}`} />
+                      <span>{link.label}</span>
+                    </span>
+                    {Boolean((link as any).badge) && (
+                      <span
+                        className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono font-extrabold ${
+                          isActive
+                            ? "bg-[#0B3022] text-[#D4A843]"
+                            : "bg-[#D4A843] text-[#0B3022]"
+                        }`}
+                      >
+                        {(link as any).badge > 99 ? "99+" : (link as any).badge}
+                      </span>
+                    )}
                   </Link>
                 );
               })}

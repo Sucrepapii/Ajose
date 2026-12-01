@@ -265,45 +265,111 @@ export async function POST(
       )
       .then(() => {}, () => {});
 
-    // Fan-out in-app notifications (strictly using sender's @alias — NEVER real name)
+    // Fan-out in-app & push notifications to ALL other circle members (strictly using sender's @alias — NEVER real name)
     const mentionedAliases = extractMentionedAliases(rawBody);
-    const shouldNotifyAll = requestedType === "announcement";
+    const isAnnouncement = requestedType === "announcement";
 
-    if (shouldNotifyAll || mentionedAliases.length > 0) {
-      try {
-        const { data: groupMembers } = await adminClient
-          .from("memberships")
-          .select("user_id, users(id, nickname)")
-          .eq("group_id", groupId);
+    try {
+      const { data: groupMembers } = await adminClient
+        .from("memberships")
+        .select("user_id, users(id, nickname)")
+        .eq("group_id", groupId);
 
-        const recipientIds = new Set<string>();
-        for (const m of (groupMembers || []) as any[]) {
-          if (m.user_id === user.id) continue;
-          if (shouldNotifyAll) {
-            recipientIds.add(m.user_id);
+      // Include non-contributing organizer as well
+      const recipientMap = new Map<string, { nickname: string }>();
+      for (const m of (groupMembers || []) as any[]) {
+        if (m.user_id && m.user_id !== user.id) {
+          recipientMap.set(m.user_id, {
+            nickname: cleanAliasInput(m.users?.nickname || "").toLowerCase(),
+          });
+        }
+      }
+      if (access.group.admin_id && access.group.admin_id !== user.id && !recipientMap.has(access.group.admin_id)) {
+        const { data: adminRow } = await adminClient
+          .from("users")
+          .select("nickname")
+          .eq("id", access.group.admin_id)
+          .maybeSingle();
+        recipientMap.set(access.group.admin_id, {
+          nickname: cleanAliasInput(adminRow?.nickname || "").toLowerCase(),
+        });
+      }
+
+      if (recipientMap.size > 0) {
+        const preview = rawBody.length > 90 ? `${rawBody.slice(0, 87)}...` : rawBody;
+        const groupChatTitle = `💬 ${access.group!.name}`;
+        const threeMinsAgo = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+
+        // Check existing recent unread chat notifications for this circle to prevent bell spam
+        const recipientIds = Array.from(recipientMap.keys());
+        const { data: recentUnread } = await adminClient
+          .from("notifications")
+          .select("id, user_id")
+          .in("user_id", recipientIds)
+          .eq("title", groupChatTitle)
+          .eq("is_read", false)
+          .gte("created_at", threeMinsAgo);
+
+        const recentNotifByUser = new Map<string, string>(
+          (recentUnread || []).map((r: any) => [r.user_id, r.id])
+        );
+
+        const toInsert: Array<{
+          user_id: string;
+          title: string;
+          message: string;
+          type: string;
+        }> = [];
+        const toUpdate: Array<{ id: string; message: string }> = [];
+
+        for (const [uid, meta] of recipientMap.entries()) {
+          const isMentioned = Boolean(meta.nickname && mentionedAliases.includes(meta.nickname));
+
+          if (isAnnouncement) {
+            toInsert.push({
+              user_id: uid,
+              title: `📢 ${access.group!.name}: Organizer Announcement`,
+              message: `${senderAlias}: ${preview}`,
+              type: "warning",
+            });
+          } else if (isMentioned) {
+            toInsert.push({
+              user_id: uid,
+              title: `💬 ${senderAlias} mentioned you in ${access.group!.name}`,
+              message: `${senderAlias}: ${preview}`,
+              type: "info",
+            });
           } else {
-            const nickNorm = cleanAliasInput(m.users?.nickname || "").toLowerCase();
-            if (nickNorm && mentionedAliases.includes(nickNorm)) {
-              recipientIds.add(m.user_id);
+            const existingId = recentNotifByUser.get(uid);
+            if (existingId) {
+              toUpdate.push({ id: existingId, message: `${senderAlias}: ${preview}` });
+            } else {
+              toInsert.push({
+                user_id: uid,
+                title: groupChatTitle,
+                message: `${senderAlias}: ${preview}`,
+                type: "info",
+              });
             }
           }
         }
 
-        if (recipientIds.size > 0) {
-          const preview = rawBody.length > 90 ? `${rawBody.slice(0, 87)}...` : rawBody;
-          const notifs = Array.from(recipientIds).map((uid) => ({
-            user_id: uid,
-            title: shouldNotifyAll
-              ? `📢 ${access.group!.name}: Organizer Announcement`
-              : `💬 ${senderAlias} mentioned you in ${access.group!.name}`,
-            message: `${senderAlias}: ${preview}`,
-            type: "info",
-          }));
-          await adminClient.from("notifications").insert(notifs);
+        if (toInsert.length > 0) {
+          await adminClient.from("notifications").insert(toInsert);
         }
-      } catch (notifErr) {
-        console.warn("Chat notification fan-out skipped:", notifErr);
+        if (toUpdate.length > 0) {
+          await Promise.all(
+            toUpdate.map((u) =>
+              adminClient
+                .from("notifications")
+                .update({ message: u.message, created_at: new Date().toISOString() })
+                .eq("id", u.id)
+            )
+          );
+        }
       }
+    } catch (notifErr) {
+      console.warn("Chat notification fan-out skipped:", notifErr);
     }
 
     return NextResponse.json({

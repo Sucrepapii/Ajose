@@ -27,7 +27,7 @@ export function CircleChatLinkBadge({ groupId }: { groupId: string }) {
 
   return (
     <Link
-      href={`/dashboard/groups/${groupId}?tab=chat`}
+      href={`/dashboard/chat?group=${groupId}`}
       className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F3EEE3] hover:bg-[#D4A843]/25 border border-[#0B3022]/15 text-[#0B3022] text-xs font-bold transition-colors min-h-[40px]"
     >
       <MessageSquare className="w-3.5 h-3.5 text-[#D4A843]" />

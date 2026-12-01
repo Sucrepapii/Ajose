@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-import { Bell, CheckCircle2, Info, AlertTriangle, Check } from "lucide-react";
+import { Bell, CheckCircle2, Info, AlertTriangle, Check, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 type Notification = {
@@ -15,6 +16,7 @@ type Notification = {
 };
 
 export function NotificationBell({ userId }: { userId: string }) {
+  const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -90,11 +92,24 @@ export function NotificationBell({ userId }: { userId: string }) {
     }
   };
 
-  const getIcon = (type: string) => {
+  const getIcon = (type: string, title?: string) => {
+    if (title?.startsWith("💬") || title?.startsWith("📢")) {
+      return <MessageCircle className="h-5 w-5 text-[#D4A843]" />;
+    }
     switch (type) {
       case 'success': return <CheckCircle2 className="h-5 w-5 text-emerald-500" />;
       case 'warning': return <AlertTriangle className="h-5 w-5 text-amber-500" />;
       default: return <Info className="h-5 w-5 text-blue-500" />;
+    }
+  };
+
+  const handleNotificationClick = async (n: Notification) => {
+    if (!n.is_read) {
+      await handleMarkAsRead(n.id);
+    }
+    if (n.title.startsWith("💬") || n.title.startsWith("📢")) {
+      setIsOpen(false);
+      router.push("/dashboard/chat");
     }
   };
 
@@ -138,10 +153,10 @@ export function NotificationBell({ userId }: { userId: string }) {
                   <div 
                     key={n.id} 
                     className={`p-4 flex gap-3 transition-colors ${!n.is_read ? 'bg-[#FDFBF7]' : 'hover:bg-gray-50'}`}
-                    onClick={() => !n.is_read && handleMarkAsRead(n.id)}
+                    onClick={() => handleNotificationClick(n)}
                   >
                     <div className="shrink-0 mt-0.5">
-                      {getIcon(n.type)}
+                      {getIcon(n.type, n.title)}
                     </div>
                     <div className="flex-1 cursor-pointer">
                       <div className="flex justify-between items-start mb-1">

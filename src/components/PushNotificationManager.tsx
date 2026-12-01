@@ -164,18 +164,38 @@ export function PushNotificationManager({ userId }: { userId: string }) {
             created_at: string;
           };
 
-          // 1. Play auditory chime
-          playNotificationChime();
+          const isChatNotif =
+            newNotif.title.startsWith("💬") || newNotif.title.startsWith("📢");
+          const isOnChatPage =
+            typeof window !== "undefined" &&
+            window.location.pathname.startsWith("/dashboard/chat");
 
-          // 2. Dispatch native OS push notification
-          dispatchNativePush(newNotif.title, newNotif.message);
+          // 1. Play auditory chime & dispatch native OS push (skip noisy chime if already inside Circle Chats)
+          if (!(isChatNotif && isOnChatPage)) {
+            playNotificationChime();
+            dispatchNativePush(newNotif.title, newNotif.message);
+          }
 
           // 3. Dispatch interactive in-app toast
           const isActionable = newNotif.title.toLowerCase().includes("confirm") || 
                                newNotif.title.toLowerCase().includes("payout") ||
                                newNotif.title.toLowerCase().includes("dispute");
 
-          if (isActionable) {
+          if (isChatNotif) {
+            if (!isOnChatPage) {
+              toast(newNotif.title, {
+                description: newNotif.message,
+                duration: 6000,
+                action: {
+                  label: "Open Chat",
+                  onClick: () => router.push("/dashboard/chat")
+                }
+              });
+            }
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent("ajose:chat-unread-changed"));
+            }
+          } else if (isActionable) {
             toast(newNotif.title, {
               description: newNotif.message,
               duration: 10000,
@@ -201,8 +221,28 @@ export function PushNotificationManager({ userId }: { userId: string }) {
       )
       .subscribe();
 
+    // 5. Realtime listener on group_messages so sidebar & header unread badges update instantaneously
+    const chatChannel = supabase
+      .channel(`user-chat-badges-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "group_messages",
+        },
+        (payload) => {
+          const msg = payload.new as { sender_id?: string | null };
+          if (msg?.sender_id && msg.sender_id !== userId && typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("ajose:chat-unread-changed"));
+          }
+        }
+      )
+      .subscribe();
+
     return () => {
       supabase.removeChannel(channel);
+      supabase.removeChannel(chatChannel);
     };
   }, [userId, supabase, dispatchNativePush, router]);
 
@@ -221,7 +261,7 @@ export function PushNotificationManager({ userId }: { userId: string }) {
             <span className="w-1.5 h-1.5 bg-[#C5A059] rounded-full animate-ping"></span>
           </h4>
           <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
-            Receive instant alerts when your payout is sent, when a member confirms, or when your turn arrives.
+            Receive instant alerts for circle chat messages, payouts, member confirmations, and when your turn arrives.
           </p>
           <div className="flex items-center gap-2 mt-2.5">
             <button

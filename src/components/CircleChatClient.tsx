@@ -18,8 +18,11 @@ import {
   MessageSquare,
   ChevronUp,
   ArrowDown,
+  ArrowLeft,
+  ExternalLink,
   AlertTriangle,
 } from "lucide-react";
+import Link from "next/link";
 import { getAliasAvatar } from "@/utils/alias";
 
 export interface ChatMessage {
@@ -50,6 +53,9 @@ interface CircleChatClientProps {
   currentUserId: string;
   isAdmin: boolean;
   onMessagesRead?: () => void;
+  onBack?: () => void;
+  showCircleLink?: boolean;
+  embedded?: boolean;
 }
 
 export function CircleChatClient({
@@ -58,6 +64,9 @@ export function CircleChatClient({
   currentUserId,
   isAdmin,
   onMessagesRead,
+  onBack,
+  showCircleLink = false,
+  embedded = false,
 }: CircleChatClientProps) {
   const supabase = createClient();
 
@@ -101,6 +110,9 @@ export function CircleChatClient({
     try {
       await fetch(`/api/groups/${groupId}/messages/read`, { method: "POST" });
       onMessagesRead?.();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ajose:chat-unread-changed"));
+      }
     } catch (_) {}
   }, [groupId, onMessagesRead]);
 
@@ -500,32 +512,60 @@ export function CircleChatClient({
   }
 
   return (
-    <div className="bg-white border border-[#0B3022]/12 rounded-3xl overflow-hidden shadow-sm flex flex-col h-[calc(100dvh-230px)] min-h-[460px] max-h-[760px]">
+    <div
+      className={
+        embedded
+          ? "bg-white flex flex-col h-full min-h-0 overflow-hidden"
+          : "bg-white border border-[#0B3022]/12 rounded-3xl overflow-hidden shadow-sm flex flex-col h-[calc(100dvh-230px)] min-h-[460px] max-h-[760px]"
+      }
+    >
       {/* Chat Header */}
-      <div className="bg-[#0B3022] text-[#F3EEE3] px-4 sm:px-6 py-4 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#D4A843]/20 border border-[#D4A843]/40 flex items-center justify-center text-[#D4A843] shrink-0">
-            <MessageSquare className="w-5 h-5" />
+      <div className="bg-[#0B3022] text-[#F3EEE3] px-3.5 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-2 -ml-1 rounded-xl text-[#F3EEE3]/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              aria-label="Back to circle chats"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#D4A843]/20 border border-[#D4A843]/40 flex items-center justify-center text-[#D4A843] shrink-0">
+            <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-sm sm:text-base font-bold text-white truncate">
-                {groupName} — Circle Chat
+                {groupName}
               </h2>
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider font-bold bg-[#D4A843]/20 border border-[#D4A843]/40 text-[#D4A843] px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider font-bold bg-[#D4A843]/20 border border-[#D4A843]/40 text-[#D4A843] px-2 py-0.5 rounded-full shrink-0">
                 <EyeOff className="w-2.5 h-2.5" /> Alias Only
               </span>
             </div>
             <p className="text-[11px] text-[#F3EEE3]/70 truncate">
-              Group room ({members.length} members) • You are chatting as{" "}
+              {members.length} members • You:{" "}
               <strong className="text-[#D4A843] font-mono">{currentUserAlias || "@Saver"}</strong>
             </p>
           </div>
         </div>
 
-        <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-[#F3EEE3]/70 bg-white/[0.06] px-3 py-1.5 rounded-full border border-white/10 shrink-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Live Circle Room</span>
+        <div className="flex items-center gap-2 shrink-0">
+          {showCircleLink && (
+            <Link
+              href={`/dashboard/groups/${groupId}`}
+              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0B3022] bg-[#D4A843] hover:bg-[#e0b654] px-3 py-1.5 rounded-full transition-colors whitespace-nowrap"
+            >
+              <span className="hidden sm:inline">View Circle</span>
+              <span className="sm:hidden">Roster</span>
+              <ExternalLink className="w-3 h-3" />
+            </Link>
+          )}
+          <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-[#F3EEE3]/70 bg-white/[0.06] px-3 py-1.5 rounded-full border border-white/10">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Live</span>
+          </div>
         </div>
       </div>
 
