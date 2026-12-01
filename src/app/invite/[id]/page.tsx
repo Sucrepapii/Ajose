@@ -341,12 +341,20 @@ export default function InvitePage(props: {
     setIsJoining(true);
 
     try {
-      // 1. If anonymous chosen, save display alias as user nickname
-      if (isAnonymous && customAlias.trim()) {
-        await supabase
-          .from("users")
-          .update({ nickname: customAlias.trim() })
-          .eq("id", user.id);
+      // 1. Always enforce public alias via server-side alias API when updated
+      if (customAlias.trim()) {
+        const aliasRes = await fetch("/api/user/alias", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ alias: customAlias.trim() }),
+        });
+        if (!aliasRes.ok) {
+          const aliasErr = await aliasRes.json().catch(() => ({}));
+          // Allow continuing if 429 cooldown (they already have an active alias), block on invalid/taken
+          if (aliasRes.status !== 429) {
+            throw new Error(aliasErr.error || "Please choose a valid unique public alias.");
+          }
+        }
       }
 
       // Fetch active auth session token to pass to the API route
@@ -863,69 +871,61 @@ export default function InvitePage(props: {
                     </div>
                   </div>
 
-                  <div className="bg-[#F3EEE3]/[0.05] border border-[#F3EEE3]/10 rounded-2xl p-5 space-y-4">
+                  <div className="bg-[#F3EEE3]/[0.05] border border-[#D4A843]/30 rounded-2xl p-5 space-y-4">
                     <div className="flex items-start justify-between gap-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 font-bold text-[#F3EEE3] text-base">
                           <EyeOff className="h-5 w-5 text-[#D4A843]" />
-                          Join Group Anonymously
+                          Mandatory Public @Alias Privacy
                         </div>
-                        <p className="text-xs text-[#F3EEE3]/65 leading-relaxed">
-                          Protect your financial privacy. When enabled, other
-                          circle members will only see your custom alias in the
-                          turn ledger and contribution history.
+                        <p className="text-xs text-[#F3EEE3]/70 leading-relaxed">
+                          For everyone&apos;s privacy, other circle members will{" "}
+                          <strong className="text-[#D4A843]">only see your @alias</strong>{" "}
+                          in the roster, ledger, and in-app circle chat — never your real name.
                         </p>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsAnonymous(!isAnonymous)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                          isAnonymous ? "bg-[#D4A843]" : "bg-[#F3EEE3]/20"
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-[#0B3022] shadow ring-0 transition duration-200 ease-in-out ${
-                            isAnonymous ? "translate-x-5" : "translate-x-0"
-                          }`}
-                        />
-                      </button>
+                      <span className="shrink-0 text-[10px] font-mono uppercase tracking-wider font-bold px-2.5 py-1 rounded-full bg-[#D4A843] text-[#0B3022]">
+                        Always On
+                      </span>
                     </div>
 
-                    {isAnonymous && (
-                      <div className="pt-4 border-t border-[#F3EEE3]/10 space-y-3 animate-in fade-in duration-200">
-                        <label className="block text-xs font-bold text-[#F3EEE3]">
-                          Your Public Circle Alias
-                        </label>
-                        <div className="relative">
-                          <input
-                            type="text"
-                            value={customAlias}
-                            onChange={(e) => setCustomAlias(e.target.value)}
-                            placeholder="e.g. Saver #4 or GoldenSaver"
-                            className="w-full bg-[#0B3022] border border-[#F3EEE3]/20 rounded-xl px-4 py-2.5 text-sm text-[#F3EEE3] focus:outline-none focus:border-[#D4A843] font-medium"
-                          />
-                        </div>
-                        <p className="text-[11px] text-[#F3EEE3]/60">
-                          Other members will see:{" "}
-                          <strong className="text-[#D4A843]">
-                            {customAlias || "Anonymous Member"}
-                          </strong>
-                        </p>
+                    <div className="pt-4 border-t border-[#F3EEE3]/10 space-y-2.5">
+                      <label className="block text-xs font-bold text-[#F3EEE3]">
+                        Your Public Circle Alias (3–20 chars, no real name)
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#D4A843] font-mono font-bold text-sm">
+                          @
+                        </span>
+                        <input
+                          type="text"
+                          value={customAlias}
+                          onChange={(e) =>
+                            setCustomAlias(e.target.value.replace(/[^a-zA-Z0-9_]/g, ""))
+                          }
+                          maxLength={20}
+                          placeholder="e.g. GoldenSaver_24"
+                          className="w-full bg-[#0B3022] border border-[#F3EEE3]/20 rounded-xl pl-8 pr-4 py-2.5 text-base sm:text-sm text-[#F3EEE3] focus:outline-none focus:border-[#D4A843] font-mono font-medium"
+                        />
                       </div>
-                    )}
+                      <p className="text-[11px] text-[#F3EEE3]/65">
+                        Other members will see:{" "}
+                        <strong className="text-[#D4A843] font-mono">
+                          @{customAlias || "GoldenSaver"}
+                        </strong>{" "}
+                        (30-day cooldown between alias changes)
+                      </p>
+                    </div>
                   </div>
 
                   <div className="bg-[#F3EEE3]/[0.04] border border-[#F3EEE3]/10 rounded-2xl p-4 text-xs text-[#F3EEE3]/70 space-y-2">
                     <p className="font-bold text-[#F3EEE3] flex items-center gap-1.5">
                       <ShieldCheck className="h-4 w-4 text-[#D4A843]" />
-                      Compliance Notice on Anonymity:
+                      Compliance &amp; Organizer Notice:
                     </p>
                     <p>
-                      Anonymity applies exclusively to peer members. The Group
-                      Administrator and Àjọṣe compliance maintain verified
-                      records via Mono Open-Banking to guarantee circle
-                      integrity.
+                      Alias privacy protects your real name from peer members in rosters and in-app chat.
+                      Your Circle Organizer and Àjọṣe compliance still see your verified BVN legal name to guarantee group trust and payout accuracy.
                     </p>
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/client";
 import { toast } from "sonner";
+import { getAliasCooldownStatus } from "@/utils/alias";
 import { 
   User, 
   Phone, 
@@ -369,16 +370,55 @@ export function ProfileSettingsClient({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label htmlFor="nickname" className="block text-sm font-medium text-zinc-400 mb-2">Display Alias (Nickname)</label>
-              <input
-                type="text"
-                id="nickname"
-                name="nickname"
-                value={formData.nickname}
-                onChange={handleChange}
-                className="block w-full px-3 py-3 border border-zinc-800 rounded-xl bg-zinc-950 text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-colors"
-                placeholder="e.g. TurnLeader"
-              />
+              {(() => {
+                const cooldown = getAliasCooldownStatus(
+                  initialProfile?.alias_auto_generated ? null : initialProfile?.alias_set_at
+                );
+                return (
+                  <>
+                    <div className="flex items-center justify-between mb-2">
+                      <label htmlFor="nickname" className="block text-sm font-medium text-emerald-400">
+                        Public Circle @Alias
+                      </label>
+                      {!cooldown.canChange ? (
+                        <span className="text-[11px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full">
+                          Locked ({cooldown.daysRemaining}d left)
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+                          Visible to Peers
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-400 font-mono font-bold text-sm pointer-events-none">
+                        @
+                      </span>
+                      <input
+                        type="text"
+                        id="nickname"
+                        name="nickname"
+                        value={formData.nickname}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            nickname: e.target.value.replace(/[^a-zA-Z0-9_]/g, ""),
+                          }))
+                        }
+                        maxLength={20}
+                        disabled={!cooldown.canChange}
+                        className="block w-full pl-8 pr-3 py-3 border border-zinc-800 rounded-xl bg-zinc-950 text-white font-mono placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                        placeholder="e.g. GoldenSaver_24"
+                      />
+                    </div>
+                    <p className="text-[11px] text-zinc-500 mt-1.5 leading-snug">
+                      {!cooldown.canChange
+                        ? `To keep circle chats clear, aliases have a 30-day cooldown (${cooldown.daysRemaining} days remaining).`
+                        : "Peers only see your @alias in rosters & circle chat. Cannot contain your legal name (30-day cooldown after update)."}
+                    </p>
+                  </>
+                );
+              })()}
             </div>
 
             <div>

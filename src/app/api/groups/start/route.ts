@@ -126,6 +126,15 @@ export async function POST(req: Request) {
         .eq("id", groupId);
     } catch {}
 
+    // Post automated system milestone to circle chat
+    try {
+      const { postCircleSystemMessage } = await import("@/utils/circleChat");
+      await postCircleSystemMessage(
+        groupId,
+        `🚀 Circle roster locked (${maxMembers}/${maxMembers} members)! Turn 1 is now officially active.`
+      );
+    } catch {}
+
     return NextResponse.json({
       success: true,
       message: `🎉 Ajo cycle for '${group.name}' has been successfully launched!`,

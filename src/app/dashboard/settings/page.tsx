@@ -69,7 +69,7 @@ export default async function SettingsPage() {
     const resolvedFirst = dbProfile.first_name || firstName || userMeta.first_name || "";
     const resolvedLast = dbProfile.last_name || lastName || userMeta.last_name || "";
     const resolvedPhone = dbProfile.phone || phone || userMeta.phone || "";
-    const resolvedNick = dbProfile.nickname || nickname || userMeta.nickname || (resolvedFirst ? resolvedFirst : "");
+    const resolvedNick = dbProfile.nickname || nickname || userMeta.nickname || "";
 
     currentProfile = {
       ...userMeta,
@@ -77,6 +77,8 @@ export default async function SettingsPage() {
       first_name: resolvedFirst,
       last_name: resolvedLast,
       nickname: resolvedNick,
+      alias_set_at: dbProfile.alias_set_at || userMeta.alias_set_at || null,
+      alias_auto_generated: Boolean(dbProfile.alias_auto_generated),
       phone: resolvedPhone,
       id: user.id,
       email: user.email || email,

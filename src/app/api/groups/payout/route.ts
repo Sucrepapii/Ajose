@@ -305,6 +305,19 @@ export async function POST(req: Request) {
       type: "success"
     });
 
+    // Post alias-only milestone into Circle Chat
+    try {
+      const { postCircleSystemMessage } = await import("@/utils/circleChat");
+      const { getPublicDisplayName } = await import("@/utils/alias");
+      const receiverAlias = getPublicDisplayName(receiverUser, `Saver #${turn}`);
+      await postCircleSystemMessage(
+        groupId,
+        isCompleted
+          ? `🏆 Turn ${turn} automated payout disbursed to ${receiverAlias}! This circle cycle is now 100% complete.`
+          : `💸 Turn ${turn} automated payout disbursed to ${receiverAlias}! Turn ${nextTurn} is now open.`
+      );
+    } catch {}
+
     // Dispatch Payout Notification Email via Resend
     if (receiverUser?.email) {
       try {

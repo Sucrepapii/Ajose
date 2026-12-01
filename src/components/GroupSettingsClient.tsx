@@ -104,13 +104,16 @@ export function GroupSettingsClient({
     return new Date(a.joined_at || 0).getTime() - new Date(b.joined_at || 0).getTime();
   });
 
-  // Determine user display name
+  // Determine user display name (GroupSettings is Admin-only: show Real Name + @alias)
   const getDisplayName = (m: Member) => {
     const p = m.users;
-    if (p?.nickname) return p.nickname;
-    if (p?.first_name || p?.last_name) return `${p.first_name || ''} ${p.last_name || ''}`.trim();
+    const legal = `${p?.first_name || ''} ${p?.last_name || ''}`.trim();
+    const alias = p?.nickname ? `@${p.nickname}` : null;
+    if (legal && alias) return `${legal} (${alias})`;
+    if (legal) return legal;
+    if (alias) return alias;
     if (p?.phone) return p.phone;
-    return `User-${m.user_id.substring(0, 4)}`;
+    return `Saver #${m.payout_turn || m.user_id.substring(0, 4)}`;
   };
 
   const handleChangeSlot = async () => {

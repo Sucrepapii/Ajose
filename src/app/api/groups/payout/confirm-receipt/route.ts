@@ -105,6 +105,19 @@ export async function POST(req: Request) {
         .eq("id", recipientMembership.user_id);
     } catch {}
 
+    // 3b. Post alias-only milestone into Circle Chat
+    try {
+      const { postCircleSystemMessage } = await import("@/utils/circleChat");
+      const { getPublicDisplayName } = await import("@/utils/alias");
+      const recipientAlias = getPublicDisplayName(recipientUser, `Saver #${turn}`);
+      await postCircleSystemMessage(
+        groupId,
+        isCompleted
+          ? `🏆 Turn ${turn} payout confirmed by ${recipientAlias}! This circle cycle is now 100% complete.`
+          : `✅ Turn ${turn} payout confirmed by ${recipientAlias}! Turn ${nextTurn} is now open.`
+      );
+    } catch {}
+
     // 4. Send real-time notifications to Admin, Recipient, and Group
     const notificationsToInsert = [
       // Notification to Admin

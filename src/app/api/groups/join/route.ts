@@ -146,6 +146,16 @@ export async function POST(req: Request) {
         .eq("id", userId)
         .maybeSingle();
 
+      if (memberUser) {
+        const { postCircleSystemMessage } = await import("@/utils/circleChat");
+        const { getPublicDisplayName } = await import("@/utils/alias");
+        const publicAlias = getPublicDisplayName({ id: userId, nickname: memberUser.nickname });
+        await postCircleSystemMessage(
+          resolvedGroupId,
+          `${publicAlias} joined the circle at Turn #${nextTurn}. Welcome!`
+        );
+      }
+
       if (memberUser?.email) {
         const userName = memberUser.first_name || memberUser.nickname || "Member";
         const { sendEmail } = await import("@/utils/resend");

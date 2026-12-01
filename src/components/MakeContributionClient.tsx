@@ -393,6 +393,14 @@ export function MakeContributionClient({
                         )}
                       </div>
 
+                      {/* Manual Bank Transfer Privacy Disclosure */}
+                      <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed flex items-start gap-2">
+                        <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Privacy Disclosure:</strong> While Àjọṣe protects your real name from peer members with your @alias, manual transfers sent from external bank apps display legal bank account names to your Circle Organizer on their bank statement.
+                        </span>
+                      </div>
+
                       {/* Narration Reference Box */}
                       <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5">
                         <div className="flex items-center justify-between">

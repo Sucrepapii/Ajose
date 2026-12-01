@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import Link from "next/link";
@@ -28,6 +29,8 @@ import { TriggerSweepClient } from "@/components/TriggerSweepClient";
 import { ConfirmTransferClient } from "@/components/ConfirmTransferClient";
 import { AuthorizeGroupMandateClient } from "@/components/AuthorizeGroupMandateClient";
 import { PayoutHandshakeClient } from "@/components/PayoutHandshakeClient";
+import { GroupWorkspaceTabsClient } from "@/components/GroupWorkspaceTabsClient";
+import { getPublicDisplayName, getAliasAvatar } from "@/utils/alias";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -265,14 +268,12 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
   let receivingMemberProfileName = 'Pending';
   if (receivingMember?.users) {
     const userProfile = receivingMember.users;
-    if (userProfile.nickname) {
-      receivingMemberProfileName = userProfile.nickname;
-    } else if (userProfile.first_name || userProfile.last_name) {
-      receivingMemberProfileName = `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim();
-    } else if (userProfile.phone) {
-      receivingMemberProfileName = userProfile.phone;
+    const aliasTag = getPublicDisplayName(userProfile);
+    if (isAdmin) {
+      const legalName = `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim();
+      receivingMemberProfileName = legalName ? `${legalName} (${aliasTag})` : aliasTag;
     } else {
-      receivingMemberProfileName = `User-${String(receivingMember?.user_id || "0000").substring(0, 4)}`;
+      receivingMemberProfileName = aliasTag;
     }
   }
 
@@ -390,6 +391,14 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
         </div>
       </div>
 
+      <Suspense fallback={null}>
+        <GroupWorkspaceTabsClient
+          groupId={groupId}
+          groupName={group.name}
+          currentUserId={user.id}
+          isAdmin={isAdmin}
+          canChat={Boolean(isAdmin || currentUserMembership)}
+        >
       {/* 2-Way Payout Handshake Card */}
       {pendingPayoutTx && (
         <PayoutHandshakeClient 
@@ -400,8 +409,8 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
           amount={pendingPayoutTx.amount}
           recipientUserId={receivingMember?.user_id || ''}
           recipientName={receivingMemberProfileName}
-          recipientBankName={receivingMember?.users?.bank_name}
-          recipientAccountNumber={receivingMember?.users?.account_number}
+          recipientBankName={(isAdmin || receivingMember?.user_id === user.id) ? receivingMember?.users?.bank_name : undefined}
+          recipientAccountNumber={(isAdmin || receivingMember?.user_id === user.id) ? receivingMember?.users?.account_number : undefined}
           currentUserId={user.id}
           isAdmin={isAdmin}
         />
@@ -668,19 +677,26 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
               <tbody className="divide-y divide-[#0B3022]/10">
                 <tr className="hover:bg-[#F3EEE3]/40 transition-colors">
                   <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#0B3022] text-[#D4A843] flex items-center justify-center text-xs font-mono font-bold uppercase">
-                        {(adminUser?.first_name || adminUser?.nickname || 'A').charAt(0)}
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-[#0B3022]">
-                          {`${adminUser?.first_name || ''} ${adminUser?.last_name || ''}`.trim() || adminUser?.nickname || 'Circle Admin'}
-                        </p>
-                        <p className="text-xs text-[#0B3022]/55 font-mono">
-                          {adminUser?.phone || 'Verified Organizer'}
-                        </p>
-                      </div>
-                    </div>
+                    {(() => {
+                      const adminAlias = getPublicDisplayName(adminUser, "@Organizer");
+                      const adminRealName = `${adminUser?.first_name || ''} ${adminUser?.last_name || ''}`.trim();
+                      const adminAvatar = getAliasAvatar(adminUser?.nickname || "A");
+                      return (
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold uppercase ${adminAvatar.colorClass}`}>
+                            {isAdmin && adminRealName ? adminRealName.charAt(0) : adminAvatar.initial}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-[#0B3022]">
+                              {isAdmin && adminRealName ? `${adminRealName} (${adminAlias})` : adminAlias}
+                            </p>
+                            <p className="text-xs text-[#0B3022]/55 font-mono">
+                              {isAdmin ? (adminUser?.phone || 'Verified Organizer') : 'Verified Circle Organizer'}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </td>
                   <td className="px-6 py-4">
                     <div className="space-y-1">
@@ -756,25 +772,27 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
               {displayContributors.map((m) => {
                 const userProfile = m.users;
                 
-                const realName = `${userProfile?.first_name || ''} ${userProfile?.last_name || ''}`.trim() || `User-${String(m?.user_id || "0000").substring(0, 4)}`;
-                const hasAlias = Boolean(userProfile?.nickname);
+                const realName = `${userProfile?.first_name || ''} ${userProfile?.last_name || ''}`.trim() || `Member #${m.payout_turn || ""}`;
+                const aliasTag = getPublicDisplayName(userProfile);
+                const aliasAvatar = getAliasAvatar(userProfile?.nickname);
 
                 const isSelf = m.user_id === user.id;
 
-                let displayName = realName;
+                let displayName = aliasTag;
                 let showAnonymousBadge = false;
                 let adminAliasNote = "";
 
-                if (hasAlias) {
-                  if (isAdmin) {
-                    displayName = realName;
-                    adminAliasNote = userProfile?.nickname || "";
-                  } else if (isSelf) {
-                    displayName = `${realName} (${userProfile?.nickname})`;
-                  } else {
-                    displayName = userProfile?.nickname || `Saver #${m.payout_turn}`;
-                    showAnonymousBadge = true;
-                  }
+                // Privacy Policy:
+                // - Circle Admin sees verified legal name + @alias badge
+                // - Regular members see ONLY @alias for peers (and "@alias (You)" for themselves)
+                if (isAdmin) {
+                  displayName = realName;
+                  adminAliasNote = aliasTag;
+                } else if (isSelf) {
+                  displayName = `${aliasTag} (You)`;
+                } else {
+                  displayName = aliasTag;
+                  showAnonymousBadge = true;
                 }
 
                 const isTurn = !isCircleCompleted && receivingMember?.id === m.id;
@@ -803,20 +821,20 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold uppercase ${m.status === 'defaulted' ? 'bg-red-100 text-red-600' : 'bg-[#0B3022] text-[#D4A843]'}`}>
-                          {displayName.charAt(0)}
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold uppercase ${m.status === 'defaulted' ? 'bg-red-100 text-red-600' : aliasAvatar.colorClass}`}>
+                          {isAdmin ? displayName.charAt(0) : aliasAvatar.initial}
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <p className={`text-sm font-bold ${m.status === 'defaulted' ? 'text-red-700' : 'text-[#0B3022]'}`}>{displayName}</p>
                             {showAnonymousBadge && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#0B3022] bg-[#F3EEE3] border border-[#0B3022]/15 px-1.5 py-0.5 rounded">
-                                <EyeOff className="h-2.5 w-2.5" /> Anonymous
+                                <EyeOff className="h-2.5 w-2.5" /> Alias Protected
                               </span>
                             )}
                             {adminAliasNote && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#0B3022]/60 bg-[#F3EEE3] px-1.5 py-0.5 rounded">
-                                Alias: {adminAliasNote}
+                              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#0B3022]/75 bg-[#F3EEE3] border border-[#0B3022]/10 px-1.5 py-0.5 rounded font-semibold">
+                                {adminAliasNote}
                               </span>
                             )}
                           </div>
@@ -850,17 +868,19 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
                                       <span>Clearing (~{settlementRemainingHours}h)</span>
                                     </span>
                                   )}
-                                  <ProcessPayoutClient 
-                                    group={group} 
-                                    receivingMember={receivingMember} 
-                                    isAdmin={isAdmin} 
-                                    currentTurn={currentTurn} 
-                                    adminGroupCount={adminGroupCount || 1}
-                                    customPlatformFeePct={customPlatformFeePct}
-                                    isSettlementCleared={isSettlementCleared}
-                                    settlementRemainingHours={settlementRemainingHours}
-                                    clearanceTime={clearanceTimestamp ? new Date(clearanceTimestamp).toISOString() : null}
-                                  />
+                                  {isAdmin && (
+                                    <ProcessPayoutClient 
+                                      group={group} 
+                                      receivingMember={receivingMember} 
+                                      isAdmin={isAdmin} 
+                                      currentTurn={currentTurn} 
+                                      adminGroupCount={adminGroupCount || 1}
+                                      customPlatformFeePct={customPlatformFeePct}
+                                      isSettlementCleared={isSettlementCleared}
+                                      settlementRemainingHours={settlementRemainingHours}
+                                      clearanceTime={clearanceTimestamp ? new Date(clearanceTimestamp).toISOString() : null}
+                                    />
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -1089,6 +1109,8 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
         </div>
       </div>
 
+        </GroupWorkspaceTabsClient>
+      </Suspense>
     </div>
   );
 }

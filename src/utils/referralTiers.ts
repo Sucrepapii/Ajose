@@ -17,6 +17,7 @@
  */
 
 import { SupabaseClient } from "@supabase/supabase-js";
+import { getPublicDisplayName } from "@/utils/alias";
 
 export type ReferralTierName = "Standard" | "Advocate" | "Champion" | "Ambassador" | "Legend";
 
@@ -290,7 +291,7 @@ export async function getReferralSummary(
     // 1. Check User details & BVN verification
     const { data: friendProfile } = await supabaseAdmin
       .from("users")
-      .select("id, first_name, last_name, email, phone, bvn_verified, created_at")
+      .select("id, nickname, first_name, last_name, email, phone, bvn_verified, created_at")
       .eq("id", friendId)
       .maybeSingle();
 
@@ -344,7 +345,7 @@ export async function getReferralSummary(
       pendingCount++;
     }
 
-    const fullName = `${friendProfile.first_name || ""} ${friendProfile.last_name || ""}`.trim() || "Circle Member";
+    const publicAlias = getPublicDisplayName(friendProfile, "Circle Member");
     let statusLabel = "Active";
     if (!hasBvnVerified) statusLabel = "Pending BVN check";
     else if (!hasJoinedCircle) statusLabel = "Needs to join circle";
@@ -352,8 +353,8 @@ export async function getReferralSummary(
 
     friends.push({
       id: friendId,
-      name: fullName,
-      email: friendProfile.email || "Confidential",
+      name: publicAlias,
+      email: "Alias Protected",
       signedUpAt: friendProfile.created_at || item.created_at || new Date().toISOString(),
       hasBvnVerified,
       hasJoinedCircle,

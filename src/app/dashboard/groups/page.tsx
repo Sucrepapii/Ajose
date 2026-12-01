@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Users, Plus, ArrowRight, PartyPopper } from "lucide-react";
 import { createClient } from "@/utils/supabase/server";
 import { isOwambeExpired } from "@/utils/owambeConfig";
+import { CircleChatLinkBadge } from "@/components/CircleChatLinkBadge";
 
 export default async function GroupsPage() {
   const supabase = await createClient();
@@ -133,9 +134,12 @@ export default async function GroupsPage() {
                   </div>
                 </div>
 
-                <Link href={`/dashboard/groups/${group.id}`} className="w-full py-3 bg-[#0B3022] hover:bg-[#124532] rounded-full text-[#F3EEE3] text-sm font-bold flex items-center justify-center gap-2 transition-colors mt-auto">
-                  View Details <ArrowRight className="h-4 w-4 text-[#D4A843]" />
-                </Link>
+                <div className="flex items-center gap-2.5 mt-auto">
+                  <Link href={`/dashboard/groups/${group.id}`} className="flex-1 py-2.5 px-4 bg-[#0B3022] hover:bg-[#124532] rounded-full text-[#F3EEE3] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors min-h-[40px]">
+                    View Details <ArrowRight className="h-4 w-4 text-[#D4A843]" />
+                  </Link>
+                  <CircleChatLinkBadge groupId={group.id} />
+                </div>
               </div>
             );
           })

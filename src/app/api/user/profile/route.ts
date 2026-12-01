@@ -4,6 +4,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { sanitizeUserProfile } from "@/utils/security/piiSanitizer";
 import { whitelistAndValidate, USER_PROFILE_UPDATE_FIELDS } from "@/utils/security/schemaGuard";
 import { extractUserProfileFromAuthUser, syncUserDatabaseProfile } from "@/utils/authHelpers";
+import { validateAlias, getAliasCooldownStatus } from "@/utils/alias";
 import crypto from "crypto";
 
 function hashPin(pin: string, userId: string): string {
@@ -48,7 +49,9 @@ export async function GET() {
       ...(dbUser || {}),
       first_name: dbUser?.first_name || firstName || userMeta.first_name || "",
       last_name: dbUser?.last_name || lastName || userMeta.last_name || "",
-      nickname: dbUser?.nickname || nickname || userMeta.nickname || (firstName ? firstName : ""),
+      nickname: dbUser?.nickname || nickname || userMeta.nickname || "",
+      alias_set_at: dbUser?.alias_set_at || userMeta.alias_set_at || null,
+      alias_auto_generated: Boolean(dbUser?.alias_auto_generated),
       phone: dbUser?.phone || phone || userMeta.phone || "",
       id: user.id,
       email: user.email || email,
@@ -95,7 +98,7 @@ export async function POST(req: Request) {
     // 3. IDOR Guard: Verify that bank account changes are protected by transaction PIN
     const { data: currentDbUser } = await adminSupabase
       .from("users")
-      .select("bank_name, account_number")
+      .select("bank_name, account_number, first_name, last_name, nickname, alias_normalized, alias_set_at, alias_auto_generated")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -121,13 +124,68 @@ export async function POST(req: Request) {
       }
     }
 
-    // 4. Update core profile fields in public.users table (Whitelisted fields only)
+    // 4. Enforce Public Alias Governance if nickname is being modified
     const coreUpdatePayload: Record<string, any> = {
       first_name: sanitized.first_name || "",
       last_name: sanitized.last_name || "",
-      nickname: sanitized.nickname || "",
       phone: sanitized.phone || ""
     };
+
+    let resolvedNickname = currentDbUser?.nickname || user.user_metadata?.nickname || "";
+    let resolvedAliasSetAt = currentDbUser?.alias_set_at || user.user_metadata?.alias_set_at || null;
+
+    if (typeof sanitized.nickname === "string" && sanitized.nickname.trim() !== "") {
+      const requestedClean = sanitized.nickname.trim().replace(/^@+/, "");
+      const currentClean = (currentDbUser?.nickname || "").trim();
+      const aliasIsChanging =
+        requestedClean.toLowerCase() !== currentClean.toLowerCase() ||
+        requestedClean !== currentClean ||
+        Boolean(currentDbUser?.alias_auto_generated);
+
+      if (aliasIsChanging) {
+        const aliasCheck = validateAlias(requestedClean, {
+          firstName: sanitized.first_name || currentDbUser?.first_name,
+          lastName: sanitized.last_name || currentDbUser?.last_name,
+        });
+        if (!aliasCheck.valid) {
+          return NextResponse.json({ error: aliasCheck.error }, { status: 400 });
+        }
+
+        // Enforce 30-day cooldown if an explicit alias was already set
+        if (resolvedAliasSetAt && !currentDbUser?.alias_auto_generated) {
+          const cooldown = getAliasCooldownStatus(resolvedAliasSetAt);
+          if (!cooldown.canChange) {
+            return NextResponse.json(
+              {
+                error: `Your public alias is locked for ${cooldown.daysRemaining} more day${cooldown.daysRemaining === 1 ? "" : "s"} (30-day cooldown). Other profile fields can be saved without changing your alias.`,
+              },
+              { status: 429 }
+            );
+          }
+        }
+
+        // Global case-insensitive uniqueness check
+        const { data: existingAlias } = await adminSupabase
+          .from("users")
+          .select("id")
+          .or(`alias_normalized.eq.${aliasCheck.normalized},nickname.ilike.${aliasCheck.cleaned}`)
+          .limit(2);
+
+        if ((existingAlias || []).some((row: any) => row.id !== user.id)) {
+          return NextResponse.json(
+            { error: `@${aliasCheck.cleaned} is already taken. Please choose another alias.` },
+            { status: 409 }
+          );
+        }
+
+        resolvedNickname = aliasCheck.cleaned;
+        resolvedAliasSetAt = new Date().toISOString();
+        coreUpdatePayload.nickname = aliasCheck.cleaned;
+        coreUpdatePayload.alias_normalized = aliasCheck.normalized;
+        coreUpdatePayload.alias_set_at = resolvedAliasSetAt;
+        coreUpdatePayload.alias_auto_generated = false;
+      }
+    }
 
     const { error: dbError } = await adminSupabase
       .from("users")
@@ -135,7 +193,17 @@ export async function POST(req: Request) {
       .eq("id", user.id);
 
     if (dbError) {
-      console.warn("Could not update public.users table directly:", dbError.message);
+      if (dbError.message?.includes("column") && dbError.message?.includes("does not exist")) {
+        const legacyPayload = {
+          first_name: coreUpdatePayload.first_name,
+          last_name: coreUpdatePayload.last_name,
+          phone: coreUpdatePayload.phone,
+          ...(coreUpdatePayload.nickname ? { nickname: coreUpdatePayload.nickname } : {}),
+        };
+        await adminSupabase.from("users").update(legacyPayload).eq("id", user.id);
+      } else {
+        console.warn("Could not update public.users table directly:", dbError.message);
+      }
     }
 
     // 5. Update Supabase Auth user_metadata with sanitized whitelist
@@ -143,7 +211,8 @@ export async function POST(req: Request) {
       ...user.user_metadata,
       first_name: sanitized.first_name ?? user.user_metadata?.first_name,
       last_name: sanitized.last_name ?? user.user_metadata?.last_name,
-      nickname: sanitized.nickname ?? user.user_metadata?.nickname,
+      nickname: resolvedNickname,
+      ...(resolvedAliasSetAt ? { alias_set_at: resolvedAliasSetAt } : {}),
       phone: sanitized.phone ?? user.user_metadata?.phone,
       bank_name: null,
       account_number: null,

@@ -10,6 +10,8 @@ import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { AutoLogout } from "@/components/AutoLogout";
 import { OnboardingTour } from "@/components/OnboardingTour";
 import { PushNotificationManager } from "@/components/PushNotificationManager";
+import { AliasEnforcementModal } from "@/components/AliasEnforcementModal";
+import { validateAlias } from "@/utils/alias";
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
 import type { Metadata } from "next";
@@ -36,7 +38,7 @@ export default async function DashboardLayout({
   // Get user profile details from public.users table with auth metadata fallbacks
   const { data: profile } = await supabase
     .from('users')
-    .select('first_name, last_name')
+    .select('first_name, last_name, nickname, alias_set_at, alias_auto_generated')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -44,6 +46,12 @@ export default async function DashboardLayout({
   const email = user.email || authProfile.email || "";
   const firstName = profile?.first_name || authProfile.firstName || "";
   const lastName = profile?.last_name || authProfile.lastName || "";
+  const currentAlias = profile?.nickname || authProfile.nickname || "";
+  const aliasCheck = validateAlias(currentAlias, { firstName, lastName });
+  const needsAliasSetup =
+    !aliasCheck.valid ||
+    Boolean(profile?.alias_auto_generated) ||
+    (!profile?.alias_set_at && !user.user_metadata?.alias_set_at && /^Saver_[A-F0-9]{4,}$/i.test(currentAlias));
   
   const displayName = (firstName || lastName) ? `${firstName} ${lastName}`.trim() : (email || "Member");
   const initials = (firstName && lastName) 
@@ -55,6 +63,13 @@ export default async function DashboardLayout({
       <AutoLogout />
       <OnboardingTour />
       <PushNotificationManager userId={user.id} />
+      {needsAliasSetup && (
+        <AliasEnforcementModal
+          currentAlias={currentAlias}
+          firstName={firstName}
+          lastName={lastName}
+        />
+      )}
       {/* Sidebar for Desktop */}
       <aside className="w-64 bg-[#0B3022] border-r border-[#F3EEE3]/10 hidden md:flex flex-col z-50 relative">
         <div className="h-20 flex items-center px-6 border-b border-[#F3EEE3]/10">

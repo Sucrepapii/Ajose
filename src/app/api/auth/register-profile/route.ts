@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { syncUserDatabaseProfile } from "@/utils/authHelpers";
+import { validateAlias } from "@/utils/alias";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const payload = await req.json().catch(() => ({}));
-    const { id, email, first_name, last_name, phone } = payload;
+    const { id, email, first_name, last_name, phone, nickname } = payload;
 
     if (!id || !email) {
       return NextResponse.json(
@@ -34,10 +35,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Sync user profile into public.users database table
-    const updatedProfile = await syncUserDatabaseProfile(authData.user, payload);
+    // 1b. If user provided an explicit public alias during signup, validate & mark alias_set_at
+    const enrichedPayload: Record<string, any> = { ...payload };
+    if (nickname) {
+      const aliasCheck = validateAlias(nickname, {
+        firstName: first_name,
+        lastName: last_name,
+      });
+      if (aliasCheck.valid) {
+        enrichedPayload.nickname = aliasCheck.cleaned;
+        enrichedPayload.alias_normalized = aliasCheck.normalized;
+        enrichedPayload.alias_set_at = new Date().toISOString();
+        enrichedPayload.alias_auto_generated = false;
+      } else {
+        // Strip invalid/real-name alias so syncUserDatabaseProfile assigns a safe temp handle
+        delete enrichedPayload.nickname;
+      }
+    }
 
-    // 3. Ensure Auth user_metadata also reflects names & phone
+    // 2. Sync user profile into public.users database table
+    const updatedProfile = await syncUserDatabaseProfile(authData.user, enrichedPayload);
+
+    // 3. Ensure Auth user_metadata also reflects names, alias & phone
     try {
       const existingMeta = authData.user.user_metadata || {};
       const fullName = `${first_name || ""} ${last_name || ""}`.trim();
@@ -49,6 +68,8 @@ export async function POST(req: NextRequest) {
           full_name: fullName || existingMeta.full_name,
           name: fullName || existingMeta.name,
           phone: phone || existingMeta.phone,
+          nickname: enrichedPayload.nickname || updatedProfile?.nickname || existingMeta.nickname,
+          ...(enrichedPayload.alias_set_at ? { alias_set_at: enrichedPayload.alias_set_at } : {}),
         }
       });
     } catch (metaErr) {

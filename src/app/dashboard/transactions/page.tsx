@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { redirect } from "next/navigation";
 import { TransactionsHistoryClient } from "@/components/TransactionsHistoryClient";
+import { getPublicDisplayName } from "@/utils/alias";
 
 export default async function TransactionsPage() {
   const supabase = await createClient();
@@ -77,13 +78,21 @@ export default async function TransactionsPage() {
         .order('created_at', { ascending: false })
     : { data: [] };
 
+  const adminGroupIdSet = new Set<string>(adminGroupIds);
+
   const txList = (transactions || []).map((tx: any) => {
     const mem = tx.memberships;
     const isSelf = mem?.user_id === user.id;
+    const isGroupAdmin = Boolean(mem?.groups?.id && adminGroupIdSet.has(mem.groups.id));
     const groupName = mem?.groups?.name || 'Ajo Circle';
-    const memberName = mem?.users 
-      ? `${mem.users.first_name || ''} ${mem.users.last_name || ''}`.trim() || mem.users.nickname || 'Member' 
-      : 'Member';
+    const aliasTag = getPublicDisplayName(mem?.users, 'Member');
+    const legalName = mem?.users
+      ? `${mem.users.first_name || ''} ${mem.users.last_name || ''}`.trim()
+      : '';
+    // Circle Admins see real name + @alias; peers see strictly @alias
+    const memberName = isGroupAdmin && legalName
+      ? `${legalName} (${aliasTag})`
+      : aliasTag;
 
     let displayDesc = '';
     const isFailed = tx.status === 'failed';

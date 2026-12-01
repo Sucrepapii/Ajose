@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
+import { generateNeutralAlias, validateAlias } from "@/utils/alias";
 
 import Image from "next/image";
 
@@ -81,6 +82,7 @@ export default function SignupPage() {
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
+    alias: "",
     email: "",
     phone: "",
     password: "",
@@ -227,9 +229,19 @@ export default function SignupPage() {
         !formData.email ||
         !formData.phone ||
         !formData.firstName ||
-        !formData.lastName
+        !formData.lastName ||
+        !formData.alias
       ) {
-        toast.error("Please fill in all required fields.");
+        toast.error("Please fill in all required fields, including your public @alias.");
+        return;
+      }
+
+      const aliasValidation = validateAlias(formData.alias, {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+      });
+      if (!aliasValidation.valid) {
+        toast.error(aliasValidation.error || "Please choose a valid public alias.");
         return;
       }
 
@@ -246,9 +258,25 @@ export default function SignupPage() {
       }
 
       setIsSubmitting(true);
-      const checkToastId = toast.loading("Verifying profile details...");
+      const checkToastId = toast.loading("Verifying profile details & alias availability...");
 
       try {
+        // Check alias uniqueness before proceeding
+        const aliasCheckParams = new URLSearchParams({
+          alias: aliasValidation.cleaned,
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+        });
+        const aliasCheckRes = await fetch(`/api/user/alias/check?${aliasCheckParams.toString()}`);
+        const aliasCheckData = await aliasCheckRes.json().catch(() => ({}));
+        if (!aliasCheckData.available) {
+          toast.error(aliasCheckData.error || "That public alias is unavailable. Please choose another.", {
+            id: checkToastId,
+          });
+          setIsSubmitting(false);
+          return;
+        }
+
         const dupRes = await fetch("/api/auth/check-duplicates", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -545,6 +573,7 @@ export default function SignupPage() {
     verifiedLast: string,
     toastId: string | number,
   ) => {
+    const cleanedAlias = formData.alias.trim().replace(/^@+/, "");
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: formData.email,
       password: formData.password,
@@ -552,6 +581,7 @@ export default function SignupPage() {
         data: {
           first_name: verifiedFirst,
           last_name: verifiedLast,
+          nickname: cleanedAlias,
           phone: formData.phone,
         },
       },
@@ -565,6 +595,7 @@ export default function SignupPage() {
         email: formData.email,
         first_name: verifiedFirst,
         last_name: verifiedLast,
+        nickname: cleanedAlias,
         phone: formData.phone,
         bvn_verified: true,
         nin_verified: true,
@@ -1061,7 +1092,7 @@ export default function SignupPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]/75 mb-1.5">
-                        First Name
+                        First Name <span className="font-normal normal-case text-[#0B3022]/50">(Private KYC)</span>
                       </label>
                       <input
                         name="firstName"
@@ -1069,12 +1100,12 @@ export default function SignupPage() {
                         onChange={handleChange}
                         type="text"
                         placeholder="John"
-                        className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors text-sm"
+                        className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors text-base sm:text-sm"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]/75 mb-1.5">
-                        Last Name
+                        Last Name <span className="font-normal normal-case text-[#0B3022]/50">(Private KYC)</span>
                       </label>
                       <input
                         name="lastName"
@@ -1082,9 +1113,52 @@ export default function SignupPage() {
                         onChange={handleChange}
                         type="text"
                         placeholder="Doe"
-                        className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors text-sm"
+                        className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors text-base sm:text-sm"
                       />
                     </div>
+                  </div>
+
+                  {/* Mandatory Public Alias Field */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]">
+                        Public Circle @Alias *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            alias: generateNeutralAlias(),
+                          }))
+                        }
+                        className="text-[11px] font-bold text-[#0B3022] hover:text-[#D4A843] underline decoration-[#D4A843] cursor-pointer"
+                      >
+                        Suggest Alias
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-[#0B3022]/50 text-sm">
+                        @
+                      </span>
+                      <input
+                        name="alias"
+                        value={formData.alias}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            alias: e.target.value.replace(/[^a-zA-Z0-9_]/g, ""),
+                          }))
+                        }
+                        maxLength={20}
+                        type="text"
+                        placeholder="e.g. GoldenSaver_24"
+                        className="w-full pl-8 pr-4 py-3 bg-[#F3EEE3]/60 border border-[#D4A843]/45 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors font-mono text-base sm:text-sm"
+                      />
+                    </div>
+                    <p className="text-[11px] text-[#0B3022]/65 mt-1 leading-snug">
+                      Other circle members &amp; chat will <strong>only see @{formData.alias || "your_alias"}</strong> — never your real name. Cannot contain your first or last name (30-day change cooldown).
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

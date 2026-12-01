@@ -71,10 +71,12 @@ export function ProcessPayoutClient({
   const receivingUser = receivingMember.users;
 
   const getDisplayName = () => {
-    if (receivingUser?.nickname) return receivingUser.nickname;
-    if (receivingUser?.first_name || receivingUser?.last_name) return `${receivingUser.first_name || ''} ${receivingUser.last_name || ''}`.trim();
-    if (receivingUser?.phone) return receivingUser.phone;
-    return `User-${receivingMember.user_id.substring(0, 4)}`;
+    const alias = receivingUser?.nickname ? `@${receivingUser.nickname}` : null;
+    const legal = `${receivingUser?.first_name || ''} ${receivingUser?.last_name || ''}`.trim();
+    if (legal && alias) return `${legal} (${alias})`;
+    if (legal) return legal;
+    if (alias) return alias;
+    return `Saver #${receivingMember.payout_turn || receivingMember.user_id.substring(0, 4)}`;
   };
 
   const isWeekly = group.frequency === "weekly";
@@ -400,12 +402,15 @@ export function ProcessPayoutClient({
               </div>
 
               {/* Transparency Notice for Failures */}
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-800 text-[11px] leading-relaxed">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-800 text-[11px] leading-relaxed space-y-1.5">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong>Mandate Transparency Rule:</strong> Ensure your tendered account has at least <strong>₦${payoutAmount.toLocaleString()}</strong>. If an auto-debit bounces, all members will be transparently alerted.
+                    <strong>Mandate Transparency Rule:</strong> Ensure your tendered account has at least <strong>₦{payoutAmount.toLocaleString()}</strong>. If an auto-debit bounces, all members will be transparently alerted.
                   </div>
+                </div>
+                <div className="pt-1.5 border-t border-amber-200/80 text-[10.5px] text-amber-900">
+                  <strong>Manual Bank Transfer Privacy Disclosure:</strong> While Àjọṣe hides legal names from peer members using @aliases, transferring manually through an external bank app will display the legal bank account holder names on both bank statements. Use automated Mono payouts for maximum privacy.
                 </div>
               </div>
 
