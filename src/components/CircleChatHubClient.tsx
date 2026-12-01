@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/client";
@@ -42,7 +42,7 @@ function formatShortTime(iso?: string): string {
 }
 
 export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlGroupId = searchParams.get("group");
@@ -164,6 +164,14 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
     setSelectedGroupId(null);
     router.replace("/dashboard/chat", { scroll: false });
   };
+
+  const handleRoomRead = useCallback((roomId: string) => {
+    setRooms((prev) => {
+      const target = prev.find((r) => r.id === roomId);
+      if (!target || target.unreadCount === 0) return prev;
+      return prev.map((r) => (r.id === roomId ? { ...r, unreadCount: 0 } : r));
+    });
+  }, []);
 
   const filteredRooms = rooms.filter((r) =>
     r.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
@@ -359,13 +367,7 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
             onBack={handleBackToList}
             showCircleLink
             embedded
-            onMessagesRead={() => {
-              setRooms((prev) =>
-                prev.map((r) =>
-                  r.id === selectedRoom.id ? { ...r, unreadCount: 0 } : r
-                )
-              );
-            }}
+            onMessagesRead={() => handleRoomRead(selectedRoom.id)}
           />
         ) : (
           <div className="h-full flex flex-col items-center justify-center p-8 text-center">

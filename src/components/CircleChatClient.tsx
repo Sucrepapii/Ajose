@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { toast } from "sonner";
 import {
@@ -68,7 +68,11 @@ export function CircleChatClient({
   showCircleLink = false,
   embedded = false,
 }: CircleChatClientProps) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
+  const onMessagesReadRef = useRef(onMessagesRead);
+  useEffect(() => {
+    onMessagesReadRef.current = onMessagesRead;
+  }, [onMessagesRead]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pinnedMessage, setPinnedMessage] = useState<ChatMessage | null>(null);
@@ -109,12 +113,12 @@ export function CircleChatClient({
   const markAsRead = useCallback(async () => {
     try {
       await fetch(`/api/groups/${groupId}/messages/read`, { method: "POST" });
-      onMessagesRead?.();
+      onMessagesReadRef.current?.();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("ajose:chat-unread-changed"));
       }
     } catch (_) {}
-  }, [groupId, onMessagesRead]);
+  }, [groupId]);
 
   // 1. Initial Fetch
   useEffect(() => {

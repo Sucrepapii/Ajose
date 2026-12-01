@@ -51,6 +51,10 @@ export function GroupWorkspaceTabsClient({
     }
   }, [activeTab, fetchUnread]);
 
+  const handleMessagesRead = useCallback(() => {
+    setUnreadCount((prev) => (prev === 0 ? prev : 0));
+  }, []);
+
   if (!canChat) {
     return <>{children}</>;
   }
@@ -99,7 +103,7 @@ export function GroupWorkspaceTabsClient({
           groupName={groupName}
           currentUserId={currentUserId}
           isAdmin={isAdmin}
-          onMessagesRead={() => setUnreadCount(0)}
+          onMessagesRead={handleMessagesRead}
         />
       )}
     </div>
