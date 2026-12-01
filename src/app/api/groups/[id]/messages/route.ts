@@ -148,6 +148,7 @@ export async function GET(
       members: Array.from(memberMap.values()),
       currentUserAlias: access.userAlias,
       isAdmin: access.isAdmin,
+      isClosed: access.isClosed,
     });
   } catch (err: any) {
     console.error("GET /api/groups/[id]/messages error:", err);
@@ -179,6 +180,13 @@ export async function POST(
     if (!access.allowed || !access.group) {
       return NextResponse.json(
         { error: "Access denied. Only circle members can post in this chat." },
+        { status: 403 }
+      );
+    }
+
+    if (access.isClosed) {
+      return NextResponse.json(
+        { error: "This circle is completed. Its chat room has been closed." },
         { status: 403 }
       );
     }

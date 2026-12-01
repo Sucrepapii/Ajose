@@ -4,7 +4,8 @@ import { getPublicDisplayName } from "@/utils/alias";
 export interface CircleAccessResult {
   allowed: boolean;
   isAdmin: boolean;
-  group: { id: string; name: string; admin_id: string } | null;
+  isClosed: boolean;
+  group: { id: string; name: string; admin_id: string; status?: string } | null;
   membership: { id: string; role: string; payout_turn: number | null; status: string } | null;
   userAlias: string;
 }
@@ -22,7 +23,7 @@ export async function verifyCircleChatAccess(
   const [{ data: group }, { data: membership }, { data: userRow }] = await Promise.all([
     adminClient
       .from("groups")
-      .select("id, name, admin_id")
+      .select("id, name, admin_id, status")
       .eq("id", groupId)
       .maybeSingle(),
     adminClient
@@ -42,6 +43,7 @@ export async function verifyCircleChatAccess(
     return {
       allowed: false,
       isAdmin: false,
+      isClosed: false,
       group: null,
       membership: null,
       userAlias: getPublicDisplayName(userRow),
@@ -50,10 +52,12 @@ export async function verifyCircleChatAccess(
 
   const isAdmin = group.admin_id === userId || membership?.role === "admin";
   const allowed = Boolean(isAdmin || membership);
+  const isClosed = String(group.status || "").toLowerCase() === "completed";
 
   return {
     allowed,
     isAdmin,
+    isClosed,
     group,
     membership: membership || null,
     userAlias: getPublicDisplayName(userRow),

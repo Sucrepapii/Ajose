@@ -20,14 +20,25 @@ export async function GET() {
     const adminClient = createAdminClient();
 
     const [{ data: mems }, { data: adminGroups }] = await Promise.all([
-      adminClient.from("memberships").select("group_id").eq("user_id", user.id),
-      adminClient.from("groups").select("id").eq("admin_id", user.id),
+      adminClient
+        .from("memberships")
+        .select("group_id, groups(status)")
+        .eq("user_id", user.id),
+      adminClient
+        .from("groups")
+        .select("id, status")
+        .eq("admin_id", user.id),
     ]);
 
+    // Exclude completed circles — their chats are closed and never accumulate unread badges
     const groupIds = Array.from(
       new Set([
-        ...(mems || []).map((m: any) => m.group_id),
-        ...(adminGroups || []).map((g: any) => g.id),
+        ...(mems || [])
+          .filter((m: any) => String(m.groups?.status || "").toLowerCase() !== "completed")
+          .map((m: any) => m.group_id),
+        ...(adminGroups || [])
+          .filter((g: any) => String(g.status || "").toLowerCase() !== "completed")
+          .map((g: any) => g.id),
       ])
     );
 

@@ -82,6 +82,7 @@ export function CircleChatClient({
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [tableMissing, setTableMissing] = useState(false);
+  const [isClosed, setIsClosed] = useState(false);
 
   // Composer state
   const [draft, setDraft] = useState("");
@@ -152,6 +153,7 @@ export function CircleChatClient({
         setPinnedMessage(data.pinnedMessage || null);
         setHasMore(Boolean(data.hasMore));
         setCurrentUserAlias(data.currentUserAlias || "");
+        setIsClosed(Boolean(data.isClosed));
 
         markAsRead();
         setTimeout(() => scrollToBottom(false), 60);
@@ -855,6 +857,14 @@ export function CircleChatClient({
       </div>
 
       {/* Composer Footer */}
+      {isClosed ? (
+        <div className="bg-[#F3EEE3] border-t border-[#0B3022]/12 px-4 py-3.5 text-center shrink-0">
+          <p className="text-xs font-bold text-[#0B3022] flex items-center justify-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#D4A843] shrink-0" />
+            <span>Circle Completed — This chat room is now closed.</span>
+          </p>
+        </div>
+      ) : (
       <div className="bg-white border-t border-[#0B3022]/10 p-3 sm:p-4 shrink-0 relative">
         {/* @Mention Autocomplete Dropdown (strictly @aliases) */}
         {filteredMentionMembers.length > 0 && (
@@ -961,6 +971,7 @@ export function CircleChatClient({
           </button>
         </form>
       </div>
+      )}
 
       {/* Report Message Modal */}
       {reportingMessage && (

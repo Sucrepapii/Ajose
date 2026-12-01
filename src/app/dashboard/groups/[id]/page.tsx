@@ -340,7 +340,7 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
         </div>
         
         <div className="flex items-center gap-2 sm:gap-3 justify-end flex-wrap">
-          {(isAdmin || currentUserMembership) && (
+          {!isCircleCompleted && (isAdmin || currentUserMembership) && (
             <Link
               href={`/dashboard/chat?group=${groupId}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B3022] hover:bg-[#124532] text-[#F3EEE3] transition-colors font-bold text-xs shadow-xs"

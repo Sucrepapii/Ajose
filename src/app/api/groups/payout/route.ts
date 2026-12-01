@@ -313,7 +313,7 @@ export async function POST(req: Request) {
       await postCircleSystemMessage(
         groupId,
         isCompleted
-          ? `🏆 Turn ${turn} automated payout disbursed to ${receiverAlias}! This circle cycle is now 100% complete.`
+          ? `🏆 Turn ${turn} automated payout disbursed to ${receiverAlias}! This circle cycle is now 100% complete and this chat room is now closed.`
           : `💸 Turn ${turn} automated payout disbursed to ${receiverAlias}! Turn ${nextTurn} is now open.`
       );
     } catch {}

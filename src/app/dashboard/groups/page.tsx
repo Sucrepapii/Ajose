@@ -138,7 +138,9 @@ export default async function GroupsPage() {
                   <Link href={`/dashboard/groups/${group.id}`} className="flex-1 py-2.5 px-4 bg-[#0B3022] hover:bg-[#124532] rounded-full text-[#F3EEE3] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors min-h-[40px]">
                     View Details <ArrowRight className="h-4 w-4 text-[#D4A843]" />
                   </Link>
-                  <CircleChatLinkBadge groupId={group.id} />
+                  {group.status !== 'completed' && (
+                    <CircleChatLinkBadge groupId={group.id} />
+                  )}
                 </div>
               </div>
             );
