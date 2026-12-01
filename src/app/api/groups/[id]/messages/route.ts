@@ -7,6 +7,11 @@ import {
   checkChatRateLimit,
 } from "@/utils/circleChat";
 import { getPublicDisplayName, cleanAliasInput } from "@/utils/alias";
+import {
+  evaluateMessageModeration,
+  logModerationEvent,
+  maybeAutoMuteUser,
+} from "@/utils/chatModeration";
 
 export const dynamic = "force-dynamic";
 
@@ -71,8 +76,8 @@ export async function GET(
       throw new Error(msgError.message);
     }
 
-    // 2. Fetch pinned message (if any) & alias-only member directory in parallel
-    const [{ data: pinnedRows }, { data: memberRows }] = await Promise.all([
+    // 2. Fetch pinned message (if any), alias-only member directory, and current user's mute status
+    const [{ data: pinnedRows }, { data: memberRows }, { data: selfMuteRow }] = await Promise.all([
       adminClient
         .from("group_messages")
         .select("id, group_id, sender_id, sender_alias, sender_role, message_type, body, is_pinned, created_at")
@@ -83,17 +88,32 @@ export async function GET(
         .limit(1),
       adminClient
         .from("memberships")
-        .select("user_id, role, payout_turn, users(id, nickname)")
+        .select("user_id, role, payout_turn, chat_muted_until, users(id, nickname)")
         .eq("group_id", groupId),
+      adminClient
+        .from("users")
+        .select("chat_muted_until, chat_mute_reason")
+        .eq("id", user.id)
+        .maybeSingle(),
     ]);
+
+    // Fallback if chat_muted_until column doesn't exist yet before migration is run
+    let safeMemberRows = memberRows as any[] | null;
+    if (!safeMemberRows) {
+      const { data: legacyMembers } = await adminClient
+        .from("memberships")
+        .select("user_id, role, payout_turn, users(id, nickname)")
+        .eq("group_id", groupId);
+      safeMemberRows = legacyMembers as any[] | null;
+    }
 
     // Build strictly alias-only member directory (ZERO real names, emails, or phones)
     const memberMap = new Map<
       string,
-      { userId: string; alias: string; role: string; payoutTurn: number | null }
+      { userId: string; alias: string; role: string; payoutTurn: number | null; circleMutedUntil: string | null }
     >();
 
-    for (const m of (memberRows || []) as any[]) {
+    for (const m of (safeMemberRows || []) as any[]) {
       const u = m.users;
       const alias = getPublicDisplayName(u);
       memberMap.set(m.user_id, {
@@ -101,8 +121,32 @@ export async function GET(
         alias,
         role: m.user_id === access.group.admin_id || m.role === "admin" ? "admin" : "member",
         payoutTurn: m.payout_turn ?? null,
+        circleMutedUntil: m.chat_muted_until || null,
       });
     }
+
+    // Resolve active mute status for current user (platform mute OR circle mute)
+    const nowMs = Date.now();
+    const globalMutedUntil = (selfMuteRow as any)?.chat_muted_until || null;
+    const circleMutedUntil = memberMap.get(user.id)?.circleMutedUntil || null;
+    const isGlobalMuted = Boolean(globalMutedUntil && new Date(globalMutedUntil).getTime() > nowMs);
+    const isCircleMuted = Boolean(circleMutedUntil && new Date(circleMutedUntil).getTime() > nowMs);
+
+    const muteInfo = isGlobalMuted
+      ? {
+          isMuted: true,
+          scope: "platform" as const,
+          mutedUntil: globalMutedUntil,
+          reason: (selfMuteRow as any)?.chat_mute_reason || "Muted by Àjọṣe Trust & Safety.",
+        }
+      : isCircleMuted
+      ? {
+          isMuted: true,
+          scope: "circle" as const,
+          mutedUntil: circleMutedUntil,
+          reason: "Temporarily muted in this circle by the Circle Organizer.",
+        }
+      : { isMuted: false, scope: null, mutedUntil: null, reason: null };
 
     // Ensure group admin is also represented even if non-contributing
     if (access.group.admin_id && !memberMap.has(access.group.admin_id)) {
@@ -116,6 +160,7 @@ export async function GET(
         alias: getPublicDisplayName(adminUserRow, "@Organizer"),
         role: "admin",
         payoutTurn: null,
+        circleMutedUntil: null,
       });
     }
 
@@ -149,6 +194,7 @@ export async function GET(
       currentUserAlias: access.userAlias,
       isAdmin: access.isAdmin,
       isArchived: access.group.status === "completed",
+      muteInfo,
     });
   } catch (err: any) {
     console.error("GET /api/groups/[id]/messages error:", err);
@@ -220,6 +266,77 @@ export async function POST(
 
     const adminClient = createAdminClient();
 
+    // 1. Check Platform-Wide or Circle-Specific Chat Mute
+    try {
+      const [{ data: userMute }, { data: memMute }] = await Promise.all([
+        adminClient
+          .from("users")
+          .select("chat_muted_until, chat_mute_reason")
+          .eq("id", user.id)
+          .maybeSingle(),
+        adminClient
+          .from("memberships")
+          .select("chat_muted_until")
+          .eq("group_id", groupId)
+          .eq("user_id", user.id)
+          .maybeSingle(),
+      ]);
+
+      const nowMs = Date.now();
+      if (userMute?.chat_muted_until && new Date(userMute.chat_muted_until).getTime() > nowMs) {
+        const untilText = new Date(userMute.chat_muted_until).toLocaleString();
+        return NextResponse.json(
+          {
+            error: `Your chat access is temporarily muted until ${untilText}. ${userMute.chat_mute_reason || ""}`.trim(),
+            muted: true,
+            mutedUntil: userMute.chat_muted_until,
+          },
+          { status: 403 }
+        );
+      }
+
+      if (memMute?.chat_muted_until && new Date(memMute.chat_muted_until).getTime() > nowMs) {
+        const untilText = new Date(memMute.chat_muted_until).toLocaleString();
+        return NextResponse.json(
+          {
+            error: `You have been temporarily muted in this circle by the Organizer until ${untilText}.`,
+            muted: true,
+            mutedUntil: memMute.chat_muted_until,
+          },
+          { status: 403 }
+        );
+      }
+    } catch (_) {}
+
+    // 2. Run Automated Word Filter & Fintech Anti-Scam / PII Moderation Engine
+    const modResult = await evaluateMessageModeration(rawBody);
+
+    if (modResult.decision === "block") {
+      await logModerationEvent({
+        groupId,
+        targetUserId: user.id,
+        action: "auto_blocked",
+        matchedRule: modResult.matchedRule,
+        sampleText: rawBody,
+        reason: modResult.userMessage,
+      });
+
+      const autoMuted = await maybeAutoMuteUser(user.id, modResult.settings);
+
+      return NextResponse.json(
+        {
+          error: autoMuted
+            ? `${modResult.userMessage} Because of repeated violations, your chat has been temporarily muted.`
+            : modResult.userMessage || "Your message violates Àjọṣe Community Safety guidelines.",
+          moderationBlocked: true,
+          autoMuted,
+        },
+        { status: 400 }
+      );
+    }
+
+    const finalBody = modResult.decision === "mask" ? modResult.sanitizedBody : rawBody;
+
     // Validate reply_to_id belongs to the same group if provided
     if (replyToId) {
       const { data: replyRow } = await adminClient
@@ -244,7 +361,7 @@ export async function POST(
         sender_alias: senderAlias,
         sender_role: senderRole,
         message_type: requestedType,
-        body: rawBody,
+        body: finalBody,
         reply_to_id: replyToId,
       })
       .select("id, group_id, sender_id, sender_alias, sender_role, message_type, body, reply_to_id, is_pinned, deleted_at, created_at")
@@ -258,6 +375,43 @@ export async function POST(
         );
       }
       throw new Error(insertErr.message);
+    }
+
+    // Log mask or auto-flag moderation events for Admin Compliance visibility
+    if (modResult.decision === "mask") {
+      logModerationEvent({
+        groupId,
+        messageId: inserted.id,
+        targetUserId: user.id,
+        action: "auto_masked",
+        matchedRule: modResult.matchedRule,
+        sampleText: rawBody,
+        reason: `Censored matched rule "${modResult.matchedRule}" with asterisks.`,
+      }).catch(() => {});
+    } else if (modResult.decision === "flag") {
+      logModerationEvent({
+        groupId,
+        messageId: inserted.id,
+        targetUserId: user.id,
+        action: "auto_flagged",
+        matchedRule: modResult.matchedRule,
+        sampleText: rawBody,
+        reason: `Auto-flagged for Admin review (matched: ${modResult.matchedRule}).`,
+      }).catch(() => {});
+
+      // Automatically surface in /admin/moderation Reported Messages Queue
+      try {
+        await adminClient.from("group_message_reports").upsert(
+          {
+            message_id: inserted.id,
+            group_id: groupId,
+            reporter_id: user.id,
+            reason: `[Auto-Flagged by Safety Filter] Matched rule: "${modResult.matchedRule}" (${modResult.matchedCategory})`,
+            status: "open",
+          },
+          { onConflict: "message_id,reporter_id" }
+        );
+      } catch (_) {}
     }
 
     // Mark sender's read cursor up to now
@@ -304,7 +458,7 @@ export async function POST(
       }
 
       if (recipientMap.size > 0) {
-        const preview = rawBody.length > 90 ? `${rawBody.slice(0, 87)}...` : rawBody;
+        const preview = finalBody.length > 90 ? `${finalBody.slice(0, 87)}...` : finalBody;
         const groupChatTitle = `💬 ${access.group!.name}`;
         const threeMinsAgo = new Date(Date.now() - 3 * 60 * 1000).toISOString();
 

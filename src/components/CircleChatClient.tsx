@@ -21,6 +21,8 @@ import {
   ArrowLeft,
   ExternalLink,
   Archive,
+  VolumeX,
+  Volume2,
   AlertTriangle,
 } from "lucide-react";
 import Link from "next/link";
@@ -46,6 +48,14 @@ interface ChatMemberDirectoryEntry {
   alias: string;
   role: string;
   payoutTurn: number | null;
+  circleMutedUntil?: string | null;
+}
+
+interface MuteInfo {
+  isMuted: boolean;
+  scope: "platform" | "circle" | null;
+  mutedUntil: string | null;
+  reason: string | null;
 }
 
 interface CircleChatClientProps {
@@ -86,6 +96,12 @@ export function CircleChatClient({
   const [hasMore, setHasMore] = useState(false);
   const [tableMissing, setTableMissing] = useState(false);
   const [isArchived, setIsArchived] = useState(initialArchived);
+  const [muteInfo, setMuteInfo] = useState<MuteInfo>({
+    isMuted: false,
+    scope: null,
+    mutedUntil: null,
+    reason: null,
+  });
 
   // Composer state
   const [draft, setDraft] = useState("");
@@ -158,6 +174,9 @@ export function CircleChatClient({
         setCurrentUserAlias(data.currentUserAlias || "");
         if (typeof data.isArchived === "boolean") {
           setIsArchived(data.isArchived);
+        }
+        if (data.muteInfo) {
+          setMuteInfo(data.muteInfo);
         }
 
         if (!data.isArchived) {
@@ -364,7 +383,15 @@ export function CircleChatClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Could not send message.");
+        if (data.muted || data.autoMuted) {
+          setMuteInfo({
+            isMuted: true,
+            scope: data.autoMuted ? "platform" : "circle",
+            mutedUntil: data.mutedUntil || null,
+            reason: data.error || "Your chat access is temporarily muted.",
+          });
+        }
+        toast.error(data.error || "Could not send message.", { duration: 6000 });
         return;
       }
 
@@ -426,6 +453,43 @@ export function CircleChatClient({
       }
     } catch (_) {
       toast.error("Network error updating message.");
+    }
+  };
+
+  // Circle Organizer: Mute (24h) or Unmute a disruptive member inside this circle
+  const handleToggleCircleMute = async (targetUserId: string, alias: string) => {
+    const entry = members.find((m) => m.userId === targetUserId);
+    const currentlyMuted = Boolean(
+      entry?.circleMutedUntil && new Date(entry.circleMutedUntil).getTime() > Date.now()
+    );
+    const hours = currentlyMuted ? 0 : 24;
+
+    try {
+      const res = await fetch(`/api/groups/${groupId}/members/${targetUserId}/mute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hours }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Could not update member mute status.");
+        return;
+      }
+
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.userId === targetUserId
+            ? { ...m, circleMutedUntil: data.mutedUntil || null }
+            : m
+        )
+      );
+      toast.success(
+        currentlyMuted
+          ? `${alias} has been unmuted in this circle.`
+          : `${alias} has been muted in this circle for 24 hours.`
+      );
+    } catch (_) {
+      toast.error("Network error updating mute status.");
     }
   };
 
@@ -834,6 +898,32 @@ export function CircleChatClient({
                                 </button>
                               )}
 
+                              {isAdmin && !isMine && msg.sender_id && msg.sender_role !== "admin" && (() => {
+                                const memberObj = members.find((m) => m.userId === msg.sender_id);
+                                const isMemberMuted = Boolean(
+                                  memberObj?.circleMutedUntil &&
+                                  new Date(memberObj.circleMutedUntil).getTime() > Date.now()
+                                );
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleCircleMute(msg.sender_id!, msg.sender_alias)}
+                                    className={`p-1 rounded-md cursor-pointer ${
+                                      isMemberMuted
+                                        ? "text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
+                                        : "text-[#0B3022]/55 hover:text-amber-700 hover:bg-amber-50"
+                                    }`}
+                                    title={isMemberMuted ? `Unmute ${msg.sender_alias}` : `Mute ${msg.sender_alias} in this circle (24h)`}
+                                  >
+                                    {isMemberMuted ? (
+                                      <Volume2 className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <VolumeX className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                );
+                              })()}
+
                               {!isMine && (
                                 <button
                                   type="button"
@@ -870,12 +960,21 @@ export function CircleChatClient({
         )}
       </div>
 
-      {/* Composer Footer (or Read-Only Archived Banner when Circle is Completed) */}
+      {/* Composer Footer (Archived / Muted / Active Input) */}
       {isArchived ? (
         <div className="bg-[#F3EEE3] border-t border-[#0B3022]/12 px-4 py-3.5 shrink-0 flex items-center justify-center gap-2.5 text-center">
           <Archive className="w-4 h-4 text-[#0B3022]/70 shrink-0" />
           <p className="text-xs text-[#0B3022]/80 font-medium leading-snug">
             <strong>Circle Completed &amp; Archived.</strong> Chat history is preserved read-only so your active chats stay clutter-free.
+          </p>
+        </div>
+      ) : muteInfo.isMuted ? (
+        <div className="bg-amber-50 border-t border-amber-200 px-4 py-3.5 shrink-0 flex items-center justify-center gap-2.5 text-center">
+          <VolumeX className="w-4 h-4 text-amber-700 shrink-0" />
+          <p className="text-xs text-amber-900 font-medium leading-snug">
+            <strong>Chat Temporarily Muted</strong>
+            {muteInfo.mutedUntil ? ` until ${new Date(muteInfo.mutedUntil).toLocaleString()}` : ""}.{" "}
+            {muteInfo.reason || "You can still read circle messages."}
           </p>
         </div>
       ) : (

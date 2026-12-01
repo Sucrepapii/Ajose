@@ -16,7 +16,8 @@ import {
   Zap, 
   Activity,
   HeartHandshake,
-  PartyPopper
+  PartyPopper,
+  MessageSquareWarning
 } from "lucide-react";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 
@@ -26,6 +27,7 @@ const adminNavItems = [
   { href: "/admin/groups", label: "Circles Monitor", icon: Users },
   { href: "/admin/transactions", label: "Mono Transactions", icon: ArrowRightLeft },
   { href: "/admin/defaults", label: "Risk & 15% Fines", icon: ShieldAlert },
+  { href: "/admin/moderation", label: "Chat Moderation", icon: MessageSquareWarning },
   { href: "/admin/users", label: "User KYC Registry", icon: UserCheck },
   { href: "/admin/feedback", label: "Feedback & Community", icon: HeartHandshake },
   { href: "/admin/team", label: "Admin Team & Access", icon: ShieldCheck },
@@ -45,10 +47,7 @@ export function AdminSidebarNav({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isEventPartner = 
-    adminRole === "Event Partner" || 
-    adminEmail.toLowerCase().includes("nbc") || 
-    adminEmail.toLowerCase().includes("owambe");
+  const isEventPartner = adminRole === "Event Partner";
 
   const visibleNavItems = isEventPartner
     ? adminNavItems.filter((item) => item.href === "/admin/table-funds")
