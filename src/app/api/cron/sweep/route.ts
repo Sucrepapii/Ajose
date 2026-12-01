@@ -2,6 +2,8 @@ import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { verifyCronAuth } from "@/utils/cronAuth";
+import { logSecurityEvent } from "@/utils/security/securityMonitor";
+import { getClientIp } from "@/utils/rateLimit";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -78,6 +80,13 @@ async function handleSweep(req: NextRequest) {
     }
 
     if (!isAuthorized) {
+      logSecurityEvent({
+        type: "CRON_PROBE",
+        severity: "CRITICAL",
+        clientIp: getClientIp(req),
+        path: req.nextUrl.pathname,
+        details: { method: req.method, hasGroupId: Boolean(specificGroupId), hasForce: forceOverride },
+      });
       return NextResponse.json({ error: "Unauthorized. Valid cron secret or group admin session required." }, { status: 401 });
     }
 

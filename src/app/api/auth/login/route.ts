@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
-import { 
-  checkAccountLockout, 
-  recordFailedLoginAttempt, 
-  clearFailedLoginAttempts 
+import {
+  checkAccountLockout,
+  recordFailedLoginAttempt,
+  clearFailedLoginAttempts
 } from "@/utils/security/accountLockout";
 import { getAuthUserByEmail, syncUserDatabaseProfile } from "@/utils/authHelpers";
-import { evaluateRequestRateLimit, createRateLimitResponse } from "@/utils/rateLimit";
+import { evaluateRequestRateLimit, createRateLimitResponse, getClientIp } from "@/utils/rateLimit";
+import { logSecurityEvent } from "@/utils/security/securityMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,16 @@ export async function POST(req: NextRequest) {
     if (error || !data.user) {
       // 4. Record Failed Attempt
       const failResult = await recordFailedLoginAttempt(cleanEmail);
+
+      if (failResult.isLocked) {
+        logSecurityEvent({
+          type: "AUTH_BRUTE_FORCE",
+          severity: "HIGH",
+          clientIp: getClientIp(req),
+          path: "/api/auth/login",
+          details: { email: cleanEmail, lockoutCount: failResult.lockoutCount },
+        });
+      }
 
       let userFacingMessage = "Invalid email or password. Please verify your credentials.";
       if (failResult.isLocked) {

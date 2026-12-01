@@ -5,7 +5,7 @@ import { initiatePayoutWithMono, getBankCode } from "@/utils/mono";
 
 export async function POST(req: Request) {
   try {
-    const { groupId, currentTurn, method, forceBypassSettlement } = await req.json();
+    const { groupId, currentTurn, method } = await req.json();
 
     if (!groupId) {
       return NextResponse.json({ error: "groupId is required" }, { status: 400 });
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
     const clearanceTime = lastPaymentTime + settlementDelayMs;
     const isSettlementCleared = Date.now() >= clearanceTime;
 
-    if (method !== "manual_bank_transfer" && !isSettlementCleared && !forceBypassSettlement) {
+    if (method !== "manual_bank_transfer" && !isSettlementCleared) {
       const hoursRemaining = Math.max(1, Math.ceil((clearanceTime - Date.now()) / (1000 * 60 * 60)));
       return NextResponse.json({
         error: `Interbank clearing in progress (~${hoursRemaining}h remaining). Direct-debit contributions settle via NIBSS within 48 hours. Automated payout will be unlocked once funds clear into your account. Alternatively, you can transfer directly via your bank app now and choose 'Mark Transferred via Bank App'.`,

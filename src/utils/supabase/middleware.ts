@@ -1,8 +1,25 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getClientIp } from "@/utils/rateLimit";
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // 0. IP Blocklist check — applies to all routes including API
+  try {
+    const { isIpBlocked } = await import("@/utils/security/ipBlocklist");
+    const { logSecurityEvent } = await import("@/utils/security/securityMonitor");
+    const clientIp = getClientIp(request);
+    if (await isIpBlocked(clientIp)) {
+      logSecurityEvent({ type: "BLOCKED_IP_HIT", severity: "MEDIUM", clientIp, path: pathname });
+      return new NextResponse(JSON.stringify({ error: "Access denied." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+  } catch {
+    // Never block legitimate traffic if the check itself errors
+  }
 
   // 1. API routes handle their own authentication internally; bypass middleware auth network call
   if (pathname.startsWith("/api")) {

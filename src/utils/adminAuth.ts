@@ -46,7 +46,13 @@ export async function getSuperAdminSession(): Promise<AdminSession> {
         .maybeSingle();
 
       const emailLower = user.email.toLowerCase();
-      const isPartnerEmail = emailLower.includes("nbc") || emailLower.includes("owambe") || emailLower.startsWith("partner@");
+      // Event Partner access requires an exact match against an explicit env-var allowlist.
+      // Substring matching ("contains nbc") lets any email with those letters sneak through.
+      const partnerAllowlist = (process.env.EVENT_PARTNER_EMAIL_ALLOWLIST || "")
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean);
+      const isPartnerEmail = partnerAllowlist.length > 0 && partnerAllowlist.includes(emailLower);
       const isSuper = Boolean(profile?.is_super_admin) && !isPartnerEmail;
       const isEventPartner = profile?.admin_role === "Event Partner" || profile?.role === "Event Partner" || isPartnerEmail;
       const role = isEventPartner ? "Event Partner" : (profile?.admin_role || (isSuper ? "Super Admin" : undefined));

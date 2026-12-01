@@ -60,15 +60,23 @@ export async function POST(req: NextRequest) {
 
       // Find the pending transaction by reference or update latest
       if (reference) {
-        // Attempt to update transaction status if not already completed
+        // Sanitize reference before using in a query — alphanumeric + hyphens only.
+        const safeRef = String(reference).replace(/[^a-zA-Z0-9_\-]/g, "").slice(0, 64);
+        if (!safeRef) {
+          return NextResponse.json({ received: true, status: "invalid_reference" });
+        }
+
+        // Attempt to update transaction status if not already completed.
+        // Use an exact formatted match rather than a broad ilike to prevent
+        // a crafted reference from matching unrelated transactions.
         const { data: updatedTx, error: txErr } = await supabase
           .from("transactions")
           .update({
             status: "completed",
-            description: `Auto-debit cleared via Mono (Ref: ${reference})`
+            description: `Auto-debit cleared via Mono (Ref: ${safeRef})`
           })
           .neq("status", "completed")
-          .ilike("description", `%${reference}%`)
+          .ilike("description", `%(Ref: ${safeRef})`)
           .select("group_id, cycle_turn, user_id, amount")
           .maybeSingle();
 
@@ -227,13 +235,16 @@ export async function POST(req: NextRequest) {
       const failureReason = data.message || data.reason || "Insufficient funds or bank decline";
 
       if (reference) {
-        await supabase
-          .from("transactions")
-          .update({
-            status: "failed",
-            description: `Auto-debit declined by bank: ${failureReason}`
-          })
-          .ilike("description", `%${reference}%`);
+        const safeRef = String(reference).replace(/[^a-zA-Z0-9_\-]/g, "").slice(0, 64);
+        if (safeRef) {
+          await supabase
+            .from("transactions")
+            .update({
+              status: "failed",
+              description: `Auto-debit declined by bank: ${failureReason}`
+            })
+            .ilike("description", `%(Ref: ${safeRef})`);
+        }
       }
 
       return NextResponse.json({ received: true, status: "failure_recorded" });

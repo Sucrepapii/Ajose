@@ -253,9 +253,16 @@ export function createRateLimitHeaders(result: RateLimitResult): Record<string, 
 }
 
 /**
- * Returns a standardized 429 Too Many Requests response
+ * Returns a standardized 429 Too Many Requests response and emits a security event.
  */
 export function createRateLimitResponse(result: RateLimitResult): NextResponse {
+  try {
+    const { logSecurityEvent } = require("@/utils/security/securityMonitor");
+    const severity = result.tier === "AUTH" || result.tier === "ADMIN" ? "HIGH" : "MEDIUM";
+    const eventType = result.tier === "ADMIN" ? "ADMIN_PROBE" : "RATE_LIMIT_BREACH";
+    logSecurityEvent({ type: eventType, severity, clientIp: result.clientIp });
+  } catch {}
+
   const message = result.isThrottled
     ? `Request rate throttled. Too many rapid requests in a burst. Please wait ${result.resetSeconds}s.`
     : `Rate limit exceeded for ${result.tier}. Max ${result.limit} requests per minute. Retry in ${result.resetSeconds}s.`;

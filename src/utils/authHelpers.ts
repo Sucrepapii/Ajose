@@ -47,8 +47,9 @@ export async function requireGroupAdmin(groupId: string) {
  */
 export async function requireStaff() {
   const session = await getSuperAdminSession();
-  
-  if (!session.isAuthenticated) {
+
+  // Event Partners are not operations staff — they should not reach internal admin routes.
+  if (!session.isAuthenticated || session.role === "Event Partner") {
     throw new Error("Forbidden. Staff access required.");
   }
 

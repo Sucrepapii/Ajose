@@ -144,13 +144,16 @@ export function ProcessPayoutClient({
   };
 
   // Execute Payout (either automated via Mono or manual direct bank transfer by admin)
-  const handleProcessPayout = async (method: "mono" | "manual_bank_transfer" = "mono", forceBypass: boolean = false) => {
-    if (method === "mono" && !isSettlementCleared && !forceBypass) {
-      const confirmBypass = window.confirm(
-        `⏳ Interbank Clearing in Progress (~${settlementRemainingHours}h remaining of 48-hour settlement window).\n\nIn accordance with NIBSS settlement cycles, funds take up to 48 hours to clear into your account.\n\nIf you have already pre-funded your disbursement account, click OK to execute now. Otherwise, click Cancel to wait for clearance or transfer directly via your bank app.`
+  const handleProcessPayout = async (method: "mono" | "manual_bank_transfer" = "mono") => {
+    // If the 48-hour NIBSS settlement window is still active and the admin wants to proceed,
+    // guide them to the manual_bank_transfer path (they transfer from their bank app directly).
+    // The server no longer accepts a client-side bypass flag.
+    if (method === "mono" && !isSettlementCleared) {
+      const switchToManual = window.confirm(
+        `⏳ Interbank Clearing in Progress (~${settlementRemainingHours}h remaining of 48-hour settlement window).\n\nIf you have already transferred directly via your bank app, click OK to record it as a manual transfer. Otherwise click Cancel and wait for automated clearance.`
       );
-      if (!confirmBypass) return;
-      forceBypass = true;
+      if (!switchToManual) return;
+      method = "manual_bank_transfer";
     }
 
     setIsProcessing(true);
@@ -163,7 +166,6 @@ export function ProcessPayoutClient({
           groupId: group.id,
           currentTurn,
           method,
-          forceBypassSettlement: forceBypass,
         }),
       });
 

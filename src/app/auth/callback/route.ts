@@ -9,8 +9,9 @@ export async function GET(request: Request) {
     const requestUrl = new URL(request.url);
     const code = requestUrl.searchParams.get("code");
     let next = requestUrl.searchParams.get("next") ?? "/dashboard";
-    // Fix H3: Prevent open redirects by ensuring the path is relative and starts with exactly one slash
-    if (!next.startsWith("/") || next.startsWith("//")) {
+    // Prevent open redirects: must be a relative path starting with exactly one slash,
+    // no backslashes (some browsers treat \evil.com as host-relative), no double-slash.
+    if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
       next = "/dashboard";
     }
 
