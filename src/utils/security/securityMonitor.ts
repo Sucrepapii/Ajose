@@ -134,7 +134,10 @@ async function sendSecurityAlertEmail(
 
     const { Resend } = await import("resend");
     const client = new Resend(apiKey);
-    const adminEmail = process.env.ADMIN_SECURITY_EMAIL || "gokeakinboro@gmail.com";
+    const adminEmails = (process.env.ADMIN_SECURITY_EMAIL || "gokeakinboro@gmail.com")
+      .split(",")
+      .map((e) => e.trim())
+      .filter(Boolean);
 
     const severityColors: Record<SecuritySeverity, string> = {
       LOW: "#6B7280",
@@ -155,7 +158,7 @@ async function sendSecurityAlertEmail(
 
     await client.emails.send({
       from: process.env.SENDER_EMAIL || "Àjọṣe Security <noreply@ajose.ng>",
-      to: adminEmail,
+      to: adminEmails,
       subject: `[Ajose Security Alert] ${event.severity}: ${event.type} from ${event.clientIp}`,
       html: `
         <div style="font-family:sans-serif;padding:24px;max-width:600px;background:#fff;">
