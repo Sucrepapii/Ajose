@@ -11,6 +11,7 @@ export interface ChatRoomSummary {
   frequency: string;
   memberCount: number;
   isAdmin: boolean;
+  isArchived: boolean;
   unreadCount: number;
   lastMessage: {
     id: string;
@@ -54,15 +55,14 @@ export async function GET() {
 
     const groupMap = new Map<string, { group: any; isAdmin: boolean }>();
 
-    // Filter out completed circles from active chats (closed on completion to avoid congestion)
     for (const row of (memRows || []) as any[]) {
-      if (row.groups?.id && String(row.groups.status || "").toLowerCase() !== "completed") {
+      if (row.groups?.id) {
         const isAdmin = row.role === "admin" || row.groups.admin_id === user.id;
         groupMap.set(row.groups.id, { group: row.groups, isAdmin });
       }
     }
     for (const g of (adminGroupRows || []) as any[]) {
-      if (g?.id && String(g.status || "").toLowerCase() !== "completed") {
+      if (g?.id) {
         groupMap.set(g.id, { group: g, isAdmin: true });
       }
     }
@@ -103,6 +103,8 @@ export async function GET() {
           .select("id", { count: "exact", head: true })
           .eq("group_id", gid);
 
+        const isArchived = g.status === "completed";
+
         if (tableMissing) {
           return {
             id: g.id,
@@ -111,6 +113,7 @@ export async function GET() {
             frequency: g.frequency || "monthly",
             memberCount: memberCount || 0,
             isAdmin: entry.isAdmin,
+            isArchived,
             unreadCount: 0,
             lastMessage: null,
             createdAt: g.created_at || new Date().toISOString(),
@@ -159,7 +162,8 @@ export async function GET() {
           frequency: g.frequency || "monthly",
           memberCount: memberCount || 0,
           isAdmin: entry.isAdmin,
-          unreadCount: unreadCount || 0,
+          isArchived,
+          unreadCount: isArchived ? 0 : (unreadCount || 0),
           lastMessage,
           createdAt: g.created_at || new Date().toISOString(),
         };
@@ -173,7 +177,7 @@ export async function GET() {
       return timeB - timeA;
     });
 
-    const totalUnread = rooms.reduce((sum, r) => sum + r.unreadCount, 0);
+    const totalUnread = rooms.reduce((sum, r) => sum + (r.isArchived ? 0 : r.unreadCount), 0);
 
     return NextResponse.json({
       success: true,

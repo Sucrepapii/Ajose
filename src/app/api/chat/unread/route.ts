@@ -30,14 +30,14 @@ export async function GET() {
         .eq("admin_id", user.id),
     ]);
 
-    // Exclude completed circles — their chats are closed and never accumulate unread badges
+    // Exclude completed (archived) circles from unread badges
     const groupIds = Array.from(
       new Set([
         ...(mems || [])
-          .filter((m: any) => String(m.groups?.status || "").toLowerCase() !== "completed")
+          .filter((m: any) => m.groups?.status !== "completed")
           .map((m: any) => m.group_id),
         ...(adminGroups || [])
-          .filter((g: any) => String(g.status || "").toLowerCase() !== "completed")
+          .filter((g: any) => g.status !== "completed")
           .map((g: any) => g.id),
       ])
     );

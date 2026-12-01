@@ -148,7 +148,7 @@ export async function GET(
       members: Array.from(memberMap.values()),
       currentUserAlias: access.userAlias,
       isAdmin: access.isAdmin,
-      isClosed: access.isClosed,
+      isArchived: access.group.status === "completed",
     });
   } catch (err: any) {
     console.error("GET /api/groups/[id]/messages error:", err);
@@ -184,9 +184,9 @@ export async function POST(
       );
     }
 
-    if (access.isClosed) {
+    if (access.group.status === "completed") {
       return NextResponse.json(
-        { error: "This circle is completed. Its chat room has been closed." },
+        { error: "This circle cycle is complete and its chat has been archived (read-only)." },
         { status: 403 }
       );
     }

@@ -20,6 +20,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ExternalLink,
+  Archive,
   AlertTriangle,
 } from "lucide-react";
 import Link from "next/link";
@@ -52,6 +53,7 @@ interface CircleChatClientProps {
   groupName: string;
   currentUserId: string;
   isAdmin: boolean;
+  isArchived?: boolean;
   onMessagesRead?: () => void;
   onBack?: () => void;
   showCircleLink?: boolean;
@@ -63,6 +65,7 @@ export function CircleChatClient({
   groupName,
   currentUserId,
   isAdmin,
+  isArchived: initialArchived = false,
   onMessagesRead,
   onBack,
   showCircleLink = false,
@@ -82,7 +85,7 @@ export function CircleChatClient({
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [tableMissing, setTableMissing] = useState(false);
-  const [isClosed, setIsClosed] = useState(false);
+  const [isArchived, setIsArchived] = useState(initialArchived);
 
   // Composer state
   const [draft, setDraft] = useState("");
@@ -153,9 +156,13 @@ export function CircleChatClient({
         setPinnedMessage(data.pinnedMessage || null);
         setHasMore(Boolean(data.hasMore));
         setCurrentUserAlias(data.currentUserAlias || "");
-        setIsClosed(Boolean(data.isClosed));
+        if (typeof data.isArchived === "boolean") {
+          setIsArchived(data.isArchived);
+        }
 
-        markAsRead();
+        if (!data.isArchived) {
+          markAsRead();
+        }
         setTimeout(() => scrollToBottom(false), 60);
       } catch (_) {
         if (active) toast.error("Network error while loading chat.");
@@ -170,9 +177,9 @@ export function CircleChatClient({
     };
   }, [groupId, markAsRead, scrollToBottom]);
 
-  // 2. Supabase Realtime Subscription on group_messages
+  // 2. Supabase Realtime Subscription on group_messages (skip for archived read-only circles)
   useEffect(() => {
-    if (tableMissing) return;
+    if (tableMissing || isArchived) return;
 
     const channel = supabase
       .channel(`circle-chat-${groupId}`)
@@ -276,7 +283,7 @@ export function CircleChatClient({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [groupId, currentUserId, supabase, tableMissing, markAsRead, scrollToBottom]);
+  }, [groupId, currentUserId, supabase, tableMissing, isArchived, markAsRead, scrollToBottom]);
 
   // Load older messages
   const handleLoadOlder = async () => {
@@ -568,10 +575,17 @@ export function CircleChatClient({
               <ExternalLink className="w-3 h-3" />
             </Link>
           )}
-          <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-[#F3EEE3]/70 bg-white/[0.06] px-3 py-1.5 rounded-full border border-white/10">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Live</span>
-          </div>
+          {isArchived ? (
+            <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-[#D4A843] bg-[#D4A843]/15 px-3 py-1.5 rounded-full border border-[#D4A843]/35">
+              <Archive className="w-3.5 h-3.5" />
+              <span>Archived</span>
+            </div>
+          ) : (
+            <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-[#F3EEE3]/70 bg-white/[0.06] px-3 py-1.5 rounded-full border border-white/10">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Live</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -771,7 +785,7 @@ export function CircleChatClient({
                           </div>
 
                           {/* Quick Action Controls */}
-                          {!msg.is_deleted && (
+                          {!msg.is_deleted && !isArchived && (
                             <div
                               className={`flex items-center gap-1 mt-1 px-1 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity ${
                                 isMine ? "justify-end" : "justify-start"
@@ -856,12 +870,12 @@ export function CircleChatClient({
         )}
       </div>
 
-      {/* Composer Footer */}
-      {isClosed ? (
-        <div className="bg-[#F3EEE3] border-t border-[#0B3022]/12 px-4 py-3.5 text-center shrink-0">
-          <p className="text-xs font-bold text-[#0B3022] flex items-center justify-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#D4A843] shrink-0" />
-            <span>Circle Completed — This chat room is now closed.</span>
+      {/* Composer Footer (or Read-Only Archived Banner when Circle is Completed) */}
+      {isArchived ? (
+        <div className="bg-[#F3EEE3] border-t border-[#0B3022]/12 px-4 py-3.5 shrink-0 flex items-center justify-center gap-2.5 text-center">
+          <Archive className="w-4 h-4 text-[#0B3022]/70 shrink-0" />
+          <p className="text-xs text-[#0B3022]/80 font-medium leading-snug">
+            <strong>Circle Completed &amp; Archived.</strong> Chat history is preserved read-only so your active chats stay clutter-free.
           </p>
         </div>
       ) : (

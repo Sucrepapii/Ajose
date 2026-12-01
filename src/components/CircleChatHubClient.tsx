@@ -12,6 +12,9 @@ import {
   EyeOff,
   Loader2,
   ShieldCheck,
+  Archive,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { CircleChatClient } from "@/components/CircleChatClient";
 import type { ChatRoomSummary } from "@/app/api/chat/rooms/route";
@@ -50,6 +53,7 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
   const [rooms, setRooms] = useState<ChatRoomSummary[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(urlGroupId);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
   const selectedGroupIdRef = useRef<string | null>(urlGroupId);
@@ -75,14 +79,23 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
       const fetchedRooms: ChatRoomSummary[] = data.rooms || [];
       setRooms(fetchedRooms);
 
-      // Auto-select first room on landscape tablet/desktop (lg+) if none selected yet
+      // Auto-select first active room on landscape tablet/desktop (lg+) if none selected yet
       if (
         !selectedGroupIdRef.current &&
         fetchedRooms.length > 0 &&
         typeof window !== "undefined" &&
         window.innerWidth >= 1024
       ) {
-        setSelectedGroupId(fetchedRooms[0].id);
+        const firstActive = fetchedRooms.find((r) => !r.isArchived);
+        setSelectedGroupId((firstActive || fetchedRooms[0]).id);
+      }
+
+      // If deep-linked to an archived room via ?group=..., auto-expand Archived drawer
+      if (selectedGroupIdRef.current) {
+        const target = fetchedRooms.find((r) => r.id === selectedGroupIdRef.current);
+        if (target?.isArchived) {
+          setShowArchived(true);
+        }
       }
     } catch (_) {
     } finally {
@@ -176,9 +189,112 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
   const filteredRooms = rooms.filter((r) =>
     r.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
   );
+  const activeRooms = filteredRooms.filter((r) => !r.isArchived);
+  const archivedRooms = filteredRooms.filter((r) => r.isArchived);
+  const isArchivedExpanded = showArchived || searchQuery.trim().length > 0;
 
   const selectedRoom = rooms.find((r) => r.id === selectedGroupId) || null;
-  const totalUnread = rooms.reduce((sum, r) => sum + r.unreadCount, 0);
+  const totalUnread = rooms.reduce((sum, r) => sum + (r.isArchived ? 0 : r.unreadCount), 0);
+
+  const renderRoomButton = (room: ChatRoomSummary) => {
+    const isSelected = room.id === selectedRoom?.id;
+    const previewText = room.lastMessage
+      ? room.lastMessage.message_type === "system"
+        ? room.lastMessage.body
+        : `${room.lastMessage.sender_alias}: ${room.lastMessage.body}`
+      : room.isArchived
+      ? "Circle completed — archived read-only"
+      : "No messages yet — tap to say hello!";
+
+    return (
+      <button
+        key={room.id}
+        type="button"
+        onClick={() => handleSelectRoom(room.id)}
+        className={`w-full text-left px-4 py-3.5 transition-colors flex items-center gap-3 cursor-pointer ${
+          isSelected
+            ? "bg-[#0B3022]/10 border-l-4 border-l-[#D4A843]"
+            : "hover:bg-[#F3EEE3]/80 border-l-4 border-l-transparent"
+        } ${room.isArchived ? "opacity-80" : ""}`}
+      >
+        {/* Circle Avatar */}
+        <div className="relative shrink-0">
+          <div
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center font-mono font-bold text-base uppercase shadow-2xs ${
+              room.isArchived
+                ? "bg-[#0B3022]/15 text-[#0B3022]/70"
+                : isSelected
+                ? "bg-[#0B3022] text-[#D4A843]"
+                : "bg-[#0B3022]/90 text-[#F3EEE3]"
+            }`}
+          >
+            {room.isArchived ? <Archive className="w-4 h-4" /> : room.name.charAt(0)}
+          </div>
+          {!room.isArchived && (
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#FAF7F0] ${
+                room.status === "active" ? "bg-emerald-500" : "bg-[#D4A843]"
+              }`}
+              title={`Status: ${room.status}`}
+            />
+          )}
+        </div>
+
+        {/* Name, Timestamp & Last Message Preview */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2 mb-0.5">
+            <span className="font-bold text-sm text-[#0B3022] truncate">
+              {room.name}
+            </span>
+            <span
+              className={`text-[10px] font-mono shrink-0 ${
+                room.unreadCount > 0 && !room.isArchived
+                  ? "text-[#0B3022] font-bold"
+                  : "text-[#0B3022]/50"
+              }`}
+            >
+              {formatShortTime(room.lastMessage?.created_at || room.createdAt)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <p
+              className={`text-xs truncate ${
+                room.unreadCount > 0 && !room.isArchived
+                  ? "text-[#0B3022] font-semibold"
+                  : "text-[#0B3022]/60"
+              }`}
+            >
+              {previewText}
+            </p>
+
+            {room.unreadCount > 0 && !room.isArchived && (
+              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#0B3022] text-[#D4A843] text-[10px] font-mono font-extrabold shrink-0">
+                {room.unreadCount > 99 ? "99+" : room.unreadCount}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-[10px] font-mono text-[#0B3022]/45 uppercase">
+              {room.memberCount} members • {room.frequency}
+            </span>
+            {room.isArchived ? (
+              <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.2 rounded bg-[#0B3022]/10 text-[#0B3022]/70">
+                Archived
+              </span>
+            ) : (
+              room.isAdmin && (
+                <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.2 rounded bg-[#D4A843]/25 text-[#0B3022]">
+                  Organizer
+                </span>
+              )
+            )}
+          </div>
+        </div>
+      </button>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -249,98 +365,53 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
 
         {/* Rooms Scrollable List */}
         <div className="flex-1 overflow-y-auto divide-y divide-[#0B3022]/8">
-          {filteredRooms.length === 0 ? (
+          {activeRooms.length === 0 && archivedRooms.length === 0 ? (
             <div className="p-8 text-center text-xs text-[#0B3022]/55">
               No circles match &ldquo;{searchQuery}&rdquo;.
             </div>
           ) : (
-            filteredRooms.map((room) => {
-              const isSelected = room.id === selectedRoom?.id;
-              const previewText = room.lastMessage
-                ? room.lastMessage.message_type === "system"
-                  ? room.lastMessage.body
-                  : `${room.lastMessage.sender_alias}: ${room.lastMessage.body}`
-                : "No messages yet — tap to say hello!";
+            <>
+              {activeRooms.length > 0 ? (
+                activeRooms.map((room) => renderRoomButton(room))
+              ) : (
+                <div className="px-4 py-6 text-center text-xs text-[#0B3022]/55">
+                  No active circle chats right now. Completed circles are archived below.
+                </div>
+              )}
 
-              return (
-                <button
-                  key={room.id}
-                  type="button"
-                  onClick={() => handleSelectRoom(room.id)}
-                  className={`w-full text-left px-4 py-3.5 transition-colors flex items-center gap-3 cursor-pointer ${
-                    isSelected
-                      ? "bg-[#0B3022]/10 border-l-4 border-l-[#D4A843]"
-                      : "hover:bg-[#F3EEE3]/80 border-l-4 border-l-transparent"
-                  }`}
-                >
-                  {/* Circle Avatar */}
-                  <div className="relative shrink-0">
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center font-mono font-bold text-base uppercase shadow-2xs ${
-                        isSelected
-                          ? "bg-[#0B3022] text-[#D4A843]"
-                          : "bg-[#0B3022]/90 text-[#F3EEE3]"
-                      }`}
-                    >
-                      {room.name.charAt(0)}
-                    </div>
-                    <span
-                      className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#FAF7F0] ${
-                        room.status === "active" ? "bg-emerald-500" : "bg-[#D4A843]"
-                      }`}
-                      title={`Status: ${room.status}`}
-                    />
-                  </div>
-
-                  {/* Name, Timestamp & Last Message Preview */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="font-bold text-sm text-[#0B3022] truncate">
-                        {room.name}
+              {/* WhatsApp-Style Collapsible Archived Circles Drawer */}
+              {archivedRooms.length > 0 && (
+                <div className="bg-[#F3EEE3]/50">
+                  <button
+                    type="button"
+                    onClick={() => setShowArchived((v) => !v)}
+                    className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-[#0B3022]/75 hover:bg-[#F3EEE3] transition-colors cursor-pointer"
+                    aria-expanded={isArchivedExpanded}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Archive className="w-4 h-4 text-[#D4A843]" />
+                      <span>Archived Circles</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 text-[11px] font-mono text-[#0B3022]/60">
+                      <span className="px-2 py-0.5 rounded-full bg-[#0B3022]/10 font-bold">
+                        {archivedRooms.length}
                       </span>
-                      <span
-                        className={`text-[10px] font-mono shrink-0 ${
-                          room.unreadCount > 0
-                            ? "text-[#0B3022] font-bold"
-                            : "text-[#0B3022]/50"
-                        }`}
-                      >
-                        {formatShortTime(room.lastMessage?.created_at || room.createdAt)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <p
-                        className={`text-xs truncate ${
-                          room.unreadCount > 0
-                            ? "text-[#0B3022] font-semibold"
-                            : "text-[#0B3022]/60"
-                        }`}
-                      >
-                        {previewText}
-                      </p>
-
-                      {room.unreadCount > 0 && (
-                        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#0B3022] text-[#D4A843] text-[10px] font-mono font-extrabold shrink-0">
-                          {room.unreadCount > 99 ? "99+" : room.unreadCount}
-                        </span>
+                      {isArchivedExpanded ? (
+                        <ChevronDown className="w-4 h-4" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4" />
                       )}
-                    </div>
+                    </span>
+                  </button>
 
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] font-mono text-[#0B3022]/45 uppercase">
-                        {room.memberCount} members • {room.frequency}
-                      </span>
-                      {room.isAdmin && (
-                        <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.2 rounded bg-[#D4A843]/25 text-[#0B3022]">
-                          Organizer
-                        </span>
-                      )}
+                  {isArchivedExpanded && (
+                    <div className="divide-y divide-[#0B3022]/8 border-t border-[#0B3022]/8">
+                      {archivedRooms.map((room) => renderRoomButton(room))}
                     </div>
-                  </div>
-                </button>
-              );
-            })
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -364,6 +435,7 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
             groupName={selectedRoom.name}
             currentUserId={currentUserId}
             isAdmin={selectedRoom.isAdmin}
+            isArchived={selectedRoom.isArchived}
             onBack={handleBackToList}
             showCircleLink
             embedded
