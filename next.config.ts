@@ -16,6 +16,7 @@ const cspHeader = `
 `;
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   transpilePackages: ['three', '@react-three/fiber', '@react-three/drei'],
   experimental: {
     agentUpgrade: "security",

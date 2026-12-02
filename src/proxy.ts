@@ -27,17 +27,22 @@ export async function proxy(request: NextRequest) {
   const rateLimitResult = evaluateRequestRateLimit(request);
 
   if (!rateLimitResult.allowed) {
-    return createRateLimitResponse(rateLimitResult);
+    const limited = createRateLimitResponse(rateLimitResult);
+    limited.headers.delete("x-powered-by");
+    limited.headers.delete("server");
+    return limited;
   }
 
   // 3. Proceed to session management & authentication
   const response = await updateSession(request);
 
-  // 4. Attach standard rate-limit diagnostic headers to response
+  // 4. Attach standard rate-limit diagnostic headers & strip server fingerprinting headers
   const headers = createRateLimitHeaders(rateLimitResult);
   for (const [key, value] of Object.entries(headers)) {
     response.headers.set(key, value);
   }
+  response.headers.delete("x-powered-by");
+  response.headers.delete("server");
 
   return response;
 }
