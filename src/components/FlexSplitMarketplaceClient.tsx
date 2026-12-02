@@ -30,6 +30,8 @@ import {
   Calculator,
   Truck,
   BadgeCheck,
+  Link2,
+  ArrowLeft,
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import {
@@ -41,6 +43,10 @@ import {
   calculateFlexSplitTotals,
   formatNaira,
 } from "@/utils/flexsplitShared";
+import {
+  DirectoryProduct,
+  FLEXSPLIT_PRODUCT_DIRECTORY,
+} from "@/utils/flexsplitProductDirectory";
 import { FlexSplitLegalConsentBox } from "@/components/FlexSplitLegalConsentBox";
 
 interface PublicVendor {
@@ -89,10 +95,10 @@ const CATEGORY_TABS: Array<{ key: "all" | FlexSplitCategory; label: string; icon
 ];
 
 const HERO_PRESETS = [
-  { label: "iPhone 16 Pro", price: 1650000, category: "gadgets" as FlexSplitCategory },
-  { label: "Ebeano Grocery Pass", price: 200000, category: "groceries" as FlexSplitCategory },
-  { label: "3.5kVA Solar Bundle", price: 1450000, category: "household" as FlexSplitCategory },
-  { label: "55\" Smart TV", price: 560000, category: "household" as FlexSplitCategory },
+  { label: "iPhone 16 Pro (256GB)", price: 1650000, category: "gadgets" as FlexSplitCategory },
+  { label: "₦200,000 Ebeano Grocery Pass", price: 200000, category: "groceries" as FlexSplitCategory },
+  { label: "3.5kVA Solar Inverter Bundle", price: 1450000, category: "household" as FlexSplitCategory },
+  { label: "Haier Thermocool Fridge (280L)", price: 495000, category: "household" as FlexSplitCategory },
 ];
 
 function getCategoryVisual(category: FlexSplitCategory) {
@@ -143,6 +149,7 @@ export function FlexSplitMarketplaceClient({
   const [category, setCategory] = useState<"all" | FlexSplitCategory>(initialCategory);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"featured" | "price_asc" | "price_desc">("featured");
+  const [catalogView, setCatalogView] = useState<"all" | "vendor" | "bank_goal">("all");
   const [vendors, setVendors] = useState<PublicVendor[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -156,12 +163,18 @@ export function FlexSplitMarketplaceClient({
   // Auth user state (for prefill & solo login rule)
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
 
-  // CDCare-style Plan Configurator Modal state
+  // Modal state: supports 'browse' (pick a product to save toward) -> 'configure' (choose weekly/monthly/squad schedule)
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalStage, setModalStage] = useState<"browse" | "configure">("configure");
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [pickerCategory, setPickerCategory] = useState<"all" | FlexSplitCategory>("all");
+
   const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null);
+  const [selectedDirectoryProduct, setSelectedDirectoryProduct] = useState<DirectoryProduct | null>(null);
   const [mode, setMode] = useState<FlexSplitMode>("solo");
   const [customTitle, setCustomTitle] = useState("");
-  const [customCategory, setCustomCategory] = useState<FlexSplitCategory>("custom");
+  const [customProductUrl, setCustomProductUrl] = useState("");
+  const [customCategory, setCustomCategory] = useState<FlexSplitCategory>("gadgets");
   const [customTarget, setCustomTarget] = useState("250000");
   const [installmentCount, setInstallmentCount] = useState(8);
   const [groupSlots, setGroupSlots] = useState(5);
@@ -216,12 +229,55 @@ export function FlexSplitMarketplaceClient({
     };
   }, [category, vendorSlug, search]);
 
-  const sortedItems = useMemo(() => {
+  const sortedVendorItems = useMemo(() => {
     const arr = [...items];
     if (sortBy === "price_asc") arr.sort((a, b) => Number(a.price_naira) - Number(b.price_naira));
     else if (sortBy === "price_desc") arr.sort((a, b) => Number(b.price_naira) - Number(a.price_naira));
     return arr;
   }, [items, sortBy]);
+
+  // Filtered built-in Nigerian Product Directory for Custom Product Goals (save toward any product -> pays to user's bank)
+  const filteredDirectoryProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = FLEXSPLIT_PRODUCT_DIRECTORY.filter((p) => {
+      if (category !== "all" && p.category !== category) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.subtitle.toLowerCase().includes(q) ||
+        p.storeHint.toLowerCase().includes(q)
+      );
+    });
+    if (sortBy === "price_asc") list.sort((a, b) => a.estimatedPriceNaira - b.estimatedPriceNaira);
+    else if (sortBy === "price_desc") list.sort((a, b) => b.estimatedPriceNaira - a.estimatedPriceNaira);
+    return list;
+  }, [category, search, sortBy]);
+
+  // Filtered products inside the "Browse a Product to Save Towards" modal picker
+  const modalDirectoryMatches = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    return FLEXSPLIT_PRODUCT_DIRECTORY.filter((p) => {
+      if (pickerCategory !== "all" && p.category !== pickerCategory) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.subtitle.toLowerCase().includes(q) ||
+        p.storeHint.toLowerCase().includes(q)
+      );
+    });
+  }, [pickerSearch, pickerCategory]);
+
+  const modalVendorMatches = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    return items.filter((it) => {
+      if (pickerCategory !== "all" && it.category !== pickerCategory) return false;
+      if (!q) return true;
+      return (
+        it.title.toLowerCase().includes(q) ||
+        (it.vendor?.business_name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [items, pickerSearch, pickerCategory]);
 
   const activeStoreVendor = vendorSlug ? vendors[0] || null : null;
 
@@ -232,30 +288,71 @@ export function FlexSplitMarketplaceClient({
 
   const openCatalogPlanModal = (item: CatalogItem) => {
     setSelectedItem(item);
+    setSelectedDirectoryProduct(null);
     setMode(item.allow_solo ? "solo" : "group_split");
     setFrequency("weekly");
     setInstallmentCount(Math.min(8, item.max_installments || 8));
     setGroupSlots(Math.min(5, item.max_group_size || 5));
     setDeadlineDays(Math.min(60, item.price_lock_days || 60));
     setCustomTitle("");
+    setCustomProductUrl("");
     setConsentAccepted(false);
+    setModalStage("configure");
     setModalOpen(true);
   };
 
-  const openCustomPlanModal = (preset?: { label: string; price: number; category: FlexSplitCategory; freq?: FlexSplitFrequency; count?: number }) => {
+  const openDirectoryProductModal = (
+    product: DirectoryProduct,
+    overrides?: { freq?: FlexSplitFrequency; count?: number }
+  ) => {
     setSelectedItem(null);
+    setSelectedDirectoryProduct(product);
     setMode(user ? "solo" : "group_split");
-    setCustomTitle(preset?.label || "");
-    setCustomCategory(preset?.category || "custom");
-    setCustomTarget(String(preset?.price || 250000));
-    const nextFreq = preset?.freq || "weekly";
-    const nextCount = preset?.count || 8;
+    setCustomTitle(product.title);
+    setCustomProductUrl("");
+    setCustomCategory(product.category);
+    setCustomTarget(String(product.estimatedPriceNaira));
+    const nextFreq = overrides?.freq || "weekly";
+    const nextCount = overrides?.count || product.suggestedWeeks || 8;
     setFrequency(nextFreq);
     setInstallmentCount(nextCount);
     setGroupSlots(5);
-    setDeadlineDays(nextFreq === "monthly" ? nextCount * 30 : nextCount * 7);
+    setDeadlineDays(
+      Math.min(180, Math.max(14, nextFreq === "monthly" ? nextCount * 30 : nextCount * 7))
+    );
     setConsentAccepted(false);
+    setModalStage("configure");
     setModalOpen(true);
+  };
+
+  /**
+   * Opens the Custom Product Goal modal directly in the "Browse & Pick a Product" stage
+   * so users browse real products to save towards (instead of starting from a blank form).
+   */
+  const openBrowseProductGoalModal = () => {
+    setSelectedItem(null);
+    setSelectedDirectoryProduct(null);
+    setPickerSearch("");
+    setPickerCategory(category);
+    setConsentAccepted(false);
+    setModalStage("browse");
+    setModalOpen(true);
+  };
+
+  const enterManualCustomProduct = () => {
+    setSelectedItem(null);
+    setSelectedDirectoryProduct(null);
+    setMode(user ? "solo" : "group_split");
+    setCustomTitle(pickerSearch.trim());
+    setCustomProductUrl("");
+    setCustomCategory(pickerCategory === "all" ? "gadgets" : pickerCategory);
+    setCustomTarget("250000");
+    setFrequency("weekly");
+    setInstallmentCount(8);
+    setGroupSlots(5);
+    setDeadlineDays(60);
+    setConsentAccepted(false);
+    setModalStage("configure");
   };
 
   // CDCare-style quick duration options based on chosen frequency
@@ -274,16 +371,23 @@ export function FlexSplitMarketplaceClient({
     setFrequency(nextFreq);
     const maxInst = selectedItem?.max_installments || 24;
     const maxLock = selectedItem?.price_lock_days || 180;
-    const defaultCount = nextFreq === "monthly" ? Math.min(3, maxInst) : nextFreq === "biweekly" ? Math.min(4, maxInst) : Math.min(8, maxInst);
+    const defaultCount =
+      nextFreq === "monthly"
+        ? Math.min(3, maxInst)
+        : nextFreq === "biweekly"
+        ? Math.min(4, maxInst)
+        : Math.min(8, maxInst);
     setInstallmentCount(defaultCount);
-    const daysPerStep = nextFreq === "monthly" ? 30 : nextFreq === "biweekly" ? 14 : nextFreq === "daily" ? 1 : 7;
+    const daysPerStep =
+      nextFreq === "monthly" ? 30 : nextFreq === "biweekly" ? 14 : nextFreq === "daily" ? 1 : 7;
     setDeadlineDays(Math.min(maxLock, Math.max(7, defaultCount * daysPerStep)));
   };
 
   const selectInstallmentCountAndSyncWindow = (count: number) => {
     setInstallmentCount(count);
     const maxLock = selectedItem?.price_lock_days || 180;
-    const daysPerStep = frequency === "monthly" ? 30 : frequency === "biweekly" ? 14 : frequency === "daily" ? 1 : 7;
+    const daysPerStep =
+      frequency === "monthly" ? 30 : frequency === "biweekly" ? 14 : frequency === "daily" ? 1 : 7;
     setDeadlineDays(Math.min(maxLock, Math.max(7, count * daysPerStep)));
   };
 
@@ -334,6 +438,7 @@ export function FlexSplitMarketplaceClient({
           mode,
           catalogItemId: selectedItem?.id || null,
           title: customTitle.trim(),
+          productUrl: customProductUrl.trim() || null,
           category: selectedItem ? selectedItem.category : customCategory,
           targetAmountNaira: selectedItem ? Number(selectedItem.price_naira) : Number(customTarget),
           installmentCount,
@@ -425,11 +530,11 @@ export function FlexSplitMarketplaceClient({
                   0% Loan Interest • Pay Small-Small or Split with Squad
                 </div>
                 <h1 className="text-3xl sm:text-5xl font-serif font-bold leading-[1.1] tracking-tight">
-                  Own phones, appliances &amp; groceries —{" "}
+                  Browse phones, appliances &amp; groceries —{" "}
                   <span className="text-[#D4A843]">pay small-small at zero interest.</span>
                 </h1>
                 <p className="text-sm sm:text-base text-[#F3EEE3]/85 max-w-xl leading-relaxed">
-                  Pick any brand-new gadget, home appliance, solar inverter, or monthly supermarket voucher (like Ebeano), choose a weekly or monthly installment schedule, and pay at your own pace — solo or split with friends. No predatory loans, ever.
+                  Pick any brand-new phone, laptop, solar inverter, fridge, AC, or monthly supermarket voucher (like Ebeano). Lock a vendor price OR save directly toward your own bank account to buy from any store you trust — solo or split with friends.
                 </p>
 
                 <div className="flex flex-wrap gap-3 pt-1">
@@ -437,16 +542,16 @@ export function FlexSplitMarketplaceClient({
                     href="#catalog"
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-[#D4A843] text-[#0B3022] font-extrabold px-6 py-3.5 min-h-[46px] text-sm hover:bg-[#e1b853] transition shadow-lg"
                   >
-                    Shop Marketplace
+                    Browse Products
                     <ArrowRight className="w-4 h-4" />
                   </a>
                   <button
                     type="button"
-                    onClick={() => openCustomPlanModal()}
+                    onClick={openBrowseProductGoalModal}
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-white/10 border border-white/25 text-[#F3EEE3] font-bold px-5 py-3.5 min-h-[46px] text-sm hover:bg-white/20 transition"
                   >
-                    <Plus className="w-4 h-4 text-[#D4A843]" />
-                    Custom Goal (To Your Bank)
+                    <Search className="w-4 h-4 text-[#D4A843]" />
+                    Pick a Product to Save Towards
                   </button>
                   <Link
                     href="/signup?type=vendor"
@@ -457,7 +562,6 @@ export function FlexSplitMarketplaceClient({
                   </Link>
                 </div>
 
-                {/* Compact Trust Strip */}
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-[#F3EEE3]/75">
                   <span className="inline-flex items-center gap-1.5">
                     <BadgeCheck className="w-4 h-4 text-[#D4A843]" /> 0% Interest (0.5%–2% Escrow Fee)
@@ -483,7 +587,6 @@ export function FlexSplitMarketplaceClient({
                     </span>
                   </div>
 
-                  {/* Quick item presets */}
                   <div className="grid grid-cols-2 gap-2">
                     {HERO_PRESETS.map((p, idx) => (
                       <button
@@ -508,7 +611,6 @@ export function FlexSplitMarketplaceClient({
                     ))}
                   </div>
 
-                  {/* Weekly vs Monthly toggle */}
                   <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F3EEE3] border border-[#0B3022]/10">
                     <button
                       type="button"
@@ -536,7 +638,6 @@ export function FlexSplitMarketplaceClient({
                     </button>
                   </div>
 
-                  {/* Duration pills */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-xs font-semibold text-[#0B3022]/75">
                       <span>Choose duration</span>
@@ -562,7 +663,6 @@ export function FlexSplitMarketplaceClient({
                     </div>
                   </div>
 
-                  {/* Result box */}
                   <div className="rounded-2xl bg-[#0B3022] text-[#F3EEE3] p-4 flex items-center justify-between gap-3">
                     <div>
                       <p className="text-[11px] text-[#F3EEE3]/70">Your {calcFreq} payment</p>
@@ -575,18 +675,32 @@ export function FlexSplitMarketplaceClient({
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        openCustomPlanModal({
-                          label: activePreset.label,
-                          price: activePreset.price,
-                          category: activePreset.category,
-                          freq: calcFreq,
-                          count: calcPeriods,
-                        })
-                      }
+                      onClick={() => {
+                        const matched =
+                          FLEXSPLIT_PRODUCT_DIRECTORY.find((d) =>
+                            d.title.toLowerCase().includes(activePreset.label.split(" ")[0].toLowerCase())
+                          ) || {
+                            id: "preset",
+                            title: activePreset.label,
+                            subtitle: "Save small-small and buy from your preferred store",
+                            category: activePreset.category,
+                            estimatedPriceNaira: activePreset.price,
+                            storeHint: "Disburses to Your Verified Bank Account",
+                            suggestedWeeks: calcPeriods,
+                          };
+                        openDirectoryProductModal(
+                          {
+                            ...matched,
+                            title: activePreset.label,
+                            estimatedPriceNaira: activePreset.price,
+                            category: activePreset.category,
+                          },
+                          { freq: calcFreq, count: calcPeriods }
+                        );
+                      }}
                       className="rounded-xl bg-[#D4A843] text-[#0B3022] font-extrabold px-4 py-2.5 text-xs hover:bg-[#e1b853] transition shrink-0"
                     >
-                      Start Plan →
+                      Save Towards This →
                     </button>
                   </div>
                 </div>
@@ -604,27 +718,23 @@ export function FlexSplitMarketplaceClient({
               {[
                 {
                   step: "01",
-                  title: "Select Item or Custom Goal",
-                  desc: "Browse phones, solar, appliances, Ebeano grocery passes — or set your own bank goal.",
-                  Icon: ShoppingBasket,
+                  title: "Browse & Pick Any Product",
+                  desc: "Choose from vendor storefronts or our 20+ product catalog (phones, solar, appliances, Ebeano).",
                 },
                 {
                   step: "02",
                   title: "Pick Weekly or Monthly",
                   desc: "Spread cost over 4–16 weeks or 2–6 months with 0% loan interest (0.5%–2% escrow fee).",
-                  Icon: Calendar,
                 },
                 {
                   step: "03",
                   title: "Pay Solo or Split with Squad",
-                  desc: "Contribute via Paylode or Flutterwave, or share a squad link so friends split the cost.",
-                  Icon: Users,
+                  desc: "Contribute via Paylode or Flutterwave, or share a squad link so friends split the bill.",
                 },
                 {
                   step: "04",
-                  title: "Inspect & Unlock with PIN",
-                  desc: "Get your tamper-proof QR voucher once funded. Release your 6-digit PIN only after inspecting.",
-                  Icon: Truck,
+                  title: "Redeem or Cash Out to Bank",
+                  desc: "Vendor items unlock a QR + 6-digit PIN pass; non-vendor product goals pay straight to your bank.",
                 },
               ].map((s) => (
                 <div key={s.step} className="flex items-start gap-3 p-2">
@@ -645,24 +755,24 @@ export function FlexSplitMarketplaceClient({
       )}
 
       {/* MAIN MARKETPLACE CONTENT */}
-      <section id="catalog" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <section id="catalog" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
         {tablesMissing && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 flex items-start gap-3">
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs sm:text-sm text-amber-950 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">FlexSplit database setup pending</p>
-              <p className="text-xs mt-1 text-amber-900">
-                Run{" "}
+              <p className="font-bold">Database migration pending for live saving</p>
+              <p className="text-xs mt-0.5 text-amber-900">
+                You can browse our full product directory below right now! Run{" "}
                 <code className="font-mono bg-amber-100 px-1.5 py-0.5 rounded">
                   supabase/migrations/20261204_ajose_flexsplit.sql
                 </code>{" "}
-                in Supabase SQL Editor to seed sample CDCare-style phones, appliances, solar bundles, and Ebeano grocery vouchers.
+                in Supabase when ready to save live plans and seed vendor storefronts.
               </p>
             </div>
           </div>
         )}
 
-        {/* CDCARE-STYLE CATEGORY PILLS + SEARCH & SORT */}
+        {/* CATEGORY PILLS + SEARCH, SOURCE FILTER & SORT */}
         {!vendorSlug && (
           <div className="space-y-4">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
@@ -687,31 +797,51 @@ export function FlexSplitMarketplaceClient({
               })}
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
                 <Search className="w-4 h-4 text-[#0B3022]/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search iPhone, fridge, AC, solar, Ebeano..."
+                  placeholder="Search iPhone, fridge, AC, solar, MacBook, Ebeano..."
                   className="w-full rounded-xl border border-[#0B3022]/20 bg-white pl-10 pr-4 py-2.5 text-base sm:text-sm text-[#0B3022] placeholder:text-[#0B3022]/45 focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
                 />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex p-1 rounded-xl bg-white border border-[#0B3022]/15 text-xs">
+                  {[
+                    { key: "all", label: "All Offers" },
+                    { key: "vendor", label: "Vendor Stores" },
+                    { key: "bank_goal", label: "Save to My Bank" },
+                  ].map((v) => (
+                    <button
+                      key={v.key}
+                      type="button"
+                      onClick={() => setCatalogView(v.key as any)}
+                      className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                        catalogView === v.key
+                          ? "bg-[#0B3022] text-[#F3EEE3]"
+                          : "text-[#0B3022]/70 hover:text-[#0B3022]"
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#0B3022]"
+                  className="rounded-xl border border-[#0B3022]/20 bg-white px-3 py-2 text-xs font-semibold text-[#0B3022]"
                 >
                   <option value="featured">Sort: Featured</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
+                  <option value="price_asc">Price: Low → High</option>
+                  <option value="price_desc">Price: High → Low</option>
                 </select>
                 {user && (
                   <Link
                     href="/dashboard/flexsplit"
-                    className="rounded-xl bg-white border border-[#0B3022]/20 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0B3022] hover:bg-[#FAF7F0] whitespace-nowrap"
+                    className="rounded-xl bg-[#0B3022] text-[#F3EEE3] px-3.5 py-2 text-xs font-bold hover:bg-[#134733] whitespace-nowrap"
                   >
                     My Plans →
                   </Link>
@@ -721,168 +851,289 @@ export function FlexSplitMarketplaceClient({
           </div>
         )}
 
-        {/* CDCARE-STYLE PRODUCT & VOUCHER CATALOG GRID */}
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0B3022]">
-                {vendorSlug
-                  ? "Storefront Installment Catalog"
-                  : "Shop & Pay Small-Small"}
-              </h2>
-              <p className="text-xs text-[#0B3022]/65">
-                Pick any item to customize your weekly, monthly, or squad split schedule.
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-[#0B3022]/65">
-              {sortedItems.length} {sortedItems.length === 1 ? "item" : "items"} available
-            </span>
-          </div>
+        {/* SECTION A: REGISTERED VENDOR CATALOG PRODUCTS (Price Lock + Escrow QR Voucher) */}
+        {(vendorSlug || catalogView === "all" || catalogView === "vendor") &&
+          (loading || sortedVendorItems.length > 0 || vendorSlug) && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0B3022]">
+                    {vendorSlug
+                      ? "Storefront Installment Catalog"
+                      : "Registered Vendor Offers (Price Lock + QR Voucher)"}
+                  </h2>
+                  <p className="text-xs text-[#0B3022]/65">
+                    Lock exact store pricing with registered vendors and redeem in-store with your 6-digit PIN.
+                  </p>
+                </div>
+                <span className="text-xs font-semibold text-[#0B3022]/65">
+                  {sortedVendorItems.length} vendor {sortedVendorItems.length === 1 ? "offer" : "offers"}
+                </span>
+              </div>
 
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div
-                  key={n}
-                  className="h-80 rounded-2xl bg-white/70 border border-[#0B3022]/10 animate-pulse"
-                />
-              ))}
-            </div>
-          ) : sortedItems.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#0B3022]/25 bg-white/80 p-8 sm:p-12 text-center space-y-4">
-              <p className="text-base font-bold text-[#0B3022]">
-                No matching items in the catalog yet.
-              </p>
-              <p className="text-xs sm:text-sm text-[#0B3022]/70 max-w-md mx-auto">
-                Can&apos;t find the exact phone, appliance, or service? Create a Custom FlexSplit Plan — pay small-small solo or split with friends, and withdraw directly to your bank account at 100%.
-              </p>
-              <button
-                type="button"
-                onClick={() => openCustomPlanModal()}
-                className="inline-flex items-center gap-2 rounded-full bg-[#0B3022] text-[#F3EEE3] font-bold px-6 py-3 min-h-[44px] text-sm hover:bg-[#134733] transition"
-              >
-                <Plus className="w-4 h-4 text-[#D4A843]" />
-                Create Custom FlexSplit Plan
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {sortedItems.map((item) => {
-                const maxWeeks = Math.min(12, Math.max(4, item.max_installments || 8));
-                const weeklyFrom = Math.ceil(Number(item.price_naira) / maxWeeks);
-                const visual = getCategoryVisual(item.category);
-                const VisualIcon = visual.Icon;
-
-                return (
-                  <div
-                    key={item.id}
-                    className="group rounded-3xl border border-[#0B3022]/12 bg-white shadow-xs hover:shadow-lg hover:border-[#0B3022]/30 transition flex flex-col justify-between overflow-hidden"
+              {loading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className="h-80 rounded-3xl bg-white/70 border border-[#0B3022]/10 animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : sortedVendorItems.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-[#0B3022]/25 bg-white/80 p-8 text-center space-y-3">
+                  <p className="text-sm font-bold text-[#0B3022]">
+                    No vendor storefront listings match this filter yet.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openBrowseProductGoalModal}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#0B3022] text-[#F3EEE3] font-bold px-5 py-2.5 text-xs"
                   >
-                    {/* CDCare-Style Product Visual Header */}
-                    <div>
+                    Browse Products to Save to Your Bank →
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {sortedVendorItems.map((item) => {
+                    const maxWeeks = Math.min(12, Math.max(4, item.max_installments || 8));
+                    const weeklyFrom = Math.ceil(Number(item.price_naira) / maxWeeks);
+                    const visual = getCategoryVisual(item.category);
+                    const VisualIcon = visual.Icon;
+
+                    return (
                       <div
-                        className={`relative h-36 bg-gradient-to-br ${visual.gradient} p-4 flex flex-col justify-between text-[#F3EEE3] overflow-hidden`}
+                        key={item.id}
+                        className="group rounded-3xl border border-[#0B3022]/12 bg-white shadow-xs hover:shadow-lg hover:border-[#0B3022]/30 transition flex flex-col justify-between overflow-hidden"
                       >
-                        {item.image_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.image_url}
-                            alt={item.title}
-                            className="absolute inset-0 w-full h-full object-cover opacity-35 group-hover:scale-105 transition-transform duration-500"
-                          />
-                        ) : (
-                          <VisualIcon className="w-24 h-24 text-white/10 absolute -right-3 -bottom-3 rotate-12 group-hover:scale-110 transition-transform duration-500" />
-                        )}
-
-                        <div className="relative z-10 flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-[#D4A843] text-[#0B3022] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
-                            0% Interest
-                          </span>
-                          <span className="rounded-full bg-black/35 backdrop-blur-xs border border-white/15 px-2.5 py-0.5 text-[10px] font-bold">
-                            {item.price_lock_days}-Day Price Lock
-                          </span>
-                        </div>
-
-                        <div className="relative z-10 flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-[#F3EEE3]/85">
-                            {item.item_type === "voucher" ? "Prepaid Shopping Pass" : visual.accent}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Product Details */}
-                      <div className="p-5 space-y-3">
                         <div>
-                          <h3 className="text-base font-bold text-[#0B3022] leading-snug line-clamp-2">
-                            {item.title}
-                          </h3>
-                          {item.subtitle && (
-                            <p className="text-xs text-[#0B3022]/65 mt-1 line-clamp-1">
-                              {item.subtitle}
-                            </p>
-                          )}
-                        </div>
-
-                        {item.vendor && !vendorSlug && (
-                          <Link
-                            href={`/store/${item.vendor.slug}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3022]/75 hover:text-[#0B3022] underline underline-offset-2"
+                          <div
+                            className={`relative h-36 bg-gradient-to-br ${visual.gradient} p-4 flex flex-col justify-between text-[#F3EEE3] overflow-hidden`}
                           >
-                            <Store className="w-3.5 h-3.5 text-[#D4A843]" />
-                            {item.vendor.business_name}
-                          </Link>
-                        )}
+                            {item.image_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={item.image_url}
+                                alt={item.title}
+                                className="absolute inset-0 w-full h-full object-cover opacity-35 group-hover:scale-105 transition-transform duration-500"
+                              />
+                            ) : (
+                              <VisualIcon className="w-24 h-24 text-white/10 absolute -right-3 -bottom-3 rotate-12 group-hover:scale-110 transition-transform duration-500" />
+                            )}
 
-                        {/* CDCare-Style Installment Price Block */}
-                        <div className="rounded-2xl bg-[#FAF7F0] border border-[#0B3022]/10 p-3.5 space-y-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-[#0B3022]/65">
-                              Pay small-small from
-                            </span>
-                            <span className="text-lg font-extrabold text-emerald-800">
-                              {formatNaira(weeklyFrom)}
-                              <span className="text-[11px] font-bold text-emerald-700">/wk</span>
-                            </span>
+                            <div className="relative z-10 flex items-center justify-between gap-2">
+                              <span className="rounded-full bg-[#D4A843] text-[#0B3022] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
+                                0% Interest
+                              </span>
+                              <span className="rounded-full bg-black/35 backdrop-blur-xs border border-white/15 px-2.5 py-0.5 text-[10px] font-bold">
+                                {item.price_lock_days}-Day Price Lock
+                              </span>
+                            </div>
+
+                            <div className="relative z-10">
+                              <span className="text-[11px] font-semibold text-[#F3EEE3]/85">
+                                {item.item_type === "voucher" ? "Prepaid Shopping Pass" : visual.accent}
+                              </span>
+                            </div>
                           </div>
-                          <div className="flex items-baseline justify-between gap-2 text-xs pt-1 border-t border-[#0B3022]/10">
-                            <span className="text-[#0B3022]/60">Full cash price</span>
-                            <span className="font-bold text-[#0B3022]">
-                              {formatNaira(item.price_naira)}
-                            </span>
+
+                          <div className="p-5 space-y-3">
+                            <div>
+                              <h3 className="text-base font-bold text-[#0B3022] leading-snug line-clamp-2">
+                                {item.title}
+                              </h3>
+                              {item.subtitle && (
+                                <p className="text-xs text-[#0B3022]/65 mt-1 line-clamp-1">
+                                  {item.subtitle}
+                                </p>
+                              )}
+                            </div>
+
+                            {item.vendor && !vendorSlug && (
+                              <Link
+                                href={`/store/${item.vendor.slug}`}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3022]/75 hover:text-[#0B3022] underline underline-offset-2"
+                              >
+                                <Store className="w-3.5 h-3.5 text-[#D4A843]" />
+                                {item.vendor.business_name}
+                              </Link>
+                            )}
+
+                            <div className="rounded-2xl bg-[#FAF7F0] border border-[#0B3022]/10 p-3.5 space-y-1">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="text-[11px] font-semibold text-[#0B3022]/65">
+                                  Pay small-small from
+                                </span>
+                                <span className="text-lg font-extrabold text-emerald-800">
+                                  {formatNaira(weeklyFrom)}
+                                  <span className="text-[11px] font-bold text-emerald-700">/wk</span>
+                                </span>
+                              </div>
+                              <div className="flex items-baseline justify-between gap-2 text-xs pt-1 border-t border-[#0B3022]/10">
+                                <span className="text-[#0B3022]/60">Full vendor price</span>
+                                <span className="font-bold text-[#0B3022]">
+                                  {formatNaira(item.price_naira)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5 text-[11px]">
+                              {item.allow_solo && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#0B3022]/6 px-2.5 py-1 font-semibold text-[#0B3022]">
+                                  <User className="w-3 h-3" /> Solo
+                                </span>
+                              )}
+                              {item.allow_group_split && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#D4A843]/20 px-2.5 py-1 font-semibold text-[#0B3022]">
+                                  <Users className="w-3 h-3" /> Split up to {item.max_group_size}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5 text-[11px]">
-                          {item.allow_solo && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#0B3022]/6 px-2.5 py-1 font-semibold text-[#0B3022]">
-                              <User className="w-3 h-3" /> Solo
-                            </span>
-                          )}
-                          {item.allow_group_split && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#D4A843]/20 px-2.5 py-1 font-semibold text-[#0B3022]">
-                              <Users className="w-3 h-3" /> Split up to {item.max_group_size}
-                            </span>
-                          )}
+                        <div className="px-5 pb-5">
+                          <button
+                            type="button"
+                            onClick={() => openCatalogPlanModal(item)}
+                            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#0B3022] text-[#F3EEE3] font-bold px-4 py-3 min-h-[44px] text-sm hover:bg-[#134733] transition"
+                          >
+                            Choose Payment Plan
+                            <ArrowRight className="w-4 h-4 text-[#D4A843]" />
+                          </button>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="px-5 pb-5">
-                      <button
-                        type="button"
-                        onClick={() => openCatalogPlanModal(item)}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#0B3022] text-[#F3EEE3] font-bold px-4 py-3 min-h-[44px] text-sm hover:bg-[#134733] transition"
-                      >
-                        Choose Payment Plan
-                        <ArrowRight className="w-4 h-4 text-[#D4A843]" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
-        </div>
+
+        {/* SECTION B: BROWSABLE PRODUCT GOALS (Pick Any Product -> Save Small-Small -> Pays to YOUR Bank!) */}
+        {!vendorSlug && (catalogView === "all" || catalogView === "bank_goal") && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-900 px-3 py-1 text-[11px] font-bold mb-1.5">
+                  <Wallet className="w-3.5 h-3.5" /> Custom Product Goals • Disburses to Your Bank
+                </div>
+                <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0B3022]">
+                  Browse Products &amp; Save Towards Buying Anywhere
+                </h2>
+                <p className="text-xs text-[#0B3022]/70 max-w-2xl">
+                  Pick any product below, adjust the price to match your preferred store (or paste a product link), and save weekly or monthly. Once 100% funded, funds go straight to your own verified bank account!
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openBrowseProductGoalModal}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0B3022]/25 bg-white px-4 py-2.5 min-h-[42px] text-xs font-bold text-[#0B3022] hover:bg-[#FAF7F0] shrink-0"
+              >
+                <Plus className="w-4 h-4 text-[#D4A843]" />
+                Add Another Product / Link
+              </button>
+            </div>
+
+            {filteredDirectoryProducts.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-[#0B3022]/25 bg-white/80 p-8 text-center space-y-3">
+                <p className="text-sm font-bold text-[#0B3022]">
+                  Didn&apos;t see &ldquo;{search}&rdquo; in our directory?
+                </p>
+                <p className="text-xs text-[#0B3022]/70">
+                  You can still save toward it! Enter the product name, optional store link, and target price.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickerSearch(search);
+                    enterManualCustomProduct();
+                    setModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0B3022] text-[#F3EEE3] font-bold px-5 py-2.5 text-xs"
+                >
+                  Save Towards &ldquo;{search || "Custom Product"}&rdquo; →
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredDirectoryProducts.map((product) => {
+                  const weeklyFrom = Math.ceil(
+                    product.estimatedPriceNaira / Math.max(4, product.suggestedWeeks)
+                  );
+                  const visual = getCategoryVisual(product.category);
+                  const VisualIcon = visual.Icon;
+
+                  return (
+                    <div
+                      key={product.id}
+                      className="group rounded-3xl border border-[#0B3022]/12 bg-white shadow-xs hover:shadow-lg hover:border-[#0B3022]/30 transition flex flex-col justify-between overflow-hidden"
+                    >
+                      <div>
+                        <div
+                          className={`relative h-32 bg-gradient-to-br ${visual.gradient} p-4 flex flex-col justify-between text-[#F3EEE3] overflow-hidden`}
+                        >
+                          <VisualIcon className="w-20 h-20 text-white/12 absolute -right-2 -bottom-2 rotate-12 group-hover:scale-110 transition-transform duration-500" />
+                          <div className="relative z-10 flex items-center justify-between gap-2">
+                            <span className="rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 px-2.5 py-0.5 text-[10px] font-bold inline-flex items-center gap-1">
+                              <Wallet className="w-3 h-3" /> Pays to Your Bank
+                            </span>
+                            <span className="rounded-full bg-[#D4A843] text-[#0B3022] px-2.5 py-0.5 text-[10px] font-extrabold">
+                              0% Interest
+                            </span>
+                          </div>
+                          <span className="relative z-10 text-[11px] font-medium text-[#F3EEE3]/80 truncate">
+                            {product.storeHint}
+                          </span>
+                        </div>
+
+                        <div className="p-5 space-y-3">
+                          <div>
+                            <h3 className="text-base font-bold text-[#0B3022] leading-snug line-clamp-2">
+                              {product.title}
+                            </h3>
+                            <p className="text-xs text-[#0B3022]/65 mt-1 line-clamp-2">
+                              {product.subtitle}
+                            </p>
+                          </div>
+
+                          <div className="rounded-2xl bg-[#FAF7F0] border border-[#0B3022]/10 p-3.5 space-y-1">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[11px] font-semibold text-[#0B3022]/65">
+                                Save from ({product.suggestedWeeks} wks)
+                              </span>
+                              <span className="text-lg font-extrabold text-emerald-800">
+                                {formatNaira(weeklyFrom)}
+                                <span className="text-[11px] font-bold text-emerald-700">/wk</span>
+                              </span>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-2 text-xs pt-1 border-t border-[#0B3022]/10">
+                              <span className="text-[#0B3022]/60">Est. retail price (editable)</span>
+                              <span className="font-bold text-[#0B3022]">
+                                {formatNaira(product.estimatedPriceNaira)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="px-5 pb-5">
+                        <button
+                          type="button"
+                          onClick={() => openDirectoryProductModal(product)}
+                          className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#0B3022] text-[#F3EEE3] font-bold px-4 py-3 min-h-[44px] text-sm hover:bg-[#134733] transition"
+                        >
+                          Save Towards This Product
+                          <ArrowRight className="w-4 h-4 text-[#D4A843]" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* REGISTERED VENDORS DIRECTORY STRIP */}
         {!vendorSlug && vendors.length > 0 && (
@@ -969,17 +1220,25 @@ export function FlexSplitMarketplaceClient({
         )}
       </section>
 
-      {/* CDCARE-STYLE PLAN CONFIGURATOR MODAL */}
+      {/* 2-STAGE PRODUCT BROWSER & PLAN CONFIGURATOR MODAL */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FAF7F0] text-[#0B3022] shadow-2xl border border-[#0B3022]/15">
+          <div className="w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FAF7F0] text-[#0B3022] shadow-2xl border border-[#0B3022]/15">
             <div className="sticky top-0 z-10 bg-[#0B3022] text-[#F3EEE3] px-5 py-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#D4A843]">
-                  {selectedItem ? "Configure Your FlexSplit Plan" : "Custom FlexSplit Plan"}
+                  {modalStage === "browse"
+                    ? "Step 1 of 2 • Browse & Pick a Product"
+                    : selectedItem
+                    ? "Vendor Catalog FlexSplit"
+                    : "Save Towards Product • Pays to Your Bank"}
                 </p>
                 <h3 className="text-base sm:text-lg font-bold truncate">
-                  {selectedItem ? selectedItem.title : "Pay Small-Small or Split with Squad"}
+                  {modalStage === "browse"
+                    ? "What product are you saving towards?"
+                    : selectedItem
+                    ? selectedItem.title
+                    : customTitle || "Configure Your Product Plan"}
                 </h3>
               </div>
               <button
@@ -992,288 +1251,433 @@ export function FlexSplitMarketplaceClient({
               </button>
             </div>
 
-            <form onSubmit={handleCreatePlan} className="p-5 space-y-4">
-              {!selectedItem && (
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-950 flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <p>
-                    <strong>No Vendor Attached:</strong> When 100% funded, your Custom FlexSplit balance disburses strictly to <strong>your own verified Àjọṣe bank account</strong>.
-                  </p>
-                </div>
-              )}
-
-              {/* Solo vs Group Split */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  disabled={selectedItem ? !selectedItem.allow_solo : false}
-                  onClick={() => setMode("solo")}
-                  className={`rounded-xl p-3 text-left border transition min-h-[44px] ${
-                    mode === "solo"
-                      ? "bg-[#0B3022] text-[#F3EEE3] border-[#0B3022]"
-                      : "bg-white text-[#0B3022] border-[#0B3022]/20"
-                  } disabled:opacity-40`}
-                >
-                  <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm">
-                    <User className="w-4 h-4 text-[#D4A843]" /> Solo Installments
-                  </div>
-                  <p className={`text-[11px] mt-0.5 ${mode === "solo" ? "text-[#F3EEE3]/75" : "text-[#0B3022]/65"}`}>
-                    Pay small-small yourself
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={selectedItem ? !selectedItem.allow_group_split : false}
-                  onClick={() => setMode("group_split")}
-                  className={`rounded-xl p-3 text-left border transition min-h-[44px] ${
-                    mode === "group_split"
-                      ? "bg-[#0B3022] text-[#F3EEE3] border-[#0B3022]"
-                      : "bg-white text-[#0B3022] border-[#0B3022]/20"
-                  } disabled:opacity-40`}
-                >
-                  <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm">
-                    <Users className="w-4 h-4 text-[#D4A843]" /> Group Split-Pay
-                  </div>
-                  <p className={`text-[11px] mt-0.5 ${mode === "group_split" ? "text-[#F3EEE3]/75" : "text-[#0B3022]/65"}`}>
-                    Split cost with friends/family
-                  </p>
-                </button>
-              </div>
-
-              {mode === "solo" && !user && (
-                <div className="rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-950">
-                  Solo installment plans require an Àjọṣe account so we can track your schedule and send reminders.{" "}
-                  <Link href="/login?next=/flexsplit" className="font-bold underline">
-                    Log in or sign up →
-                  </Link>
-                </div>
-              )}
-
-              {/* Custom Plan Fields */}
-              {!selectedItem ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold mb-1">What are you paying for?</label>
-                    <input
-                      type="text"
-                      required
-                      value={customTitle}
-                      onChange={(e) => setCustomTitle(e.target.value)}
-                      placeholder="e.g., iPhone 16 Pro, Monthly Ebeano Groceries, Solar Inverter..."
-                      className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Target Amount (₦)</label>
-                    <input
-                      type="number"
-                      required
-                      min={5000}
-                      max={50000000}
-                      step={500}
-                      value={customTarget}
-                      onChange={(e) => setCustomTarget(e.target.value)}
-                      className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Category</label>
-                    <select
-                      value={customCategory}
-                      onChange={(e) => setCustomCategory(e.target.value as FlexSplitCategory)}
-                      className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
-                    >
-                      <option value="custom">Custom Personal Goal</option>
-                      <option value="gadgets">Phones &amp; Gadgets</option>
-                      <option value="household">Home Appliances &amp; Solar</option>
-                      <option value="groceries">Groceries &amp; Foodstuff</option>
-                      <option value="services">Services / Rent / School Fees</option>
-                      <option value="events">Event / VIP Table (Hard Deadline)</option>
-                    </select>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    Optional Note (e.g., preferred color, branch, or squad name)
-                  </label>
+            {modalStage === "browse" ? (
+              <div className="p-5 space-y-4">
+                {/* Search + Category Pills inside picker */}
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#0B3022]/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    value={customTitle}
-                    onChange={(e) => setCustomTitle(e.target.value)}
-                    placeholder="e.g., Natural Titanium • Lekki Branch Pickup"
-                    className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                    value={pickerSearch}
+                    onChange={(e) => setPickerSearch(e.target.value)}
+                    placeholder="Search iPhone, MacBook, fridge, AC, solar, Ebeano, rent..."
+                    className="w-full rounded-xl border border-[#0B3022]/20 bg-white pl-10 pr-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
                   />
                 </div>
-              )}
 
-              {/* CDCare-Style Frequency & Duration Selector */}
-              {mode === "solo" ? (
-                <div className="space-y-3 rounded-2xl bg-white border border-[#0B3022]/12 p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0B3022]">Payment Frequency</span>
-                    <span className="text-[11px] font-semibold text-emerald-700">0% Interest</span>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {CATEGORY_TABS.map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => setPickerCategory(t.key)}
+                      className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                        pickerCategory === t.key
+                          ? "bg-[#0B3022] text-[#F3EEE3]"
+                          : "bg-white text-[#0B3022] border border-[#0B3022]/15"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Vendor Items (if any match) */}
+                {modalVendorMatches.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#0B3022]/65">
+                      Registered Vendor Products (Price Lock)
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {modalVendorMatches.slice(0, 4).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => openCatalogPlanModal(item)}
+                          className="rounded-2xl bg-white border border-[#0B3022]/15 hover:border-[#0B3022] p-3.5 text-left transition flex flex-col justify-between gap-2"
+                        >
+                          <div>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0B3022] bg-[#D4A843]/25 px-2 py-0.5 rounded-full">
+                              <Store className="w-3 h-3" /> {item.vendor?.business_name || "Vendor"}
+                            </span>
+                            <p className="font-bold text-xs sm:text-sm text-[#0B3022] mt-1.5 line-clamp-2">
+                              {item.title}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between text-xs pt-1 border-t border-[#0B3022]/10">
+                            <span className="font-extrabold text-[#0B3022]">
+                              {formatNaira(item.price_naira)}
+                            </span>
+                            <span className="font-bold text-emerald-700">Select →</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(["weekly", "biweekly", "monthly"] as FlexSplitFrequency[]).map((f) => (
+                )}
+
+                {/* Browsable Product Directory (Save to Your Bank) */}
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0B3022]/65">
+                    Popular Products — Save &amp; Withdraw to Your Bank
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                    {modalDirectoryMatches.map((prod) => (
                       <button
-                        key={f}
+                        key={prod.id}
                         type="button"
-                        onClick={() => selectFrequencyAndSyncWindow(f)}
-                        className={`py-2 rounded-xl text-xs font-bold capitalize border transition ${
-                          frequency === f
-                            ? "bg-[#0B3022] text-[#F3EEE3] border-[#0B3022]"
-                            : "bg-[#FAF7F0] text-[#0B3022] border-[#0B3022]/15"
-                        }`}
+                        onClick={() => openDirectoryProductModal(prod)}
+                        className="rounded-2xl bg-white border border-[#0B3022]/15 hover:border-[#0B3022] p-3.5 text-left transition flex flex-col justify-between gap-2"
                       >
-                        {f === "biweekly" ? "Bi-Weekly" : f}
+                        <div>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                            <Wallet className="w-3 h-3" /> Pays to Your Bank
+                          </span>
+                          <p className="font-bold text-xs sm:text-sm text-[#0B3022] mt-1.5 line-clamp-2">
+                            {prod.title}
+                          </p>
+                          <p className="text-[11px] text-[#0B3022]/60 mt-0.5 truncate">
+                            {prod.storeHint}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between text-xs pt-1 border-t border-[#0B3022]/10">
+                          <span className="font-extrabold text-[#0B3022]">
+                            {formatNaira(prod.estimatedPriceNaira)}
+                          </span>
+                          <span className="font-bold text-emerald-700">Save Towards →</span>
+                        </div>
                       </button>
                     ))}
                   </div>
+                </div>
 
-                  {durationOptions.length > 0 && (
-                    <div className="space-y-1.5">
-                      <span className="text-xs font-bold text-[#0B3022]">Select Duration</span>
-                      <div className="grid grid-cols-4 gap-2">
-                        {durationOptions.map((count) => (
-                          <button
-                            key={count}
-                            type="button"
-                            onClick={() => selectInstallmentCountAndSyncWindow(count)}
-                            className={`py-2 rounded-xl text-xs font-bold border transition ${
-                              installmentCount === count
-                                ? "bg-[#D4A843] text-[#0B3022] border-[#D4A843]"
-                                : "bg-white text-[#0B3022] border-[#0B3022]/15"
-                            }`}
-                          >
-                            {count}{" "}
-                            {frequency === "monthly"
-                              ? "mos"
-                              : frequency === "biweekly"
-                              ? "×2w"
-                              : "wks"}
-                          </button>
-                        ))}
-                      </div>
+                {/* Manual / Paste External Store Link option */}
+                <div className="rounded-2xl bg-[#0B3022]/5 border border-[#0B3022]/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs">
+                    <p className="font-bold text-[#0B3022]">
+                      Saving for a different product or saw one online?
+                    </p>
+                    <p className="text-[#0B3022]/70">
+                      Enter the product name, paste the product link, and set your exact price.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={enterManualCustomProduct}
+                    className="rounded-full bg-[#0B3022] text-[#F3EEE3] font-bold px-4 py-2.5 text-xs shrink-0 hover:bg-[#134733]"
+                  >
+                    Enter Custom Product →
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleCreatePlan} className="p-5 space-y-4">
+                {/* Back to product browser strip */}
+                {!selectedItem && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-950">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span className="truncate">
+                        <strong>Pays to Your Bank:</strong> Buy from{" "}
+                        {selectedDirectoryProduct?.storeHint || "any store you choose"} at 100%.
+                      </span>
                     </div>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => setModalStage("browse")}
+                      className="inline-flex items-center gap-1 font-bold text-[#0B3022] underline shrink-0"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" /> Change Product
+                    </button>
+                  </div>
+                )}
+
+                {/* Solo vs Group Split */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={selectedItem ? !selectedItem.allow_solo : false}
+                    onClick={() => setMode("solo")}
+                    className={`rounded-xl p-3 text-left border transition min-h-[44px] ${
+                      mode === "solo"
+                        ? "bg-[#0B3022] text-[#F3EEE3] border-[#0B3022]"
+                        : "bg-white text-[#0B3022] border-[#0B3022]/20"
+                    } disabled:opacity-40`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm">
+                      <User className="w-4 h-4 text-[#D4A843]" /> Solo Installments
+                    </div>
+                    <p className={`text-[11px] mt-0.5 ${mode === "solo" ? "text-[#F3EEE3]/75" : "text-[#0B3022]/65"}`}>
+                      Pay small-small yourself
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={selectedItem ? !selectedItem.allow_group_split : false}
+                    onClick={() => setMode("group_split")}
+                    className={`rounded-xl p-3 text-left border transition min-h-[44px] ${
+                      mode === "group_split"
+                        ? "bg-[#0B3022] text-[#F3EEE3] border-[#0B3022]"
+                        : "bg-white text-[#0B3022] border-[#0B3022]/20"
+                    } disabled:opacity-40`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm">
+                      <Users className="w-4 h-4 text-[#D4A843]" /> Group Split-Pay
+                    </div>
+                    <p className={`text-[11px] mt-0.5 ${mode === "group_split" ? "text-[#F3EEE3]/75" : "text-[#0B3022]/65"}`}>
+                      Split cost with friends/family
+                    </p>
+                  </button>
                 </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-3">
+
+                {mode === "solo" && !user && (
+                  <div className="rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-950">
+                    Solo installment plans require an Àjọṣe account so we can track your schedule and send reminders.{" "}
+                    <Link href="/login?next=/flexsplit" className="font-bold underline">
+                      Log in or sign up →
+                    </Link>
+                  </div>
+                )}
+
+                {/* Product Details (editable for directory/custom products; locked price for vendor catalog) */}
+                {!selectedItem ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold mb-1">Product Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={customTitle}
+                        onChange={(e) => setCustomTitle(e.target.value)}
+                        placeholder="e.g., iPhone 16 Pro 256GB, Haier Thermocool Fridge..."
+                        className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Target Price (₦) — Adjust to Your Store Quote
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={5000}
+                        max={50000000}
+                        step={500}
+                        value={customTarget}
+                        onChange={(e) => setCustomTarget(e.target.value)}
+                        className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">Category</label>
+                      <select
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value as FlexSplitCategory)}
+                        className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                      >
+                        <option value="gadgets">Phones &amp; Gadgets</option>
+                        <option value="household">Home Appliances &amp; Solar</option>
+                        <option value="groceries">Groceries &amp; Ebeano</option>
+                        <option value="services">Services / Rent / School Fees</option>
+                        <option value="events">Event / VIP Table (Hard Deadline)</option>
+                        <option value="custom">Other Custom Product</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold mb-1 flex items-center gap-1">
+                        <Link2 className="w-3.5 h-3.5 text-[#D4A843]" />
+                        Product / Store Link (Optional — Jumia, Slot, Instagram, etc.)
+                      </label>
+                      <input
+                        type="url"
+                        value={customProductUrl}
+                        onChange={(e) => setCustomProductUrl(e.target.value)}
+                        placeholder="https://..."
+                        className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                      />
+                    </div>
+                  </div>
+                ) : (
                   <div>
-                    <label className="block text-xs font-bold mb-1">Number of Squad Seats</label>
+                    <label className="block text-xs font-bold mb-1">
+                      Optional Note (e.g., preferred color, branch, or squad name)
+                    </label>
                     <input
-                      type="number"
-                      min={2}
-                      max={selectedItem?.max_group_size || 50}
-                      value={groupSlots}
-                      onChange={(e) => setGroupSlots(Math.max(2, Number(e.target.value || 2)))}
+                      type="text"
+                      value={customTitle}
+                      onChange={(e) => setCustomTitle(e.target.value)}
+                      placeholder="e.g., Natural Titanium • Lekki Branch Pickup"
+                      className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3022]"
+                    />
+                  </div>
+                )}
+
+                {/* CDCare-Style Frequency & Duration Selector */}
+                {mode === "solo" ? (
+                  <div className="space-y-3 rounded-2xl bg-white border border-[#0B3022]/12 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#0B3022]">Payment Frequency</span>
+                      <span className="text-[11px] font-semibold text-emerald-700">0% Interest</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(["weekly", "biweekly", "monthly"] as FlexSplitFrequency[]).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => selectFrequencyAndSyncWindow(f)}
+                          className={`py-2 rounded-xl text-xs font-bold capitalize border transition ${
+                            frequency === f
+                              ? "bg-[#0B3022] text-[#F3EEE3] border-[#0B3022]"
+                              : "bg-[#FAF7F0] text-[#0B3022] border-[#0B3022]/15"
+                          }`}
+                        >
+                          {f === "biweekly" ? "Bi-Weekly" : f}
+                        </button>
+                      ))}
+                    </div>
+
+                    {durationOptions.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="text-xs font-bold text-[#0B3022]">Select Duration</span>
+                        <div className="grid grid-cols-4 gap-2">
+                          {durationOptions.map((count) => (
+                            <button
+                              key={count}
+                              type="button"
+                              onClick={() => selectInstallmentCountAndSyncWindow(count)}
+                              className={`py-2 rounded-xl text-xs font-bold border transition ${
+                                installmentCount === count
+                                  ? "bg-[#D4A843] text-[#0B3022] border-[#D4A843]"
+                                  : "bg-white text-[#0B3022] border-[#0B3022]/15"
+                              }`}
+                            >
+                              {count}{" "}
+                              {frequency === "monthly"
+                                ? "mos"
+                                : frequency === "biweekly"
+                                ? "×2w"
+                                : "wks"}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">Number of Squad Seats</label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={selectedItem?.max_group_size || 50}
+                        value={groupSlots}
+                        onChange={(e) => setGroupSlots(Math.max(2, Number(e.target.value || 2)))}
+                        className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">Target Window (Days)</label>
+                      <input
+                        type="number"
+                        min={3}
+                        max={selectedItem?.price_lock_days || 180}
+                        value={deadlineDays}
+                        onChange={(e) => setDeadlineDays(Math.max(3, Number(e.target.value || 30)))}
+                        className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Buyer Contact */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Your Full Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      placeholder="e.g., Adaobi Okafor"
                       className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Target Window (Days)</label>
+                    <label className="block text-xs font-bold mb-1">Email (for Voucher &amp; PIN)</label>
                     <input
-                      type="number"
-                      min={3}
-                      max={selectedItem?.price_lock_days || 180}
-                      value={deadlineDays}
-                      onChange={(e) => setDeadlineDays(Math.max(3, Number(e.target.value || 30)))}
+                      type="email"
+                      required
+                      value={buyerEmail}
+                      onChange={(e) => setBuyerEmail(e.target.value)}
+                      placeholder="you@example.com"
                       className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm"
                     />
                   </div>
                 </div>
-              )}
 
-              {/* Buyer Contact */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold mb-1">Your Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={buyerName}
-                    onChange={(e) => setBuyerName(e.target.value)}
-                    placeholder="e.g., Adaobi Okafor"
-                    className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold mb-1">Email (for Voucher &amp; PIN)</label>
-                  <input
-                    type="email"
-                    required
-                    value={buyerEmail}
-                    onChange={(e) => setBuyerEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full rounded-xl border border-[#0B3022]/20 bg-white px-3.5 py-2.5 text-base sm:text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* CDCare-Style Payment Schedule Breakdown */}
-              <div className="rounded-2xl bg-[#0B3022] text-[#F3EEE3] p-4 space-y-2 text-xs">
-                <div className="flex items-center justify-between pb-2 border-b border-white/15">
-                  <div>
-                    <p className="text-[11px] text-[#F3EEE3]/70">
-                      {mode === "group_split"
-                        ? `Per Squad Seat (${divisor} seats)`
-                        : `Each ${frequency} installment (${divisor}×)`}
-                    </p>
-                    <p className="text-xl font-extrabold text-[#D4A843]">
-                      {formatNaira(perInstallmentPreview)}
-                    </p>
+                {/* CDCare-Style Payment Schedule Breakdown */}
+                <div className="rounded-2xl bg-[#0B3022] text-[#F3EEE3] p-4 space-y-2 text-xs">
+                  <div className="flex items-center justify-between pb-2 border-b border-white/15">
+                    <div>
+                      <p className="text-[11px] text-[#F3EEE3]/70">
+                        {mode === "group_split"
+                          ? `Per Squad Seat (${divisor} seats)`
+                          : `Each ${frequency} installment (${divisor}×)`}
+                      </p>
+                      <p className="text-xl font-extrabold text-[#D4A843]">
+                        {formatNaira(perInstallmentPreview)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] text-[#F3EEE3]/70">Target Completion</p>
+                      <p className="font-bold text-white">
+                        {projectedCompletionDate.toLocaleDateString("en-NG", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[11px] text-[#F3EEE3]/70">Target Completion</p>
-                    <p className="font-bold text-white">
-                      {projectedCompletionDate.toLocaleDateString("en-NG", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </p>
+                  <div className="flex justify-between">
+                    <span className="text-[#F3EEE3]/75">Product Target Price</span>
+                    <span className="font-semibold">{formatNaira(previewTotals.targetAmountNaira)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#F3EEE3]/75">Loan Interest Rate</span>
+                    <span className="font-bold text-emerald-300">0% (₦0)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#F3EEE3]/75">
+                      Àjọṣe Escrow / Processing Fee ({previewTotals.feePct}%)
+                    </span>
+                    <span className="font-semibold">{formatNaira(previewTotals.feeAmountNaira)}</span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-white/15 text-sm font-bold text-[#D4A843]">
+                    <span>Total Payable</span>
+                    <span>{formatNaira(previewTotals.totalPayableNaira)}</span>
                   </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#F3EEE3]/75">Item / Target Price</span>
-                  <span className="font-semibold">{formatNaira(previewTotals.targetAmountNaira)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#F3EEE3]/75">
-                    Loan Interest Rate
-                  </span>
-                  <span className="font-bold text-emerald-300">0% (₦0)</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#F3EEE3]/75">
-                    Àjọṣe Escrow / Processing Fee ({previewTotals.feePct}%)
-                  </span>
-                  <span className="font-semibold">{formatNaira(previewTotals.feeAmountNaira)}</span>
-                </div>
-                <div className="flex justify-between pt-2 border-t border-white/15 text-sm font-bold text-[#D4A843]">
-                  <span>Total Payable</span>
-                  <span>{formatNaira(previewTotals.totalPayableNaira)}</span>
-                </div>
-              </div>
 
-              {/* Mandatory Neutral Channel & Buyer Due-Diligence Agreement */}
-              <FlexSplitLegalConsentBox
-                vendorName={selectedItem?.vendor?.business_name}
-                payoutDestination={selectedItem ? "vendor" : "user_account"}
-                accepted={consentAccepted}
-                onChange={setConsentAccepted}
-              />
+                {/* Mandatory Neutral Channel & Buyer Due-Diligence Agreement */}
+                <FlexSplitLegalConsentBox
+                  vendorName={selectedItem?.vendor?.business_name}
+                  payoutDestination={selectedItem ? "vendor" : "user_account"}
+                  accepted={consentAccepted}
+                  onChange={setConsentAccepted}
+                />
 
-              <button
-                type="submit"
-                disabled={submitting || !consentAccepted}
-                className="w-full rounded-full bg-[#D4A843] text-[#0B3022] font-extrabold py-3.5 min-h-[48px] text-sm hover:bg-[#e1b853] disabled:opacity-50 transition shadow-md"
-              >
-                {submitting ? "Creating FlexSplit Plan..." : "Start Installment Plan →"}
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  disabled={submitting || !consentAccepted}
+                  className="w-full rounded-full bg-[#D4A843] text-[#0B3022] font-extrabold py-3.5 min-h-[48px] text-sm hover:bg-[#e1b853] disabled:opacity-50 transition shadow-md"
+                >
+                  {submitting ? "Creating FlexSplit Plan..." : "Start Saving Towards Product →"}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

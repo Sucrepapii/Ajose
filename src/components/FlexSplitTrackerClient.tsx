@@ -49,6 +49,7 @@ interface TrackerPlan {
   buyer_name: string;
   mode: "solo" | "group_split";
   title: string;
+  product_url?: string | null;
   category: FlexSplitCategory;
   item_type: string;
   target_amount_naira: number;
@@ -486,6 +487,19 @@ export function FlexSplitTrackerClient({ planCode }: { planCode: string }) {
               )}
               <span>•</span>
               <span>{CATEGORY_META[plan.category]?.label || plan.category}</span>
+              {plan.product_url && /^https?:\/\//i.test(plan.product_url) && (
+                <>
+                  <span>•</span>
+                  <a
+                    href={plan.product_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#D4A843] underline underline-offset-2 hover:text-[#f4d388]"
+                  >
+                    View Saved Product Link ↗
+                  </a>
+                </>
+              )}
             </div>
           </div>
 

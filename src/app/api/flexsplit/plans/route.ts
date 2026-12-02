@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
       .from("flexsplit_plans")
       .select(`
         id, plan_code, vendor_id, catalog_item_id, initiated_by, payout_destination,
-        creator_user_id, buyer_name, mode, title, category, item_type,
+        creator_user_id, buyer_name, mode, title, product_url, category, item_type,
         target_amount_naira, fee_pct, fee_amount_naira, total_payable_naira, amount_paid_naira,
         installment_count, frequency, group_slots, auto_debit_enabled,
         is_hard_deadline, deadline_at, grace_deadline_at, grace_used,
@@ -211,6 +211,8 @@ export async function POST(req: NextRequest) {
     let vendorId: string | null = null;
     let payoutDestination: "vendor" | "user_account" = "user_account";
     let title = String(body.title || "").trim();
+    const rawProductUrl = String(body.productUrl || "").trim().slice(0, 500);
+    const productUrl = /^https?:\/\/.+/i.test(rawProductUrl) ? rawProductUrl : null;
     let category: FlexSplitCategory = ["gadgets", "household", "groceries", "events", "services", "custom"].includes(body.category)
       ? body.category
       : "custom";
@@ -316,6 +318,7 @@ export async function POST(req: NextRequest) {
         buyer_phone: buyerPhone || null,
         mode,
         title,
+        product_url: productUrl,
         category,
         item_type: itemType,
         target_amount_naira: totals.targetAmountNaira,

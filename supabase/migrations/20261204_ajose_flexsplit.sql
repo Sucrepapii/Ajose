@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS public.flexsplit_plans (
   buyer_phone TEXT,
   mode TEXT NOT NULL CHECK (mode IN ('solo', 'group_split')),
   title TEXT NOT NULL,
+  product_url TEXT,
   category TEXT NOT NULL CHECK (category IN ('gadgets', 'household', 'groceries', 'events', 'services', 'custom')),
   item_type TEXT NOT NULL DEFAULT 'product' CHECK (item_type IN ('product', 'voucher', 'event', 'service', 'custom')),
   target_amount_naira NUMERIC(14,2) NOT NULL CHECK (target_amount_naira >= 1000),
@@ -103,6 +104,9 @@ CREATE TABLE IF NOT EXISTS public.flexsplit_plans (
 
 CREATE INDEX IF NOT EXISTS idx_flexsplit_plans_creator
   ON public.flexsplit_plans (creator_user_id, created_at DESC);
+
+ALTER TABLE public.flexsplit_plans
+  ADD COLUMN IF NOT EXISTS product_url TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_flexsplit_plans_vendor
   ON public.flexsplit_plans (vendor_id, status, created_at DESC);
