@@ -12,7 +12,9 @@ import {
   ShieldCheck,
   HelpCircle,
   MessageSquare,
-  Gift
+  Gift,
+  Sparkles,
+  Store
 } from "lucide-react";
 
 export function SidebarNav() {
@@ -41,6 +43,8 @@ export function SidebarNav() {
   const links = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/groups", label: "My Groups", icon: Users, tourClass: "tour-desktop-create-group" },
+    { href: "/dashboard/flexsplit", label: "FlexSplit Plans", icon: Sparkles },
+    { href: "/dashboard/vendor", label: "Vendor Portal", icon: Store },
     { href: "/dashboard/chat", label: "Circle Chats", icon: MessageCircle, badge: chatUnread },
     { href: "/dashboard/transactions", label: "Transactions", icon: ArrowRightLeft, tourClass: "tour-desktop-transactions" },
     { href: "/dashboard/referrals", label: "Refer & Earn", icon: Gift },

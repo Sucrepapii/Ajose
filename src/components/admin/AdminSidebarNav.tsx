@@ -17,12 +17,14 @@ import {
   Activity,
   HeartHandshake,
   PartyPopper,
-  MessageSquareWarning
+  MessageSquareWarning,
+  Store
 } from "lucide-react";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 
 const adminNavItems = [
   { href: "/admin", label: "Command Center", icon: LayoutDashboard, exact: true },
+  { href: "/admin/flexsplit", label: "FlexSplit & Vendors", icon: Store },
   { href: "/admin/table-funds", label: "Table Funds & Events", icon: PartyPopper },
   { href: "/admin/groups", label: "Circles Monitor", icon: Users },
   { href: "/admin/transactions", label: "Mono Transactions", icon: ArrowRightLeft },

@@ -15,7 +15,9 @@ import {
   Settings, 
   Home,
   Gift,
-  Trash2
+  Trash2,
+  Sparkles,
+  Store
 } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -75,6 +77,8 @@ export function MobileDashboardHeader({
   const navLinks = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/groups", label: "My Groups", icon: Users },
+    { href: "/dashboard/flexsplit", label: "FlexSplit Plans", icon: Sparkles },
+    { href: "/dashboard/vendor", label: "Vendor Portal", icon: Store },
     { href: "/dashboard/chat", label: "Circle Chats", icon: MessageCircle, badge: chatUnread },
     { href: "/dashboard/transactions", label: "Transactions", icon: ArrowRightLeft },
     { href: "/dashboard/referrals", label: "Refer & Earn", icon: Gift },
