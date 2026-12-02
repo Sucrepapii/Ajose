@@ -279,10 +279,10 @@ export function VendorPortalClient() {
           Accept zero-risk installment &amp; group split payments for gadgets, household appliances, grocery vouchers (like Ebeano), events, or services.
         </p>
         <Link
-          href="/vendors/signup"
+          href="/signup?type=vendor"
           className="inline-flex items-center gap-2 rounded-xl bg-[#0B3022] text-[#F3EEE3] font-bold px-6 py-3 min-h-[44px] text-sm"
         >
-          Apply as a Vendor →
+          Register Your Store (CAC) →
         </Link>
       </div>
     );

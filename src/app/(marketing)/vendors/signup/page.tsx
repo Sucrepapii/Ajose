@@ -1,12 +1,5 @@
-import type { Metadata } from "next";
-import { VendorSignupClient } from "@/components/VendorSignupClient";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Become a Vendor — Àjọṣe FlexSplit",
-  description:
-    "Register your gadget store, household appliance showroom, supermarket (e.g. Ebeano), or service business on Àjọṣe FlexSplit.",
-};
-
-export default function VendorSignupPage() {
-  return <VendorSignupClient />;
+export default function VendorSignupRedirectPage() {
+  redirect("/signup?type=vendor");
 }

@@ -283,6 +283,20 @@ FROM (
       'gadgets', 'product', 1850000, 10, 12, 60, true, true, 10, true
     ),
     (
+      'lagos-tech-hub', 'samsung-galaxy-s25-ultra-256gb',
+      'Samsung Galaxy S25 Ultra (256GB — Titanium)',
+      '0% Interest • Spread Weekly or Monthly',
+      'Brand new sealed Galaxy S25 Ultra with official warranty. Lock price today and pay small-small.',
+      'gadgets', 'product', 1720000, 10, 12, 60, true, true, 10, true
+    ),
+    (
+      'lagos-tech-hub', 'playstation-5-slim-1tb',
+      'Sony PlayStation 5 Slim (1TB Disc Edition)',
+      'Pay Small-Small Solo or Split with Friends',
+      'Factory sealed PS5 Slim with DualSense controller. Redeem in-store or via Lagos delivery once funded.',
+      'gadgets', 'product', 790000, 10, 12, 60, true, true, 8, false
+    ),
+    (
       'ebeano-grocery-sample', 'monthly-supermarket-voucher-200k',
       '₦200,000 Monthly Grocery Shopping Voucher',
       'Save ₦50k/week • Redeem at Checkout with QR Pass',
@@ -309,6 +323,20 @@ FROM (
       '60-Day Price Lock • Weekly or Monthly Plan',
       'Upgrade your living room without breaking the bank. Solo installments or squad housewarming split.',
       'household', 'product', 560000, 10, 8, 60, true, true, 8, false
+    ),
+    (
+      'homepower-solar', 'haier-thermocool-double-door-fridge',
+      'Haier Thermocool Double-Door Refrigerator (280L)',
+      '0% Interest • Home Delivery Included in Lagos',
+      'Energy-saving frost-free family refrigerator. Spread payments weekly or monthly with zero interest.',
+      'household', 'product', 495000, 10, 12, 60, true, true, 6, true
+    ),
+    (
+      'homepower-solar', 'bruhm-15hp-inverter-split-ac',
+      'Bruhm 1.5HP Low-Voltage Inverter Split AC',
+      'Runs on Small Gen & Solar • 60-Day Price Lock',
+      'Beat the heat without draining your account. Pay weekly or monthly solo or split with your flatmates.',
+      'household', 'product', 440000, 10, 10, 60, true, true, 6, false
     )
 ) AS item(
   vendor_slug, slug, title, subtitle, description, category, item_type,

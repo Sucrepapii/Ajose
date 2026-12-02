@@ -27,6 +27,7 @@ import {
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 import { generateNeutralAlias, validateAlias } from "@/utils/alias";
+import { VendorSignupEmbed } from "@/components/VendorSignupEmbed";
 
 import Image from "next/image";
 
@@ -42,6 +43,7 @@ export default function SignupPage() {
   const supabase = createClient();
 
   const [step, setStep] = useState(1);
+  const [signupMode, setSignupMode] = useState<"personal" | "vendor">("personal");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [requestingMethod, setRequestingMethod] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -94,6 +96,10 @@ export default function SignupPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
+      const typeParam = params.get("type")?.toLowerCase();
+      if (typeParam === "vendor" || typeParam === "merchant" || typeParam === "store") {
+        setSignupMode("vendor");
+      }
       const refParam = params.get("ref");
       if (refParam && typeof window !== "undefined") {
         try {
@@ -847,34 +853,71 @@ export default function SignupPage() {
         <div className="relative z-10 max-w-md my-auto flex flex-col items-start">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F3EEE3]/[0.06] border border-[#F3EEE3]/15 text-[#F3EEE3] text-[11px] font-mono uppercase tracking-[0.16em] mb-6">
             <span className="w-2 h-2 rounded-full bg-[#D4A843]" />
-            Verified Contribution Circles
+            {signupMode === "vendor"
+              ? "Àjọṣe FlexSplit Merchants"
+              : "Verified Contribution Circles"}
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-[#F3EEE3] leading-[1.08] tracking-[-0.03em] mb-4">
-            Join a trusted Ajo{" "}
-            <span className="font-editorial italic font-normal text-[#D4A843]">
-              circle today.
-            </span>
-          </h1>
-          <p className="text-[#F3EEE3]/70 text-base leading-relaxed">
-            Every member is BVN-verified, every contribution is swept on
-            schedule, and every turn payout lands straight in your bank account.
-          </p>
+          {signupMode === "vendor" ? (
+            <>
+              <h1 className="text-4xl md:text-5xl font-bold text-[#F3EEE3] leading-[1.08] tracking-[-0.03em] mb-4">
+                Sell more with{" "}
+                <span className="font-editorial italic font-normal text-[#D4A843]">
+                  zero credit risk.
+                </span>
+              </h1>
+              <p className="text-[#F3EEE3]/70 text-base leading-relaxed">
+                Register your gadget shop, appliance showroom, or supermarket with your CAC Registration Number — no personal BVN required. Let shoppers pay small-small or split with friends.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-4xl md:text-5xl font-bold text-[#F3EEE3] leading-[1.08] tracking-[-0.03em] mb-4">
+                Join a trusted Ajo{" "}
+                <span className="font-editorial italic font-normal text-[#D4A843]">
+                  circle today.
+                </span>
+              </h1>
+              <p className="text-[#F3EEE3]/70 text-base leading-relaxed">
+                Every member is BVN-verified, every contribution is swept on
+                schedule, and every turn payout lands straight in your bank account.
+              </p>
+            </>
+          )}
         </div>
 
         {/* Bottom: Trust Strip */}
         <div className="relative z-10 flex items-center gap-6 pt-6 border-t border-[#F3EEE3]/10 text-xs font-mono uppercase tracking-wider text-[#F3EEE3]/55">
-          <span className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
-            BVN-Verified
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
-            Automated Debits
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
-            Direct Bank Payouts
-          </span>
+          {signupMode === "vendor" ? (
+            <>
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
+                CAC-Verified
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
+                PIN Escrow Release
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
+                Corporate Payouts
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
+                BVN-Verified
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
+                Automated Debits
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
+                Direct Bank Payouts
+              </span>
+            </>
+          )}
         </div>
       </div>
 
@@ -948,6 +991,36 @@ export default function SignupPage() {
         </div>
 
         <div className="w-full max-w-2xl mx-auto my-auto relative z-10 bg-white p-7 sm:p-10 rounded-3xl border border-[#0B3022]/10 shadow-[0_16px_40px_rgba(11,48,34,0.06)]">
+          {/* Account Type Switcher: Personal Saver (BVN) vs FlexSplit Vendor (CAC) */}
+          <div className="mb-6 grid grid-cols-2 p-1 rounded-full bg-[#F3EEE3] border border-[#0B3022]/12">
+            <button
+              type="button"
+              onClick={() => setSignupMode("personal")}
+              className={`py-2.5 px-3 rounded-full text-xs font-bold transition-all min-h-[40px] cursor-pointer ${
+                signupMode === "personal"
+                  ? "bg-[#0B3022] text-[#F3EEE3] shadow-sm"
+                  : "text-[#0B3022]/70 hover:text-[#0B3022]"
+              }`}
+            >
+              Personal Saver (BVN)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSignupMode("vendor")}
+              className={`py-2.5 px-3 rounded-full text-xs font-bold transition-all min-h-[40px] cursor-pointer ${
+                signupMode === "vendor"
+                  ? "bg-[#0B3022] text-[#D4A843] shadow-sm"
+                  : "text-[#0B3022]/70 hover:text-[#0B3022]"
+              }`}
+            >
+              FlexSplit Vendor (CAC)
+            </button>
+          </div>
+
+          {signupMode === "vendor" ? (
+            <VendorSignupEmbed />
+          ) : (
+            <>
           {step < 3 && (
             <div className="mb-6 sm:mb-7 flex justify-center">
               <div className="inline-flex items-center gap-2 justify-center px-4 py-1.5 rounded-full bg-[#F3EEE3] border border-[#0B3022]/15">
@@ -1789,6 +1862,8 @@ export default function SignupPage() {
               </div>
             )}
           </div>
+            </>
+          )}
         </div>
 
         {/* Footer Note */}
