@@ -19,6 +19,38 @@ export function CapacitorListener() {
     // Tag the root element for native-specific CSS styling if needed
     document.documentElement.classList.add("native-platform");
 
+    // Disable iOS WKWebView pinch-to-zoom & double-tap zoom cleanly in native app
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    if (viewportMeta) {
+      viewportMeta.setAttribute(
+        "content",
+        "width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"
+      );
+    }
+
+    const blockGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    const blockPinchTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+    let lastTouchEnd = 0;
+    const blockDoubleTapZoom = (e: TouchEvent) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    };
+
+    document.addEventListener("gesturestart", blockGesture, { passive: false });
+    document.addEventListener("gesturechange", blockGesture, { passive: false });
+    document.addEventListener("gestureend", blockGesture, { passive: false });
+    document.addEventListener("touchmove", blockPinchTouchMove, { passive: false });
+    document.addEventListener("touchend", blockDoubleTapZoom, { passive: false });
+
     // 1. Native Mobile Launch Routing
     // On the native app, skip the web marketing landing page and go straight to Dashboard or Login
     const handleNativeLaunchRouting = async () => {
@@ -121,6 +153,11 @@ export function CapacitorListener() {
     });
 
     return () => {
+      document.removeEventListener("gesturestart", blockGesture);
+      document.removeEventListener("gesturechange", blockGesture);
+      document.removeEventListener("gestureend", blockGesture);
+      document.removeEventListener("touchmove", blockPinchTouchMove);
+      document.removeEventListener("touchend", blockDoubleTapZoom);
       sub.then((handle) => handle.remove()).catch(() => {});
     };
   }, [pathname, router]);

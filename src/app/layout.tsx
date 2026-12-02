@@ -22,6 +22,8 @@ const instrumentSerif = Instrument_Serif({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#0B3022",
 };
@@ -199,7 +201,7 @@ fbq('track', 'PageView');`,
         </noscript>
         {/* End Meta Pixel Code */}
       </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col bg-white text-zinc-950">
+      <body suppressHydrationWarning className="min-h-full w-full max-w-full overflow-x-clip flex flex-col bg-[#F3EEE3] text-zinc-950">
         <Analytics />
         <CapacitorListener />
         {children}

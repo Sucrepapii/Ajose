@@ -84,7 +84,7 @@ export function MobileDashboardHeader({
 
   return (
     <>
-      <header className="md:hidden h-16 bg-[#0B3022] border-b border-[#F3EEE3]/10 flex items-center justify-between px-4 sticky top-0 z-40">
+      <header className="md:hidden min-h-16 pt-[env(safe-area-inset-top)] bg-[#0B3022] border-b border-[#F3EEE3]/10 flex items-center justify-between px-4 sticky top-0 z-40 w-full">
         <Link 
           className="flex items-center gap-2 group hover:opacity-90 transition-opacity py-1" 
           href="/"

@@ -288,7 +288,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F3EEE3] text-[#0B3022] font-sans">
+    <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip flex bg-[#F3EEE3] text-[#0B3022] font-sans pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       {/* Left Pane - Editorial Brand Showcase */}
       <div className="hidden lg:flex w-1/2 relative bg-[#0B3022] flex-col justify-between p-12 xl:p-16 overflow-hidden border-r border-[#F3EEE3]/10">
         <Image

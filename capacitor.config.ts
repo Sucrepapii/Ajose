@@ -10,7 +10,10 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
   },
   ios: {
-    contentInset: 'always',
+    contentInset: 'never',
+    backgroundColor: '#0B3022',
+    allowsLinkPreview: false,
+    scrollEnabled: true,
   },
   android: {
     allowMixedContent: false,
