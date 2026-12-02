@@ -55,7 +55,8 @@ export async function verifyTransferWithMono({
           "mono-sec-key": monoSecretKey,
           "Content-Type": "application/json"
         },
-        next: { revalidate: 0 } // Do not cache transaction sync
+        next: { revalidate: 0 }, // Do not cache transaction sync
+        signal: AbortSignal.timeout(15000),
       });
 
       if (response.ok) {
@@ -153,7 +154,8 @@ export async function analyzeBankStatementWithMono({
         headers: {
           "mono-sec-key": monoSecretKey,
           "Content-Type": "application/json"
-        }
+        },
+        signal: AbortSignal.timeout(15000),
       });
 
       if (response.ok) {
@@ -307,6 +309,7 @@ export async function fetchMonoLookup(
         "mono-sec-key": key,
       },
       body: options.body,
+      signal: AbortSignal.timeout(15000),
     });
 
     const data = await response.json().catch(() => ({
@@ -510,7 +513,8 @@ export async function initiatePayoutWithMono({
             headers: {
               "mono-sec-key": monoSecretKey,
               "Accept": "application/json"
-            }
+            },
+            signal: AbortSignal.timeout(12000),
           });
           if (accRes.ok) {
             const accData = await accRes.json();
@@ -565,7 +569,8 @@ export async function initiatePayoutWithMono({
               narration: cleanNarration
             }
           ]
-        })
+        }),
+        signal: AbortSignal.timeout(20000),
       });
 
       if (response.ok) {
@@ -693,6 +698,7 @@ export async function initiateMonoDirectDebit({
           narration: narration && narration.length >= 10 ? narration : `Àjọṣe Auto-Debit Contribution`,
           reference: reference.replace(/[^a-zA-Z0-9]/g, "").slice(0, 24),
         }),
+        signal: AbortSignal.timeout(18000),
       });
 
       const data = await response.json();
@@ -803,6 +809,7 @@ export async function initiateMonoAccountReauth({
           meta: { ref },
           redirect_url: redirectUrl,
         }),
+        signal: AbortSignal.timeout(15000),
       });
 
       const resData = await response.json().catch(() => null);

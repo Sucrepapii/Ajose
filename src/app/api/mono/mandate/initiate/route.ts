@@ -226,7 +226,8 @@ export async function POST(req: NextRequest) {
             "mono-sec-key": key,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(initiatePayload)
+          body: JSON.stringify(initiatePayload),
+          signal: AbortSignal.timeout(15000),
         });
 
         const data = await monoRes.json().catch(() => null);

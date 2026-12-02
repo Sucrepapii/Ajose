@@ -6,6 +6,11 @@ import { verifyCronAuth } from "@/utils/cronAuth";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+// In-process concurrency guard to prevent overlapping sweeps on the same group
+const activeGroupSweeps = new Set<string>();
+const GROUP_BATCH_CONCURRENCY = 4;
+const SWEEP_WALL_CLOCK_BUDGET_MS = 46_000; // Leave 14s margin before Vercel 60s hard timeout
+
 /**
  * Auto-Sweep Cron / Trigger Route for Àjọṣe Rotational Contributions
  *
@@ -121,9 +126,21 @@ async function handleSweep(req: NextRequest) {
     const sweepResults: any[] = [];
     const adminFeeCache = new Map<string, number | null>();
     const memberUserCache = new Map<string, any>();
+    const sweepStartedAt = Date.now();
+    let stoppedForBudget = false;
 
-    // 3. Process each group
-    for (const group of activeGroups) {
+    const processGroup = async (group: any) => {
+      if (activeGroupSweeps.has(group.id)) {
+        sweepResults.push({
+          groupId: group.id,
+          groupName: group.name,
+          status: "skipped_in_flight",
+          message: "Another sweep is currently active for this circle; skipped to prevent double-debit.",
+        });
+        return;
+      }
+      activeGroupSweeps.add(group.id);
+      try {
       // Fetch all members with their user details
       const { data: members, error: membersErr } = await supabase
         .from("memberships")
@@ -153,7 +170,7 @@ async function handleSweep(req: NextRequest) {
           groupName: group.name,
           error: membersErr?.message || "Failed to fetch members"
         });
-        continue;
+        return;
       }
 
       // Fetch group admin custom fee override if configured (cached to avoid N+1 auth calls)
@@ -196,7 +213,7 @@ async function handleSweep(req: NextRequest) {
           status: "completed",
           message: `All ${group.max_members} turns in ${group.name} have already been successfully completed.`
         });
-        continue;
+        return;
       }
 
       // Frequency Cooldown Guard:
@@ -249,7 +266,7 @@ async function handleSweep(req: NextRequest) {
               failedDebits: 0,
               details: []
             });
-            continue;
+            return;
           }
         }
       }
@@ -360,6 +377,74 @@ async function handleSweep(req: NextRequest) {
             // Resolve member mandate ID: check database record, then Supabase Auth user_metadata
             const mandateId = (member as any).mono_mandate_id || (userProfile as any)?.mono_mandate_id || memberAuthUser?.user_metadata?.mono_mandate_id;
 
+            // PRE-DEBIT ATOMIC LOCK: Reserve an in-flight transaction row BEFORE calling Mono
+            // Prevents overlapping cron runs or double-clicks from double-debiting a member!
+            let lockTxId: string | null = null;
+            if (mandateId || allowSimulation) {
+              // Fresh race check right before lock insertion
+              const { data: raceTx } = await supabase
+                .from("transactions")
+                .select("id")
+                .eq("membership_id", member.id)
+                .eq("cycle_turn", currentTurn)
+                .eq("type", "contribution")
+                .in("status", ["pending", "pending_confirmation", "successful", "completed"])
+                .maybeSingle();
+
+              if (raceTx) {
+                groupSummary.skippedAlreadyPaid++;
+                groupSummary.details.push({
+                  userId: member.user_id,
+                  name: displayName,
+                  status: "already_in_flight_or_paid",
+                });
+                return;
+              }
+
+              // Insert lock row (with optional reference column fallback if migration not yet run)
+              let lockRes = await supabase
+                .from("transactions")
+                .insert({
+                  membership_id: member.id,
+                  amount: totalDebitAmount,
+                  type: "contribution",
+                  status: "pending_confirmation",
+                  cycle_turn: currentTurn,
+                  reference,
+                })
+                .select("id")
+                .single();
+
+              if (lockRes.error && lockRes.error.code === "42703") {
+                lockRes = await supabase
+                  .from("transactions")
+                  .insert({
+                    membership_id: member.id,
+                    amount: totalDebitAmount,
+                    type: "contribution",
+                    status: "pending_confirmation",
+                    cycle_turn: currentTurn,
+                  })
+                  .select("id")
+                  .single();
+              }
+
+              if (lockRes.error) {
+                if (lockRes.error.code === "23505") {
+                  // PostgreSQL partial unique index blocked concurrent duplicate debit!
+                  groupSummary.skippedAlreadyPaid++;
+                  groupSummary.details.push({
+                    userId: member.user_id,
+                    name: displayName,
+                    status: "locked_by_concurrent_sweep",
+                  });
+                  return;
+                }
+                throw new Error(`Pre-debit lock failed: ${lockRes.error.message}`);
+              }
+              lockTxId = lockRes.data?.id || null;
+            }
+
             if (mandateId) {
               // LIVE MONO DIRECT DEBIT CALL
               try {
@@ -375,7 +460,7 @@ async function handleSweep(req: NextRequest) {
                     narration: `Àjọṣe Contribution Turn ${currentTurn} - ${group.name.slice(0, 15)}`,
                     reference
                   }),
-                  signal: AbortSignal.timeout(28000)
+                  signal: AbortSignal.timeout(18000)
                 });
 
                 const rawBody = await debitRes.text();
@@ -419,7 +504,7 @@ async function handleSweep(req: NextRequest) {
                           narration: `Àjọṣe Contribution Turn ${currentTurn} - ${group.name.slice(0, 15)}`,
                           reference: `${reference}b`.slice(0, 24)
                         }),
-                        signal: AbortSignal.timeout(25000)
+                        signal: AbortSignal.timeout(12000)
                       });
                       const fallbackBody = await fallbackRes.text();
                       let fallbackData: any = {};
@@ -474,15 +559,22 @@ async function handleSweep(req: NextRequest) {
               debitMessage = "No active Mono mandate authorized for member.";
             }
 
-            // Record the transaction result in the ledger using valid database schema
+            // Reconcile the pre-reserved lock transaction row (or insert if no lock row was created)
             if (debitSuccess) {
-              await supabase.from("transactions").insert({
-                membership_id: member.id,
-                amount: totalDebitAmount,
-                type: "contribution",
-                status: "successful",
-                cycle_turn: currentTurn
-              });
+              if (lockTxId) {
+                await supabase
+                  .from("transactions")
+                  .update({ amount: totalDebitAmount, status: "successful" })
+                  .eq("id", lockTxId);
+              } else {
+                await supabase.from("transactions").insert({
+                  membership_id: member.id,
+                  amount: totalDebitAmount,
+                  type: "contribution",
+                  status: "successful",
+                  cycle_turn: currentTurn
+                });
+              }
 
               // Boost member's Trust Score for successful automated debit (+5 points, max 100)
               try {
@@ -520,14 +612,16 @@ async function handleSweep(req: NextRequest) {
                 message: debitMessage
               });
             } else if (isPendingConfirmation) {
-              // Record as pending_confirmation to protect against double debit on subsequent sweeps
-              await supabase.from("transactions").insert({
-                membership_id: member.id,
-                amount: totalDebitAmount,
-                type: "contribution",
-                status: "pending_confirmation",
-                cycle_turn: currentTurn
-              });
+              // Lock row is already stored as pending_confirmation to protect against double debit!
+              if (!lockTxId) {
+                await supabase.from("transactions").insert({
+                  membership_id: member.id,
+                  amount: totalDebitAmount,
+                  type: "contribution",
+                  status: "pending_confirmation",
+                  cycle_turn: currentTurn
+                });
+              }
 
               await supabase.from("notifications").insert({
                 user_id: member.user_id,
@@ -544,14 +638,21 @@ async function handleSweep(req: NextRequest) {
                 message: debitMessage
               });
             } else {
-              // Log failed debit so group has transparency
-              await supabase.from("transactions").insert({
-                membership_id: member.id,
-                amount: totalDebitAmount,
-                type: "contribution",
-                status: "failed",
-                cycle_turn: currentTurn
-              });
+              // Transition pre-reserved lock row to failed (allows future retry)
+              if (lockTxId) {
+                await supabase
+                  .from("transactions")
+                  .update({ amount: totalDebitAmount, status: "failed" })
+                  .eq("id", lockTxId);
+              } else {
+                await supabase.from("transactions").insert({
+                  membership_id: member.id,
+                  amount: totalDebitAmount,
+                  type: "contribution",
+                  status: "failed",
+                  cycle_turn: currentTurn
+                });
+              }
 
               // Transparent alert to defaulter
               await supabase.from("notifications").insert({
@@ -683,11 +784,28 @@ async function handleSweep(req: NextRequest) {
       }
 
       sweepResults.push(groupSummary);
+      } finally {
+        activeGroupSweeps.delete(group.id);
+      }
+    };
+
+    // 3. Process active groups in controlled parallel batches with a 46s wall-clock budget
+    for (let i = 0; i < activeGroups.length; i += GROUP_BATCH_CONCURRENCY) {
+      if (Date.now() - sweepStartedAt >= SWEEP_WALL_CLOCK_BUDGET_MS) {
+        stoppedForBudget = true;
+        console.warn(`[Sweep Budget Guard] Reached 46s safety budget after ${sweepResults.length}/${activeGroups.length} groups. Stopping cleanly before 60s timeout.`);
+        break;
+      }
+      const batch = activeGroups.slice(i, i + GROUP_BATCH_CONCURRENCY);
+      await Promise.allSettled(batch.map((g) => processGroup(g)));
     }
 
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
+      elapsedMs: Date.now() - sweepStartedAt,
+      partial: stoppedForBudget,
+      groupsTotal: activeGroups.length,
       groupsProcessed: sweepResults.length,
       results: sweepResults
     });

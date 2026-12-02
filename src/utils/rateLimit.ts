@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export type RateLimitTier = 
   | "AUTH"
+  | "WEBHOOK"
   | "EXPENSIVE_API"
   | "PUBLIC_SUBMISSION"
   | "STATE_MUTATION"
@@ -30,6 +31,13 @@ export const RATE_LIMIT_TIERS: Record<RateLimitTier, TierConfig> = {
     limit: 10,
     windowMs: 60_000,
     maxBurstPerSecond: 3,
+  },
+  // High-throughput cryptographically signed payment webhooks (Mono / Paylode / Flutterwave)
+  // Allows burst callbacks during multi-circle auto-debit sweeps without dropping events with 429
+  WEBHOOK: {
+    limit: 600,
+    windowMs: 60_000,
+    maxBurstPerSecond: 60,
   },
   // High-cost third-party APIs (Mono BVN lookup, statement analysis, credit bureau)
   EXPENSIVE_API: {
@@ -118,6 +126,12 @@ export function resolveRateLimitTier(pathname: string): RateLimitTier {
     pathname === "/api/user/pin"
   ) {
     return "AUTH";
+  }
+  if (
+    pathname === "/api/mono/webhook" ||
+    pathname.endsWith("/webhook")
+  ) {
+    return "WEBHOOK";
   }
   if (
     pathname.startsWith("/api/mono/") ||

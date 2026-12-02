@@ -4,6 +4,75 @@ import { initiatePayoutWithMono, getBankCode } from "@/utils/mono";
 
 export const dynamic = "force-dynamic";
 
+// In-process mutex to prevent concurrent webhook threads from firing duplicate payouts
+const inFlightPayoutLocks = new Set<string>();
+
+/**
+ * Resolves a Supabase Auth user matching Mono webhook metadata WITHOUT the 100-user limit.
+ * 1. Fast O(1) indexed lookup on public.users (by email or account_number) when provided.
+ * 2. Fallback paginated scan across Supabase Auth (up to 10,000 users, 1,000/page).
+ */
+async function findUserByMonoIdentity(
+  supabase: ReturnType<typeof createAdminClient>,
+  criteria: {
+    mandateId?: string | null;
+    reference?: string | null;
+    accountId?: string | null;
+    accountNumber?: string | null;
+    email?: string | null;
+  }
+) {
+  // 1. Fast indexed lookup via public.users first
+  if (criteria.email) {
+    const { data: uRow } = await supabase
+      .from("users")
+      .select("id")
+      .ilike("email", criteria.email.trim())
+      .maybeSingle();
+    if (uRow?.id) {
+      const { data: authRes } = await supabase.auth.admin.getUserById(uRow.id);
+      if (authRes?.user) return authRes.user;
+    }
+  }
+
+  if (criteria.accountNumber) {
+    const { data: uRow } = await supabase
+      .from("users")
+      .select("id")
+      .eq("account_number", criteria.accountNumber.trim())
+      .maybeSingle();
+    if (uRow?.id) {
+      const { data: authRes } = await supabase.auth.admin.getUserById(uRow.id);
+      if (authRes?.user) return authRes.user;
+    }
+  }
+
+  // 2. Paginated auth scan (eliminates the old perPage: 100 ceiling)
+  const MAX_PAGES = 10;
+  const PER_PAGE = 1000;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const { data: usersPage, error } = await supabase.auth.admin.listUsers({
+      page,
+      perPage: PER_PAGE,
+    });
+    if (error || !usersPage?.users?.length) break;
+
+    const matched = usersPage.users.find((u) => {
+      const meta = u.user_metadata || {};
+      if (criteria.mandateId && meta.mono_mandate_id === criteria.mandateId) return true;
+      if (criteria.reference && meta.mono_mandate_reference === criteria.reference) return true;
+      if (criteria.accountId && meta.mono_account_id === criteria.accountId) return true;
+      if (criteria.accountNumber && meta.mono_mandate_account === criteria.accountNumber) return true;
+      return false;
+    });
+
+    if (matched) return matched;
+    if (usersPage.users.length < PER_PAGE) break;
+  }
+
+  return null;
+}
+
 /**
  * Mono Webhook Listener for Àjọṣe
  *
@@ -12,6 +81,7 @@ export const dynamic = "force-dynamic";
  * - direct_debit.successful / mono.events.direct_debit.success
  * - direct_debit.failed / mono.events.direct_debit.failed
  * - mandate.approved / mandate.revoked
+ * - account_updated / re-authorisation events
  */
 export async function POST(req: NextRequest) {
   try {
@@ -23,7 +93,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
     }
 
-    // Webhook verification check
+    // Webhook verification check (timing-safe)
     const webhookSecret = process.env.MONO_WEBHOOK_SECRET;
     const incomingSignature = req.headers.get("mono-webhook-secret") || req.headers.get("x-mono-signature");
 
@@ -40,13 +110,12 @@ export async function POST(req: NextRequest) {
         console.warn("Mono webhook signature mismatch rejected.");
         return NextResponse.json({ error: "Signature mismatch" }, { status: 401 });
       }
-    } catch (err) {
+    } catch {
       return NextResponse.json({ error: "Signature verification failed" }, { status: 401 });
     }
 
     const event = body.event || body.type;
     const data = body.data || body;
-
     const supabase = createAdminClient();
 
     // 1. Handle Successful Direct Debit
@@ -56,159 +125,199 @@ export async function POST(req: NextRequest) {
       event === "payment.successful"
     ) {
       const reference = data.reference || data.payment_reference;
-      const amount = data.amount ? data.amount / 100 : undefined; // convert kobo to naira
 
-      // Find the pending transaction by reference or update latest
       if (reference) {
-        // Attempt to update transaction status if not already completed
-        const { data: updatedTx, error: txErr } = await supabase
+        // Atomically transition in-flight transaction -> successful (idempotent: ignores already-successful/completed rows)
+        // Supports both new reference column and legacy description matching
+        let updatedTx: any = null;
+
+        const byRef = await supabase
           .from("transactions")
-          .update({
-            status: "completed",
-            description: `Auto-debit cleared via Mono (Ref: ${reference})`
-          })
-          .neq("status", "completed")
-          .ilike("description", `%${reference}%`)
-          .select("group_id, cycle_turn, user_id, amount")
+          .update({ status: "successful" })
+          .in("status", ["pending", "pending_confirmation"])
+          .eq("reference", reference)
+          .select("id, membership_id, cycle_turn, amount")
           .maybeSingle();
 
-        if (updatedTx) {
-          const { group_id, cycle_turn, user_id } = updatedTx;
+        if (!byRef.error && byRef.data) {
+          updatedTx = byRef.data;
+        } else {
+          // Legacy fallback if reference column isn't populated on older rows
+          const byDesc = await supabase
+            .from("transactions")
+            .update({ status: "successful" })
+            .in("status", ["pending", "pending_confirmation"])
+            .ilike("description", `%${reference}%`)
+            .select("id, membership_id, cycle_turn, amount")
+            .maybeSingle();
+          if (!byDesc.error && byDesc.data) {
+            updatedTx = byDesc.data;
+          }
+        }
 
-          // Check if all members (including admin) for this turn have now cleared
+        if (updatedTx?.membership_id) {
+          const { membership_id, cycle_turn } = updatedTx;
+
+          // Resolve group_id from membership
+          const { data: membershipRow } = await supabase
+            .from("memberships")
+            .select("group_id, user_id")
+            .eq("id", membership_id)
+            .maybeSingle();
+
+          const group_id = membershipRow?.group_id;
+          if (!group_id) {
+            return NextResponse.json({ received: true, status: "success_processed" });
+          }
+
           const { data: group } = await supabase
             .from("groups")
             .select("id, name, contribution_amount, admin_commission_pct, max_members")
             .eq("id", group_id)
-            .single();
+            .maybeSingle();
 
           const { data: allMembers } = await supabase
             .from("memberships")
-            .select("user_id, role, payout_turn")
+            .select("id, user_id, role, payout_turn")
             .eq("group_id", group_id)
             .eq("status", "active");
 
-          // Contributing members are the members rotating in the pool (excluding the non-contributing admin trustee)
-          const contributingMembers = (allMembers || []).filter((m) => m.role !== "admin");
+          const contributingMembers = (allMembers || []).filter(
+            (m) => !(m.role === "admin" && (m.payout_turn === null || m.payout_turn === undefined))
+          );
+          const memberIds = (allMembers || []).map((m) => m.id);
 
-          const { data: turnTxs } = await supabase
-            .from("transactions")
-            .select("user_id")
-            .eq("group_id", group_id)
-            .eq("cycle_turn", cycle_turn)
-            .eq("type", "contribution")
-            .eq("status", "completed");
+          const { data: turnTxs } = memberIds.length > 0
+            ? await supabase
+                .from("transactions")
+                .select("membership_id")
+                .in("membership_id", memberIds)
+                .eq("cycle_turn", cycle_turn)
+                .eq("type", "contribution")
+                .in("status", ["successful", "completed"])
+            : { data: [] };
 
-          const completedUserIds = new Set((turnTxs || []).map((t) => t.user_id));
-          const allCleared = contributingMembers.length > 0 && contributingMembers.every((m) => completedUserIds.has(m.user_id));
+          const completedMembershipIds = new Set((turnTxs || []).map((t: any) => t.membership_id));
+          const allCleared =
+            contributingMembers.length > 0 &&
+            contributingMembers.every((m) => completedMembershipIds.has(m.id));
 
           if (allCleared && group) {
-            // Idempotency: Verify that payout for this turn hasn't already been triggered
-            const { data: existingPayout } = await supabase
-              .from("transactions")
-              .select("id, status")
-              .eq("group_id", group_id)
-              .eq("cycle_turn", cycle_turn)
-              .eq("type", "payout")
-              .maybeSingle();
-
-            if (existingPayout) {
-              return NextResponse.json({ received: true, status: "payout_already_processed" });
+            const payoutLockKey = `${group_id}:${cycle_turn}`;
+            if (inFlightPayoutLocks.has(payoutLockKey)) {
+              return NextResponse.json({ received: true, status: "payout_in_flight" });
             }
+            inFlightPayoutLocks.add(payoutLockKey);
 
-            // Additive Fee Model: Members pay the platform fee on top of their debit.
-            // So we pay out exactly 100% of the guaranteed rotational pot!
-            const platformFeePct = group.admin_commission_pct || 0;
-            const targetBasePool = group.contribution_amount * contributingMembers.length;
-            const platformFeeAmount = (targetBasePool * platformFeePct) / 100;
-            const finalPayoutAmount = targetBasePool; // Guaranteed 100% payout
-            
-            const beneficiary = allMembers?.find((m) => m.payout_turn === cycle_turn);
-            const admin = allMembers?.find((m) => m.role === "admin");
+            try {
+              // Idempotency check against existing pending/successful payouts for this turn
+              const { data: existingPayout } = await supabase
+                .from("transactions")
+                .select("id, status")
+                .in("membership_id", memberIds)
+                .eq("cycle_turn", cycle_turn)
+                .eq("type", "payout")
+                .in("status", ["pending", "successful", "completed"])
+                .maybeSingle();
 
-            if (admin) {
-              // Fetch Admin's bank details for automated pool transfer
-              const { data: adminUser } = await supabase
-                .from("users")
-                .select("first_name, last_name, email, bank_name, account_number, account_name")
-                .eq("id", admin.user_id)
-                .single();
+              if (existingPayout) {
+                return NextResponse.json({ received: true, status: "payout_already_processed" });
+              }
 
-              const adminName = adminUser?.first_name 
-                ? `${adminUser.first_name} ${adminUser.last_name || ""}`.trim()
-                : "Admin";
+              const targetBasePool = group.contribution_amount * contributingMembers.length;
+              const finalPayoutAmount = targetBasePool;
 
-              if (!adminUser?.account_number) {
-                // Fail the payout instead of using a fallback (F10 fix)
-                await supabase.from("transactions").insert({
-                  group_id,
-                  user_id: admin.user_id,
+              const beneficiary = allMembers?.find((m) => m.payout_turn === cycle_turn);
+              const admin = allMembers?.find((m) => m.role === "admin");
+
+              if (admin) {
+                const { data: adminUser } = await supabase
+                  .from("users")
+                  .select("first_name, last_name, email, bank_name, account_number, account_name")
+                  .eq("id", admin.user_id)
+                  .maybeSingle();
+
+                if (!adminUser?.account_number) {
+                  await supabase.from("transactions").insert({
+                    membership_id: admin.id,
+                    amount: finalPayoutAmount,
+                    type: "payout",
+                    status: "failed",
+                    cycle_turn,
+                  });
+
+                  await supabase.from("notifications").insert({
+                    user_id: admin.user_id,
+                    title: `⚠️ Action Required: Payout Failed`,
+                    message: `The payout for Turn ${cycle_turn} could not be completed because you have not linked a bank account. Please link your account in settings.`,
+                    type: "warning",
+                  });
+
+                  return NextResponse.json({ received: true, status: "payout_failed_missing_account" });
+                }
+
+                // ATOMIC PRE-PAYOUT LOCK: reserve payout row BEFORE calling Mono to eliminate double-payout race!
+                const payoutReference = `ajosepool${group.id.replace(/-/g, "").slice(0, 8)}t${cycle_turn}${Date.now().toString().slice(-6)}`;
+                const { data: reservedPayout, error: reserveErr } = await supabase
+                  .from("transactions")
+                  .insert({
+                    membership_id: admin.id,
+                    amount: finalPayoutAmount,
+                    type: "payout",
+                    status: "pending",
+                    cycle_turn,
+                  })
+                  .select("id")
+                  .single();
+
+                if (reserveErr) {
+                  if (reserveErr.code === "23505") {
+                    return NextResponse.json({ received: true, status: "payout_already_reserved" });
+                  }
+                  throw new Error(reserveErr.message);
+                }
+
+                const payoutResult = await initiatePayoutWithMono({
+                  recipientAccountNumber: adminUser.account_number,
+                  recipientBankCode: getBankCode(adminUser?.bank_name),
                   amount: finalPayoutAmount,
-                  type: "payout",
-                  status: "failed",
-                  description: `Turn ${cycle_turn} payout failed: Admin has no bank account configured.`,
-                  cycle_turn
+                  narration: `Àjọṣe Pool (Turn ${cycle_turn}) - ${group.name}`,
+                  reference: payoutReference,
                 });
-                
-                // Notify admin about the failure
-                await supabase.from("notifications").insert({
-                  user_id: admin.user_id,
-                  title: `⚠️ Action Required: Payout Failed`,
-                  message: `The payout for Turn ${cycle_turn} could not be completed because you have not linked a bank account. Please link your account in settings.`,
-                  type: "warning"
-                });
-                
-                return NextResponse.json({ received: true, status: "payout_failed_missing_account" });
-              }
 
-              const payoutReference = `ajose_pool_${group.id}_turn${cycle_turn}_admin_${Date.now()}`;
-
-              // Trigger Mono Payout API to credit the Admin directly (minus platform fee)
-              const payoutResult = await initiatePayoutWithMono({
-                recipientAccountNumber: adminUser.account_number,
-                recipientBankCode: getBankCode(adminUser?.bank_name),
-                amount: finalPayoutAmount,
-                narration: `Àjọṣe Pool (Turn ${cycle_turn}) - ${group.name}`,
-                reference: payoutReference
-              });
-
-              // Record the Payout Transaction in the ledger
-              await supabase.from("transactions").insert({
-                group_id,
-                user_id: admin.user_id,
-                amount: finalPayoutAmount,
-                type: "payout",
-                status: payoutResult.success ? "completed" : "failed",
-                description: `Turn ${cycle_turn} payout credited to Admin (${adminName}). Base Pool: ₦${targetBasePool}, Platform Fee Deducted: ₦0 (Additive Fee Model)`,
-                cycle_turn
-              });
-
-              // Check if all turns completed
-              const isCompleted = (cycle_turn + 1) > (group.max_members || 1);
-              if (isCompleted) {
                 await supabase
-                  .from("groups")
-                  .update({ status: "completed" })
-                  .eq("id", group_id);
-              }
+                  .from("transactions")
+                  .update({ status: payoutResult.success ? "successful" : "failed" })
+                  .eq("id", reservedPayout.id);
 
-              // Notify the Admin that pool has landed in their account
-              await supabase.from("notifications").insert({
-                user_id: admin.user_id,
-                title: `💰 ₦${finalPayoutAmount.toLocaleString()} Pool Credited to Your Account!`,
-                message: `All member contributions for Turn ${cycle_turn} in ${group.name} are complete. Members paid their platform fees on debit, so the full target pot of ₦${finalPayoutAmount.toLocaleString()} has been credited to your bank account complete.`,
-                type: "success"
-              });
+                if (payoutResult.success) {
+                  const isCompleted = cycle_turn + 1 > (group.max_members || 1);
+                  if (isCompleted) {
+                    await supabase
+                      .from("groups")
+                      .update({ status: "completed" })
+                      .eq("id", group_id);
+                  }
 
-              // Notify the receiving member that contributions are complete and with the Admin
-              if (beneficiary) {
-                await supabase.from("notifications").insert({
-                  user_id: beneficiary.user_id,
-                  title: `🎉 Turn ${cycle_turn} Contributions Complete!`,
-                  message: `All members in ${group.name} have paid! The total pool has been collected and the final payout of ₦${finalPayoutAmount.toLocaleString()} has been credited to the Admin account for distribution.`,
-                  type: "success"
-                });
+                  await supabase.from("notifications").insert({
+                    user_id: admin.user_id,
+                    title: `💰 ₦${finalPayoutAmount.toLocaleString()} Pool Credited to Your Account!`,
+                    message: `All member contributions for Turn ${cycle_turn} in ${group.name} are complete. The full target pot of ₦${finalPayoutAmount.toLocaleString()} has been credited to your bank account.`,
+                    type: "success",
+                  });
+
+                  if (beneficiary) {
+                    await supabase.from("notifications").insert({
+                      user_id: beneficiary.user_id,
+                      title: `🎉 Turn ${cycle_turn} Contributions Complete!`,
+                      message: `All members in ${group.name} have paid! The total pool of ₦${finalPayoutAmount.toLocaleString()} has been settled for Turn ${cycle_turn}.`,
+                      type: "success",
+                    });
+                  }
+                }
               }
+            } finally {
+              inFlightPayoutLocks.delete(payoutLockKey);
             }
           }
         }
@@ -223,23 +332,28 @@ export async function POST(req: NextRequest) {
       event === "mono.events.direct_debit.failed" ||
       event === "payment.failed"
     ) {
-      const reference = data.reference;
-      const failureReason = data.message || data.reason || "Insufficient funds or bank decline";
+      const reference = data.reference || data.payment_reference;
 
       if (reference) {
-        await supabase
+        const byRef = await supabase
           .from("transactions")
-          .update({
-            status: "failed",
-            description: `Auto-debit declined by bank: ${failureReason}`
-          })
-          .ilike("description", `%${reference}%`);
+          .update({ status: "failed" })
+          .in("status", ["pending", "pending_confirmation"])
+          .eq("reference", reference);
+
+        if (byRef.error) {
+          await supabase
+            .from("transactions")
+            .update({ status: "failed" })
+            .in("status", ["pending", "pending_confirmation"])
+            .ilike("description", `%${reference}%`);
+        }
       }
 
       return NextResponse.json({ received: true, status: "failure_recorded" });
     }
 
-    // 3. Handle Mandate Approval / Activation
+    // 3. Handle Mandate Approval / Activation (scales beyond 100 users!)
     if (
       event === "mandate.approved" ||
       event === "mandate.authorized" ||
@@ -248,16 +362,21 @@ export async function POST(req: NextRequest) {
     ) {
       const mandateId = data.id || data.mandate_id;
       const ref = data.reference;
+      const email = data.customer?.email || data.email;
+      const accountNumber = data.account_number || data.account?.account_number;
 
-      // Search and update user auth metadata
       try {
-        const { data: usersList } = await supabase.auth.admin.listUsers({ perPage: 100 });
-        const matchedUser = (usersList?.users || []).find((u) => 
-          u.user_metadata?.mono_mandate_id === mandateId ||
-          (ref && u.user_metadata?.mono_mandate_reference === ref)
-        );
+        const matchedUser = await findUserByMonoIdentity(supabase, {
+          mandateId,
+          reference: ref,
+          email,
+          accountNumber,
+        });
 
         if (matchedUser) {
+          const alreadyApproved = matchedUser.user_metadata?.mono_mandate_status === "approved" &&
+            matchedUser.user_metadata?.mono_mandate_id === mandateId;
+
           await supabase.auth.admin.updateUserById(matchedUser.id, {
             user_metadata: {
               ...matchedUser.user_metadata,
@@ -265,36 +384,37 @@ export async function POST(req: NextRequest) {
               mono_mandate_status: "approved",
               mono_mandate_approved: true,
               mono_mandate_ready_to_debit: true,
-              mono_mandate_approved_at: new Date().toISOString()
+              mono_mandate_approved_at: new Date().toISOString(),
+            },
+          });
+
+          // Idempotent trust-score boost & notification (only on first approval!)
+          if (!alreadyApproved) {
+            try {
+              const { data: userProfile } = await supabase
+                .from("users")
+                .select("credit_score")
+                .eq("id", matchedUser.id)
+                .maybeSingle();
+
+              const currentScore = userProfile?.credit_score ?? 0;
+              const newScore = Math.min(100, Math.max(60, currentScore + 30));
+
+              await supabase
+                .from("users")
+                .update({ credit_score: newScore })
+                .eq("id", matchedUser.id);
+            } catch (scoreErr) {
+              console.warn("Could not boost trust score on webhook mandate approval:", scoreErr);
             }
-          });
 
-          // Award +30 Trust Score points for activating Direct Debit Mandate
-          try {
-            const { data: userProfile } = await supabase
-              .from("users")
-              .select("credit_score")
-              .eq("id", matchedUser.id)
-              .maybeSingle();
-
-            const currentScore = userProfile?.credit_score ?? 0;
-            const newScore = Math.min(100, Math.max(60, currentScore + 30));
-
-            await supabase
-              .from("users")
-              .update({ credit_score: newScore })
-              .eq("id", matchedUser.id);
-          } catch (scoreErr) {
-            console.warn("Could not boost trust score on webhook mandate approval:", scoreErr);
+            await supabase.from("notifications").insert({
+              user_id: matchedUser.id,
+              title: "✓ Bank Mandate Approved",
+              message: "Your NIBSS Direct Debit Mandate has been approved and activated for automated Àjọṣe contributions.",
+              type: "success",
+            });
           }
-
-          // Send in-app notification to member
-          await supabase.from("notifications").insert({
-            user_id: matchedUser.id,
-            title: "✓ Bank Mandate Approved",
-            message: "Your NIBSS Direct Debit Mandate has been approved and activated for automated Àjọṣe contributions.",
-            type: "success"
-          });
         }
       } catch (mandateErr) {
         console.error("[Mono Webhook] Error saving mandate approval:", mandateErr);
@@ -303,10 +423,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true, status: "mandate_approved" });
     }
 
-    // 4. Handle Account Updated & Re-authorisation Requirements (Mono Dev Best Practice)
-    // Check sync_status vs data_status:
-    // If sync_status === 'REAUTHORISATION_REQUIRED', historical data is still AVAILABLE,
-    // but the Nigerian bank requires a new session before fresh transactions can be fetched.
+    // 4. Handle Account Updated & Re-authorisation Requirements (scales beyond 100 users!)
     if (
       event === "account_updated" ||
       event === "account.updated" ||
@@ -318,11 +435,10 @@ export async function POST(req: NextRequest) {
       const dataStatus = (data.meta?.data_status || data.data_status || "AVAILABLE").toUpperCase();
 
       try {
-        const { data: usersList } = await supabase.auth.admin.listUsers({ perPage: 100 });
-        const matchedUser = (usersList?.users || []).find((u) => 
-          (accountId && u.user_metadata?.mono_account_id === accountId) ||
-          (accountNumber && u.user_metadata?.mono_mandate_account === accountNumber)
-        );
+        const matchedUser = await findUserByMonoIdentity(supabase, {
+          accountId,
+          accountNumber,
+        });
 
         if (matchedUser) {
           const isReauthRequired = syncStatus === "REAUTHORISATION_REQUIRED";
@@ -334,24 +450,25 @@ export async function POST(req: NextRequest) {
               mono_sync_status: syncStatus,
               mono_data_status: dataStatus,
               mono_reauth_required: isReauthRequired,
-              ...(isReauthRequired ? { mono_reauth_required_at: new Date().toISOString() } : { mono_reauth_cleared_at: new Date().toISOString() })
-            }
+              ...(isReauthRequired
+                ? { mono_reauth_required_at: new Date().toISOString() }
+                : { mono_reauth_cleared_at: new Date().toISOString() }),
+            },
           });
 
           if (isReauthRequired) {
-            // Notify member that their bank requires a quick session renewal
             await supabase.from("notifications").insert({
               user_id: matchedUser.id,
               title: "⚠️ Bank Re-authorization Required",
               message: "Your bank requires a quick session re-authorization to fetch latest transactions and maintain contribution tracking. Historical data remains available.",
-              type: "warning"
+              type: "warning",
             });
           } else if (syncStatus === "AVAILABLE" || syncStatus === "SYNCED") {
             await supabase.from("notifications").insert({
               user_id: matchedUser.id,
               title: "✓ Bank Connection Synced",
               message: "Your bank session is active and transaction sync has completed automatically.",
-              type: "success"
+              type: "success",
             });
           }
         }
@@ -359,17 +476,15 @@ export async function POST(req: NextRequest) {
         console.error("[Mono Webhook] Error updating account sync status:", accErr);
       }
 
-      return NextResponse.json({ 
-        received: true, 
+      return NextResponse.json({
+        received: true,
         status: "account_updated_processed",
         syncStatus,
-        dataStatus 
+        dataStatus,
       });
     }
 
-    // Default response for other events (e.g. mandate status changes)
     return NextResponse.json({ received: true, event });
-
   } catch (error: any) {
     console.error("Mono webhook error:", error);
     return NextResponse.json(
