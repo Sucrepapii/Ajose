@@ -381,14 +381,14 @@ async function handleSweep(req: NextRequest) {
             // Prevents overlapping cron runs or double-clicks from double-debiting a member!
             let lockTxId: string | null = null;
             if (mandateId || allowSimulation) {
-              // Fresh race check right before lock insertion
+              // Fresh race check right before lock insertion (uses valid transaction_status enum values)
               const { data: raceTx } = await supabase
                 .from("transactions")
                 .select("id")
                 .eq("membership_id", member.id)
                 .eq("cycle_turn", currentTurn)
                 .eq("type", "contribution")
-                .in("status", ["pending", "pending_confirmation", "successful", "completed"])
+                .in("status", ["pending", "successful"])
                 .maybeSingle();
 
               if (raceTx) {
@@ -401,14 +401,14 @@ async function handleSweep(req: NextRequest) {
                 return;
               }
 
-              // Insert lock row (with optional reference column fallback if migration not yet run)
+              // Insert lock row as 'pending' (native transaction_status enum value)
               let lockRes = await supabase
                 .from("transactions")
                 .insert({
                   membership_id: member.id,
                   amount: totalDebitAmount,
                   type: "contribution",
-                  status: "pending_confirmation",
+                  status: "pending",
                   cycle_turn: currentTurn,
                   reference,
                 })
@@ -422,7 +422,7 @@ async function handleSweep(req: NextRequest) {
                     membership_id: member.id,
                     amount: totalDebitAmount,
                     type: "contribution",
-                    status: "pending_confirmation",
+                    status: "pending",
                     cycle_turn: currentTurn,
                   })
                   .select("id")
@@ -612,13 +612,13 @@ async function handleSweep(req: NextRequest) {
                 message: debitMessage
               });
             } else if (isPendingConfirmation) {
-              // Lock row is already stored as pending_confirmation to protect against double debit!
+              // Lock row is already stored as 'pending' to protect against double debit!
               if (!lockTxId) {
                 await supabase.from("transactions").insert({
                   membership_id: member.id,
                   amount: totalDebitAmount,
                   type: "contribution",
-                  status: "pending_confirmation",
+                  status: "pending",
                   cycle_turn: currentTurn
                 });
               }

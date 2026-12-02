@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
         const byRef = await supabase
           .from("transactions")
           .update({ status: "successful" })
-          .in("status", ["pending", "pending_confirmation"])
+          .eq("status", "pending")
           .eq("reference", reference)
           .select("id, membership_id, cycle_turn, amount")
           .maybeSingle();
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
           const byDesc = await supabase
             .from("transactions")
             .update({ status: "successful" })
-            .in("status", ["pending", "pending_confirmation"])
+            .eq("status", "pending")
             .ilike("description", `%${reference}%`)
             .select("id, membership_id, cycle_turn, amount")
             .maybeSingle();
@@ -194,7 +194,7 @@ export async function POST(req: NextRequest) {
                 .in("membership_id", memberIds)
                 .eq("cycle_turn", cycle_turn)
                 .eq("type", "contribution")
-                .in("status", ["successful", "completed"])
+                .eq("status", "successful")
             : { data: [] };
 
           const completedMembershipIds = new Set((turnTxs || []).map((t: any) => t.membership_id));
@@ -217,7 +217,7 @@ export async function POST(req: NextRequest) {
                 .in("membership_id", memberIds)
                 .eq("cycle_turn", cycle_turn)
                 .eq("type", "payout")
-                .in("status", ["pending", "successful", "completed"])
+                .in("status", ["pending", "successful"])
                 .maybeSingle();
 
               if (existingPayout) {
@@ -338,14 +338,14 @@ export async function POST(req: NextRequest) {
         const byRef = await supabase
           .from("transactions")
           .update({ status: "failed" })
-          .in("status", ["pending", "pending_confirmation"])
+          .eq("status", "pending")
           .eq("reference", reference);
 
         if (byRef.error) {
           await supabase
             .from("transactions")
             .update({ status: "failed" })
-            .in("status", ["pending", "pending_confirmation"])
+            .eq("status", "pending")
             .ilike("description", `%${reference}%`);
         }
       }
