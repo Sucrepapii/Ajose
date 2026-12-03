@@ -81,11 +81,6 @@
 	<string>Ajose requires photo library access to upload identity documents and payment receipts.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ajose requires microphone access for identity verification calls.</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
-	</dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+
 const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.paystack.co https://checkout.flutterwave.com https://*.flutterwave.com https://api.ravepay.co https://connect.facebook.net https://api.withmono.com https://connect.withmono.com https://connect.mono.co https://api.paylodeservices.com https://*.paylodeservices.com;
+    script-src 'self' ${isDev ? "'unsafe-eval'" : ""} 'unsafe-inline' https://js.paystack.co https://checkout.flutterwave.com https://*.flutterwave.com https://api.ravepay.co https://connect.facebook.net https://api.withmono.com https://connect.withmono.com https://connect.mono.co https://api.paylodeservices.com https://*.paylodeservices.com;
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data: https://ajose.ng https://*.flutterwave.com https://www.facebook.com https://*.paylodeservices.com;
     font-src 'self' data:;

@@ -87,7 +87,11 @@ async function handleSweep(req: NextRequest) {
     }
 
     const supabase = createAdminClient();
-    const monoSecretKey: string = process.env.MONO_PAYMENTS_SECRET_KEY || "live_sk_inn9juso4icjf6wsot5y";
+    const monoSecretKey: string =
+      process.env.MONO_PAYMENTS_SECRET_KEY ||
+      process.env.LIVE_MONO_PAYMENTS_SECRET_KEY ||
+      process.env.MONO_SECRET_KEY ||
+      "";
     const isSandbox = !monoSecretKey || monoSecretKey.startsWith("test_");
 
     // 2. Fetch active groups

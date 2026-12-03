@@ -9,10 +9,11 @@ export async function GET(request: Request) {
     const requestUrl = new URL(request.url);
     const code = requestUrl.searchParams.get("code");
     let next = requestUrl.searchParams.get("next") ?? "/dashboard";
-    // Fix H3: Prevent open redirects by ensuring the path is relative and starts with exactly one slash
-    if (!next.startsWith("/") || next.startsWith("//")) {
+    // Fix H3 + XSS: Strictly allowlist safe relative paths (blocks open redirects & script-string breakouts)
+    if (!next.startsWith("/") || next.startsWith("//") || !/^\/[a-zA-Z0-9/_?=&%-]*$/.test(next)) {
       next = "/dashboard";
     }
+    const safeNextJson = JSON.stringify(next).replace(/</g, "\\u003c");
 
     if (code) {
       const supabase = await createClient();
@@ -79,7 +80,7 @@ export async function GET(request: Request) {
         };
         try { localStorage.setItem(storageKey, JSON.stringify(sessionData)); } catch(e){}
         document.cookie = storageKey + "=" + encodeURIComponent(JSON.stringify(sessionData)) + "; path=/; max-age=604800; SameSite=Lax";
-        window.location.replace("${next}");
+        window.location.replace(${safeNextJson});
       } else {
         window.location.replace("/login?error=auth_failed");
       }

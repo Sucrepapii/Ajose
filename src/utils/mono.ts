@@ -263,7 +263,6 @@ export function getMonoLookupCandidateKeys(): string[] {
     process.env.NEW_MONO_BVN_KEY,
     process.env.LIVE_MONO_LOOKUP_SECRET_KEY,
     process.env.MONO_LOOKUP_SECRET_KEY,
-    "live_sk_agehjel04f7tv2c11pw5", // Verified Live Mono Lookup App Secret Key
     process.env.LIVE_MONO_SECRET_KEY,
     process.env.MONO_SECRET_KEY,
   ];
@@ -682,8 +681,12 @@ export async function initiateMonoDirectDebit({
   narration: string;
   reference: string;
 }): Promise<MonoDebitResult> {
-  const monoSecretKey = process.env.MONO_PAYMENTS_SECRET_KEY || "live_sk_inn9juso4icjf6wsot5y" || process.env.MONO_SECRET_KEY;
-  const isLive = monoSecretKey && !monoSecretKey.startsWith("test_");
+  const monoSecretKey =
+    process.env.MONO_PAYMENTS_SECRET_KEY ||
+    process.env.LIVE_MONO_PAYMENTS_SECRET_KEY ||
+    process.env.MONO_SECRET_KEY ||
+    "";
+  const isLive = Boolean(monoSecretKey && !monoSecretKey.startsWith("test_"));
 
   if (isLive && mandateId) {
     try {
@@ -777,10 +780,9 @@ export async function initiateMonoAccountReauth({
   const ref = reference || `reauth_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
   const rawKeys = [
-    "live_sk_olea4c36zigmw2bgxdc2",
+    process.env.MONO_CONNECT_SECRET_KEY,
     process.env.MONO_SECRET_KEY,
     process.env.LIVE_MONO_SECRET_KEY,
-    process.env.MONO_CONNECT_SECRET_KEY,
   ];
 
   const candidateKeys = Array.from(

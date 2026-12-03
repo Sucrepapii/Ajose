@@ -1,16 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { STANDARD_DEMO_TABLES, TableFundRecord } from "@/utils/owambeConfig";
+import { getSuperAdminSession } from "@/utils/adminAuth";
 
 export const dynamic = "force-dynamic";
 
 /**
- * API to Fetch, Create, and Update Owambe Squad Table Funds across all devices.
- * - GET: Fetch table by ID or search query (phone number, squad name, or ID).
- * - POST: Save new squad table to cloud database.
- * - PUT: Update contributions / paid status of a squad table.
+ * Strips private PII (emails & phone numbers) from public single-table responses.
+ * Full PII is returned ONLY to authenticated Admin/Event Partner staff.
  */
+function sanitizePublicTable(table: TableFundRecord): TableFundRecord {
+  return {
+    ...table,
+    leaderEmail: undefined,
+    leaderPhone: "",
+    contributions: (table.contributions || []).map((c) => ({
+      ...c,
+      email: undefined,
+      phone: undefined,
+    })),
+  };
+}
 
+/**
+ * API to Fetch, Create, and Update Owambe Squad Table Funds.
+ * Security hardening:
+ * - GET ?all=true: Admin/Event Partner session REQUIRED (blocks public PII dump)
+ * - GET ?id= / ?q=: Returns PII-sanitized public view unless caller is authenticated staff
+ * - POST: Creates new squad tables only (never overwrites existing tables!)
+ * - PUT: Admin/Staff can manage freely; non-admin updates cannot forge paid=true without server verification
+ * - DELETE: Admin/Staff session REQUIRED
+ */
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -18,8 +38,15 @@ export async function GET(req: NextRequest) {
     const query = searchParams.get("q")?.trim();
     const all = searchParams.get("all");
 
-    // Fetch all tables for admin desk
+    const adminSession = await getSuperAdminSession();
+    const isStaff = adminSession.isAuthenticated;
+
+    // Fetch all tables for admin desk — STRICTLY requires authenticated staff session
     if (all === "true" || (!id && !query)) {
+      if (!isStaff) {
+        return NextResponse.json({ error: "Unauthorized. Admin session required." }, { status: 401 });
+      }
+
       const supabase = createAdminClient();
       const { data: records, error } = await supabase
         .from("feedback")
@@ -50,10 +77,7 @@ export async function GET(req: NextRequest) {
     }
     const cleanTarget = lookupTarget.toLowerCase();
 
-    // 1. Query Supabase Cloud Database for persistent tables created across any device
     const supabase = createAdminClient();
-
-    // Clean digits if searching by phone
     const cleanDigits = lookupTarget.replace(/\D/g, "");
     const normalizedPhone = cleanDigits.startsWith("234")
       ? "0" + cleanDigits.slice(3)
@@ -69,8 +93,7 @@ export async function GET(req: NextRequest) {
       queryBuilder = queryBuilder.eq("location", id);
     }
 
-    const { data: records, error } = await queryBuilder.limit(10);
-
+    const { data: records, error } = await queryBuilder.limit(20);
     if (error) {
       console.error("[Owambe Table GET DB Error]:", error);
     }
@@ -80,7 +103,10 @@ export async function GET(req: NextRequest) {
         try {
           const parsed: TableFundRecord = JSON.parse(row.message);
           if (id && parsed.id.toLowerCase() === id.toLowerCase()) {
-            return NextResponse.json({ success: true, table: parsed });
+            return NextResponse.json({
+              success: true,
+              table: isStaff ? parsed : sanitizePublicTable(parsed),
+            });
           }
           if (query) {
             const tablePhoneDigits = (parsed.leaderPhone || "").replace(/\D/g, "");
@@ -93,25 +119,24 @@ export async function GET(req: NextRequest) {
               parsed.squadName.toLowerCase().includes(cleanTarget) ||
               (normalizedPhone.length >= 7 && tableNormPhone.includes(normalizedPhone))
             ) {
-              return NextResponse.json({ success: true, table: parsed });
+              return NextResponse.json({
+                success: true,
+                table: isStaff ? parsed : sanitizePublicTable(parsed),
+              });
             }
           }
         } catch (_) {}
       }
     }
 
-    // 2. Fallback to standard demo tables if not modified in database
     const demoFound = STANDARD_DEMO_TABLES.find(
       (t) => t.id.toLowerCase() === cleanTarget
     );
-
     if (demoFound) {
-      return NextResponse.json({ success: true, table: demoFound });
-    }
-
-    // Fallback check demo tables for query
-    if (query && demoFound) {
-      return NextResponse.json({ success: true, table: demoFound });
+      return NextResponse.json({
+        success: true,
+        table: isStaff ? demoFound : sanitizePublicTable(demoFound),
+      });
     }
 
     return NextResponse.json({ success: false, error: "Squad table not found." }, { status: 404 });
@@ -131,7 +156,7 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient();
 
-    // Check if table already exists, if so update it
+    // Prevent overwriting an existing table via unauthenticated POST
     const { data: existing } = await supabase
       .from("feedback")
       .select("id")
@@ -140,27 +165,28 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     if (existing && existing.length > 0) {
-      await supabase
-        .from("feedback")
-        .update({
-          name: fundData.squadName,
-          email: fundData.leaderEmail,
-          country_code: fundData.leaderPhone || "",
-          message: JSON.stringify(fundData),
-        })
-        .eq("id", existing[0].id);
-
-      return NextResponse.json({ success: true, id: fundData.id, updated: true });
+      return NextResponse.json(
+        { error: "A table with this ID already exists." },
+        { status: 409 }
+      );
     }
+
+    // Force all newly created seats to paid: false server-side (zero self-crediting!)
+    const sanitizedNewTable: TableFundRecord = {
+      ...fundData,
+      contributions: Array.isArray(fundData.contributions)
+        ? fundData.contributions.map((c: any) => ({ ...c, paid: false, paidAt: undefined }))
+        : [],
+    };
 
     const { error } = await supabase.from("feedback").insert({
       category: "owambe_table",
-      name: fundData.squadName,
-      email: fundData.leaderEmail,
-      location: fundData.id,
-      country_code: fundData.leaderPhone || "",
-      source_url: fundData.id,
-      message: JSON.stringify(fundData),
+      name: sanitizedNewTable.squadName,
+      email: sanitizedNewTable.leaderEmail,
+      location: sanitizedNewTable.id,
+      country_code: sanitizedNewTable.leaderPhone || "",
+      source_url: sanitizedNewTable.id,
+      message: JSON.stringify(sanitizedNewTable),
     });
 
     if (error) {
@@ -168,7 +194,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Failed to persist table." }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, id: fundData.id });
+    return NextResponse.json({ success: true, id: sanitizedNewTable.id });
   } catch (err: any) {
     console.error("[Owambe Table POST Exception]:", err);
     return NextResponse.json({ error: err.message || "Server error creating table." }, { status: 500 });
@@ -177,20 +203,65 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const updatedFund = await req.json();
+    const adminSession = await getSuperAdminSession();
+    const isStaff = adminSession.isAuthenticated;
 
+    const updatedFund = await req.json();
     if (!updatedFund || !updatedFund.id) {
       return NextResponse.json({ error: "Missing table id." }, { status: 400 });
     }
 
     const supabase = createAdminClient();
-
     const { data: existing } = await supabase
       .from("feedback")
-      .select("id")
+      .select("id, message")
       .eq("category", "owambe_table")
       .eq("location", updatedFund.id)
       .limit(1);
+
+    if (!isStaff) {
+      // Non-staff callers MUST prove a gateway-verified transaction before marking any seat paid
+      const verifyRef = typeof updatedFund._verifiedReference === "string" ? updatedFund._verifiedReference.trim() : "";
+      if (!verifyRef) {
+        return NextResponse.json(
+          { error: "Unauthorized. Payment status can only be updated by staff or verified gateway callbacks." },
+          { status: 403 }
+        );
+      }
+
+      // Verify reference directly with Flutterwave or Paylode before allowing paid=true
+      let verified = false;
+      if (verifyRef.startsWith("pld_") && process.env.PAYLODE_SECRET_KEY) {
+        const res = await fetch(
+          `https://api.paylodeservices.com/api/v1/transactions/status/${encodeURIComponent(verifyRef)}`,
+          {
+            headers: { Authorization: `Bearer ${process.env.PAYLODE_SECRET_KEY}` },
+            signal: AbortSignal.timeout(12000),
+          }
+        ).catch(() => null);
+        const d = await res?.json().catch(() => null);
+        const st = String(d?.data?.status || "").toUpperCase();
+        verified = Boolean(res?.ok && (st === "SUCCESS" || st === "SUCCESSFUL"));
+      } else if (process.env.FLW_SECRET_KEY) {
+        const res = await fetch(
+          `https://api.flutterwave.com/v3/transactions/verify_by_reference?tx_ref=${encodeURIComponent(verifyRef)}`,
+          {
+            headers: { Authorization: `Bearer ${process.env.FLW_SECRET_KEY}` },
+            signal: AbortSignal.timeout(12000),
+          }
+        ).catch(() => null);
+        const d = await res?.json().catch(() => null);
+        verified = Boolean(res?.ok && d?.status === "success" && d?.data?.status === "successful");
+      }
+
+      if (!verified) {
+        return NextResponse.json(
+          { error: "Gateway verification failed for payment reference." },
+          { status: 403 }
+        );
+      }
+      delete updatedFund._verifiedReference;
+    }
 
     if (existing && existing.length > 0) {
       const { error } = await supabase
@@ -204,21 +275,20 @@ export async function PUT(req: NextRequest) {
 
       if (error) {
         console.error("[Owambe Table PUT Update Error]:", error);
+        return NextResponse.json({ error: "Failed to update table." }, { status: 500 });
       }
-    } else {
-      const { error } = await supabase.from("feedback").insert({
+    } else if (isStaff) {
+      await supabase.from("feedback").insert({
         category: "owambe_table",
         name: updatedFund.squadName,
-        email: updatedFund.leaderEmail || "admin@paylodeservices.com",
+        email: updatedFund.leaderEmail || "admin@ajose.ng",
         location: updatedFund.id,
         country_code: updatedFund.leaderPhone || "",
         source_url: updatedFund.id,
         message: JSON.stringify(updatedFund),
       });
-
-      if (error) {
-        console.error("[Owambe Table PUT Insert Error]:", error);
-      }
+    } else {
+      return NextResponse.json({ error: "Table not found." }, { status: 404 });
     }
 
     return NextResponse.json({ success: true });
@@ -230,6 +300,11 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const adminSession = await getSuperAdminSession();
+    if (!adminSession.isAuthenticated) {
+      return NextResponse.json({ error: "Unauthorized. Admin session required." }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
 

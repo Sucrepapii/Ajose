@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/utils/supabase/admin";
+import { STANDARD_DEMO_TABLES, TableFundRecord } from "@/utils/owambeConfig";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { fundId, slot, name, email, phone, amount, squadName, tableName } = body;
+    const { fundId, slot, name, email, phone, squadName, tableName } = body;
 
-    if (!fundId || !slot || !name || !email || !amount) {
+    if (!fundId || !slot || !name || !email) {
       return NextResponse.json(
-        { error: "Missing required payment fields (fundId, slot, name, email, amount)." },
+        { error: "Missing required payment fields (fundId, slot, name, email)." },
         { status: 400 }
       );
     }
 
-    const safeName = String(name || "").trim();
+    const safeName = String(name || "").trim().slice(0, 100);
     const safeEmail = String(email || "").trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(safeEmail)) {
@@ -24,12 +26,41 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const numericAmount = Math.round(Number(String(amount).replace(/[^0-9.]/g, "")));
+    const cleanFundId = String(fundId).replace(/[^a-zA-Z0-9_-]/g, "");
+    const slotNum = Number(slot);
+    if (!cleanFundId || !Number.isInteger(slotNum) || slotNum < 1) {
+      return NextResponse.json({ error: "Invalid table or seat slot." }, { status: 400 });
+    }
+
+    // Resolve authoritative per-seat price server-side (NEVER trust client-supplied amount!)
+    let resolvedTable: TableFundRecord | null = null;
+    try {
+      const supabase = createAdminClient();
+      const { data: record } = await supabase
+        .from("feedback")
+        .select("message")
+        .eq("category", "owambe_table")
+        .eq("location", cleanFundId)
+        .limit(1)
+        .maybeSingle();
+
+      if (record?.message) {
+        resolvedTable = JSON.parse(record.message);
+      }
+    } catch (_) {}
+
+    if (!resolvedTable) {
+      resolvedTable =
+        STANDARD_DEMO_TABLES.find((t) => t.id.toLowerCase() === cleanFundId.toLowerCase()) || null;
+    }
+
+    if (!resolvedTable) {
+      return NextResponse.json({ error: "Squad table not found." }, { status: 404 });
+    }
+
+    const numericAmount = Math.round(Number(resolvedTable.perMemberTotal || 0));
     if (!numericAmount || numericAmount <= 0) {
-      return NextResponse.json(
-        { error: "Invalid payment amount." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid authoritative table seat amount." }, { status: 400 });
     }
 
     const flwSecretKey = process.env.FLW_SECRET_KEY;
@@ -42,22 +73,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Format phone number for Nigerian telcos (e.g. 08012345678)
-    let formattedPhone = (phone || "08012345678").trim();
+    let formattedPhone = String(phone || "08012345678").trim();
     if (formattedPhone.startsWith("+234")) {
       formattedPhone = "0" + formattedPhone.slice(4);
     } else if (formattedPhone.startsWith("234")) {
       formattedPhone = "0" + formattedPhone.slice(3);
     }
 
-    const origin =
-      req.headers.get("origin") ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      "https://ajose.ng";
+    // Strictly use server-configured trusted base URL (prevents Origin header spoofing!)
+    const trustedOrigin = (process.env.NEXT_PUBLIC_APP_URL || "https://ajose.ng").replace(/\/+$/, "");
 
-    const cleanFundId = String(fundId).replace(/[^a-zA-Z0-9_-]/g, "");
-    const safeRef = `owm_${cleanFundId.slice(0, 8)}_${slot}_${Date.now().toString().slice(-6)}`;
+    const safeRef = `owm_${cleanFundId.slice(0, 8)}_${slotNum}_${Date.now().toString().slice(-6)}`;
 
-    const redirectUrl = `${origin}/table/${cleanFundId}?payment=success&slot=${slot}&name=${encodeURIComponent(
+    const redirectUrl = `${trustedOrigin}/table/${cleanFundId}?payment=success&slot=${slotNum}&name=${encodeURIComponent(
       safeName
     )}&email=${encodeURIComponent(safeEmail)}&phone=${encodeURIComponent(
       formattedPhone
@@ -75,13 +103,13 @@ export async function POST(req: NextRequest) {
         name: safeName,
       },
       customizations: {
-        title: `The Owambe Party - ${squadName || tableName || "Squad"} Table`,
-        description: `Squad Seat #${slot} Reservation (₦${numericAmount.toLocaleString()})`,
-        logo: `${origin}/owambe-poster.jpg`,
+        title: `The Owambe Party - ${resolvedTable.squadName || squadName || tableName || "Squad"} Table`,
+        description: `Squad Seat #${slotNum} Reservation (₦${numericAmount.toLocaleString()})`,
+        logo: `${trustedOrigin}/owambe-poster.jpg`,
       },
       meta: {
         fundId: cleanFundId,
-        slot: slot,
+        slot: slotNum,
         name: safeName,
       },
     };
@@ -93,6 +121,7 @@ export async function POST(req: NextRequest) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
     });
 
     const data = await flwRes.json().catch(() => null);
@@ -108,6 +137,7 @@ export async function POST(req: NextRequest) {
       success: true,
       payment_url: data.data.link,
       reference: safeRef,
+      amount: numericAmount,
     });
   } catch (err: any) {
     console.error("[Flutterwave Owambe Pay Exception]:", err);

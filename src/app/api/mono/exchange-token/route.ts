@@ -17,10 +17,9 @@ export async function POST(req: NextRequest) {
     }
 
     const rawKeys = [
-      "live_sk_olea4c36zigmw2bgxdc2", // Verified Live Secret Key for Àjọṣe Connect (pairs with live_pk_t1zbb1s1lakxunvxd82e)
+      process.env.MONO_CONNECT_SECRET_KEY,
       process.env.MONO_SECRET_KEY,
       process.env.LIVE_MONO_SECRET_KEY,
-      process.env.MONO_CONNECT_SECRET_KEY,
       process.env.MONO_LOOKUP_SECRET_KEY,
     ];
 

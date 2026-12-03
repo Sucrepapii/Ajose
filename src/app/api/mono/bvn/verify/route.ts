@@ -1,12 +1,40 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/utils/supabase/server";
+import { getClientIp } from "@/utils/rateLimit";
+import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
+import { verifyCaptchaToken, createCaptchaErrorResponse } from "@/utils/captcha";
 import { fetchMonoLookup, getMonoLookupCandidateKeys } from "@/utils/mono";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const { sessionId, method, phone_number } = await req.json();
+    const clientIp = getClientIp(req);
+    const body = await req.json().catch(() => ({}));
+    const { sessionId, method, phone_number, captchaToken } = body;
 
-    if (!sessionId || !method) {
-      return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
+    // Require EITHER authenticated session OR valid anti-bot CAPTCHA proof token
+    let authUser: any = null;
+    try {
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) authUser = user;
+    } catch {}
+
+    if (!authUser) {
+      const token = captchaToken || req.headers.get("x-captcha-token");
+      const captchaCheck = verifyCaptchaToken(token, clientIp);
+      if (!captchaCheck.valid) {
+        return createCaptchaErrorResponse(captchaCheck.reason);
+      }
+    }
+
+    if (!sessionId || !method || typeof sessionId !== "string" || !/^[a-zA-Z0-9_-]{8,120}$/.test(sessionId)) {
+      return NextResponse.json({ error: "Missing or invalid BVN verification session." }, { status: 400 });
+    }
+
+    const quotaKey = authUser?.id ? `user:${authUser.id}` : `ip:${clientIp}`;
+    const quotaResult = consumeQuota("BVN_LOOKUP", quotaKey);
+    if (!quotaResult.allowed) {
+      return createQuotaExceededResponse(quotaResult);
     }
 
     if (sessionId.startsWith("ses_sim_") && process.env.NODE_ENV !== "production") {
@@ -51,7 +79,7 @@ export async function POST(req: Request) {
     if (!response.ok || data.status !== "successful") {
       let errorMsg = data.message || "Failed to send OTP.";
       if (
-        method === "alternate_phone" && 
+        method === "alternate_phone" &&
         (errorMsg.toLowerCase().includes("alternate") || errorMsg.toLowerCase().includes("not available"))
       ) {
         errorMsg = "Alternate phone number not available on this BVN. Please select SMS to Primary Phone or verify instantly with BVN Name Match.";

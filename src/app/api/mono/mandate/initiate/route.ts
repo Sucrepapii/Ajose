@@ -144,7 +144,6 @@ export async function POST(req: NextRequest) {
     const rawKeys = [
       process.env.MONO_PAYMENTS_SECRET_KEY,
       process.env.LIVE_MONO_PAYMENTS_SECRET_KEY,
-      "live_sk_inn9juso4icjf6wsot5y", // Verified Live Mono Payments/DirectPay Secret Key
       process.env.LIVE_MONO_SECRET_KEY,
       process.env.MONO_SECRET_KEY,
     ];

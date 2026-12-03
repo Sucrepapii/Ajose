@@ -531,10 +531,11 @@ export default function SignupPage() {
         payload.phone_number = phoneToSend;
       }
 
+      const captchaToken = await getSecurityProofToken().catch(() => undefined);
       const res = await fetch("/api/mono/bvn/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, captchaToken }),
       });
 
       const result = await res.json();
