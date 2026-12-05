@@ -30,8 +30,19 @@ export async function logAdminAction(input: AdminAuditEntryInput): Promise<void>
       metadata: input.metadata || {},
     });
 
-    if (error && error.code !== "42P01" && !error.message?.includes("does not exist")) {
-      console.warn("[AdminAudit] Insert warning:", error.message);
+    if (error) {
+      const msg = (error.message || "").toLowerCase();
+      const isMissingTable =
+        error.code === "42P01" ||
+        error.code === "PGRST205" ||
+        error.code === "PGRST204" ||
+        msg.includes("does not exist") ||
+        msg.includes("schema cache") ||
+        msg.includes("could not find the table");
+
+      if (!isMissingTable) {
+        console.warn("[AdminAudit] Insert warning:", error.message);
+      }
     }
   } catch (err) {
     console.warn("[AdminAudit] Skipping audit write:", err);

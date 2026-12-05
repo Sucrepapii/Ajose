@@ -21,6 +21,7 @@ interface AuditLogRow {
   target_type: string;
   target_id: string | null;
   target_label: string | null;
+  reason?: string | null;
   metadata: Record<string, any> | null;
   created_at: string;
 }
@@ -268,10 +269,15 @@ export function AdminAuditLogClient() {
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-[11px] text-[#0B3022]/70 max-w-xs break-all">
-                      {log.metadata && Object.keys(log.metadata).length > 0
-                        ? JSON.stringify(log.metadata)
-                        : "—"}
+                    <td className="px-5 py-3.5 text-xs text-[#0B3022]/80 max-w-xs space-y-1">
+                      {log.reason && <p className="font-medium">{log.reason}</p>}
+                      {log.metadata && Object.keys(log.metadata).length > 0 ? (
+                        <p className="font-mono text-[11px] text-[#0B3022]/60 break-all">
+                          {JSON.stringify(log.metadata)}
+                        </p>
+                      ) : !log.reason ? (
+                        <span>—</span>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
