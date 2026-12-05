@@ -278,7 +278,7 @@ export function AdminFeedbackManager({
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="w-full space-y-8 animate-in fade-in duration-300">
       
       {/* Top Banner & Quick Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#0B3022]/10">
@@ -381,7 +381,7 @@ export function AdminFeedbackManager({
           ))}
         </div>
 
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:flex-1 sm:max-w-md">
           <Search className="w-4 h-4 text-[#0B3022]/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"

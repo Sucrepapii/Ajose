@@ -60,11 +60,11 @@ export function AdminTransactionsClient({ transactions }: { transactions: any[] 
   };
 
   return (
-    <div className="space-y-6 font-sans text-[#0B3022]">
+    <div className="w-full space-y-6 font-sans text-[#0B3022]">
       
       {/* Search and Filters */}
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#0B3022]/10 shadow-xs">
-        <div className="relative w-full md:w-80">
+        <div className="relative w-full md:flex-1">
           <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-[#0B3022]/40" />
           <input
             type="text"

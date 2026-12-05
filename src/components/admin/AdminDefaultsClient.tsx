@@ -224,7 +224,7 @@ export function AdminDefaultsClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-2.5 border-b border-[#0B3022]/10 pb-3.5">
@@ -566,7 +566,7 @@ export function AdminDefaultsClient({
               </div>
               <div>
                 <h3 className="font-bold text-[#0B3022] text-sm">15% Early Departure Split Policy</h3>
-                <p className="text-xs text-[#0B3022]/70 mt-1 max-w-2xl leading-relaxed">
+                <p className="text-xs text-[#0B3022]/70 mt-1 leading-relaxed">
                   When a member leaves mid-cycle, a 15% exit fine is levied. <strong className="text-[#D4A843]">10%</strong> is retained by Àjọṣe platform handling, and <strong className="text-[#0B3022]">5%</strong> is credited to the circle Admin trustee as compensation for re-balancing the roster. Members awaiting payout must wait their turn to collect net funds.
                 </p>
               </div>

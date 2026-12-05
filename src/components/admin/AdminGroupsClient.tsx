@@ -80,11 +80,11 @@ export function AdminGroupsClient({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-[#0B3022]/10 shadow-xs">
-        <div className="relative w-full sm:w-80">
+        <div className="relative w-full sm:flex-1">
           <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#0B3022]/40" />
           <input
             type="text"

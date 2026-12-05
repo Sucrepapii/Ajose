@@ -276,7 +276,7 @@ export function AdminCommandCenterV2() {
     : [];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 font-sans text-[#0B3022]">
+    <div className="w-full space-y-6 animate-in fade-in duration-300 font-sans text-[#0B3022]">
       {/* Page Header + Range Selector */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#0B3022]/10">
         <div>
@@ -812,7 +812,7 @@ export function AdminCommandCenterV2() {
                 value={ledgerQuery}
                 onChange={(e) => setLedgerQuery(e.target.value)}
                 placeholder="Filter member, bank, circle..."
-                className="w-full sm:w-56 pl-8 pr-3 py-1.5 rounded-xl bg-white border border-[#0B3022]/15 text-base sm:text-xs text-[#0B3022] placeholder:text-[#0B3022]/45 focus:outline-none focus:border-[#0B3022]/45"
+                className="w-full sm:w-72 pl-8 pr-3 py-1.5 rounded-xl bg-white border border-[#0B3022]/15 text-base sm:text-xs text-[#0B3022] placeholder:text-[#0B3022]/45 focus:outline-none focus:border-[#0B3022]/45"
               />
             </div>
 
@@ -876,7 +876,7 @@ export function AdminCommandCenterV2() {
                     >
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#0B3022] truncate max-w-[180px]">
+                          <span className="font-bold text-[#0B3022] truncate max-w-[280px]">
                             {row.memberName}
                           </span>
                           {row.memberAlias && (
@@ -890,7 +890,7 @@ export function AdminCommandCenterV2() {
                         </p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-semibold text-[#0B3022] truncate max-w-[180px]">
+                        <p className="font-semibold text-[#0B3022] truncate max-w-[280px]">
                           {row.groupName}
                         </p>
                         <p className="text-[11px] text-[#0B3022]/55">Round {row.cycleTurn}</p>

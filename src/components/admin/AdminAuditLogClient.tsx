@@ -121,7 +121,7 @@ export function AdminAuditLogClient() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 font-sans text-[#0B3022]">
+    <div className="w-full space-y-6 animate-in fade-in duration-300 font-sans text-[#0B3022]">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#0B3022]/10">
         <div>
@@ -201,7 +201,7 @@ export function AdminAuditLogClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search actor, action, target..."
-            className="w-full lg:w-64 pl-8 pr-3 py-1.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/15 text-base sm:text-xs text-[#0B3022] placeholder:text-[#0B3022]/45 focus:outline-none focus:border-[#0B3022]/45"
+            className="w-full lg:w-80 pl-8 pr-3 py-1.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/15 text-base sm:text-xs text-[#0B3022] placeholder:text-[#0B3022]/45 focus:outline-none focus:border-[#0B3022]/45"
           />
         </div>
       </div>
@@ -269,7 +269,7 @@ export function AdminAuditLogClient() {
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-[#0B3022]/80 max-w-xs space-y-1">
+                    <td className="px-5 py-3.5 text-xs text-[#0B3022]/80 space-y-1">
                       {log.reason && <p className="font-medium">{log.reason}</p>}
                       {log.metadata && Object.keys(log.metadata).length > 0 ? (
                         <p className="font-mono text-[11px] text-[#0B3022]/60 break-all">

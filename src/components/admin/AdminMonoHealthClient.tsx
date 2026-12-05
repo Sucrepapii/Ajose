@@ -185,7 +185,7 @@ export function AdminMonoHealthClient() {
     : [];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 font-sans text-[#0B3022]">
+    <div className="w-full space-y-6 animate-in fade-in duration-300 font-sans text-[#0B3022]">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#0B3022]/10">
         <div>

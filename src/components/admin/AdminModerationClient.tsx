@@ -335,7 +335,7 @@ export function AdminModerationClient() {
   );
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="w-full space-y-6 pb-16">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -404,7 +404,7 @@ export function AdminModerationClient() {
       </div>
 
       {/* Tab Navigation */}
-      <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-white border border-[#0B3022]/12 max-w-2xl">
+      <div className="w-full grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-white border border-[#0B3022]/12">
         {[
           { id: "reports" as const, label: "Reported Queue", short: "Reports", icon: Flag, count: stats.openReports },
           { id: "words" as const, label: "Blocked Words & Rules", short: "Words", icon: ShieldCheck, count: stats.activeWords },
@@ -996,7 +996,7 @@ export function AdminModerationClient() {
                         )}
                       </div>
                       {log.sample_text && (
-                        <p className="text-[#0B3022]/70 truncate max-w-2xl">
+                        <p className="text-[#0B3022]/70 break-words">
                           &ldquo;{log.sample_text}&rdquo;
                         </p>
                       )}

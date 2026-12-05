@@ -35,7 +35,7 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
   };
 
   return (
-    <div className="min-h-16 border-b border-[#0B3022]/10 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md sticky top-0 z-30 shrink-0">
+    <div className="w-full min-h-16 border-b border-[#0B3022]/10 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md sticky top-0 z-30 shrink-0">
       {isEventPartner ? (
         <div className="flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
@@ -47,7 +47,7 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
         <button
           type="button"
           onClick={openOmnisearch}
-          className="flex-1 max-w-lg flex items-center justify-between gap-3 h-10 px-3.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/15 hover:border-[#0B3022]/40 text-xs sm:text-sm text-[#0B3022]/55 transition text-left cursor-pointer"
+          className="flex-1 max-w-3xl flex items-center justify-between gap-3 h-10 px-3.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/15 hover:border-[#0B3022]/40 text-xs sm:text-sm text-[#0B3022]/55 transition text-left cursor-pointer"
         >
           <span className="flex items-center gap-2 truncate">
             <Search className="w-4 h-4 text-[#0B3022]/55 shrink-0" />

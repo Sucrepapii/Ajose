@@ -54,7 +54,7 @@ export default async function AdminDashboardLayout({
 
   return (
     <AdminWorkspaceProvider adminRole={displayRole} isSuperAdmin={isSuperAdmin}>
-      <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F4F0E8] flex flex-col lg:flex-row font-sans text-[#0B3022]">
+      <div className="min-h-screen w-full lg:h-screen lg:overflow-hidden bg-[#F4F0E8] flex flex-col lg:flex-row font-sans text-[#0B3022]">
         <AdminAutoLogout />
         <AdminSidebarNav
           adminEmail={user.email || ""}
@@ -64,9 +64,9 @@ export default async function AdminDashboardLayout({
         />
 
         {/* Main Backoffice Canvas */}
-        <div className="flex-1 flex flex-col min-w-0 lg:h-screen overflow-y-auto bg-[#F4F0E8]">
+        <div className="flex-1 flex flex-col min-w-0 w-full lg:h-screen overflow-y-auto bg-[#F4F0E8]">
           <AdminTopbar displayRole={displayRole} />
-          <main className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto space-y-6">
+          <main className="flex-1 w-full p-4 sm:p-6 lg:p-8 space-y-6">
             {children}
           </main>
         </div>

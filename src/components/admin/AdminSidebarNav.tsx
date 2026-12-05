@@ -224,7 +224,7 @@ export function AdminSidebarNav({
       )}
 
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:flex w-68 bg-gradient-to-b from-[#09271C] to-[#0B3022] border-r border-[#D4A843]/15 flex-col justify-between p-4 shrink-0 h-screen max-h-screen overflow-hidden sticky top-0 select-none">
+      <aside className="hidden lg:flex w-[272px] bg-gradient-to-b from-[#09271C] to-[#0B3022] border-r border-[#D4A843]/15 flex-col justify-between p-4 shrink-0 h-screen max-h-screen overflow-hidden sticky top-0 select-none">
         <div className="flex flex-col min-h-0 flex-1 gap-4">
           {/* Logo & Ops v2 Badge */}
           <div className="flex items-center gap-3 px-2 py-1.5 border-b border-[#F3EEE3]/10 pb-4 shrink-0">
