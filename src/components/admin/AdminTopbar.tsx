@@ -1,0 +1,96 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Search, Zap, RefreshCw } from "lucide-react";
+import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
+
+export function AdminTopbar({ displayRole }: { displayRole: string }) {
+  const { openOmnisearch, sweepSuccessRate, refreshBadges } = useAdminWorkspace();
+  const [runningSweep, setRunningSweep] = useState(false);
+  const isEventPartner = displayRole === "Event Partner";
+
+  const handleQuickSweep = async () => {
+    setRunningSweep(true);
+    const tid = toast.loading("Running Mono Auto-Sweep across active circles...");
+    try {
+      const res = await fetch("/api/cron/sweep", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(
+          `Sweep complete: ${data.groupsProcessed ?? 0}/${data.groupsTotal ?? 0} circles processed in ${
+            data.elapsedMs ? `${(data.elapsedMs / 1000).toFixed(1)}s` : "real time"
+          }.`,
+          { id: tid, duration: 5000 }
+        );
+        await refreshBadges();
+      } else {
+        toast.error(data.error || "Sweep returned an error.", { id: tid });
+      }
+    } catch {
+      toast.error("Network error triggering sweep.", { id: tid });
+    } finally {
+      setRunningSweep(false);
+    }
+  };
+
+  return (
+    <div className="min-h-16 border-b border-[#0B3022]/10 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md sticky top-0 z-30 shrink-0">
+      {isEventPartner ? (
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
+          <span className="text-xs sm:text-sm font-mono font-medium text-[#0B3022]">
+            NBC &amp; The Owambe Party Backoffice • Event Desk Active
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={openOmnisearch}
+          className="flex-1 max-w-lg flex items-center justify-between gap-3 h-10 px-3.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/15 hover:border-[#0B3022]/40 text-xs sm:text-sm text-[#0B3022]/55 transition text-left cursor-pointer"
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Search className="w-4 h-4 text-[#0B3022]/55 shrink-0" />
+            <span className="truncate">Search user, @alias, phone, NUBAN, circle, or amount...</span>
+          </span>
+          <kbd className="hidden sm:inline-block font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-[#0B3022]/20 text-[#0B3022] shrink-0">
+            Ctrl K
+          </kbd>
+        </button>
+      )}
+
+      <div className="flex items-center gap-2 sm:gap-3">
+        {!isEventPartner && (
+          <>
+            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>
+                Mono Engine{sweepSuccessRate !== null ? ` • ${sweepSuccessRate}% Sweep` : " • Healthy"}
+              </span>
+            </div>
+
+            {displayRole !== "Support Auditor" && (
+              <button
+                type="button"
+                disabled={runningSweep}
+                onClick={handleQuickSweep}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-xs font-extrabold transition disabled:opacity-50 cursor-pointer"
+              >
+                {runningSweep ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Zap className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden sm:inline">{runningSweep ? "Sweeping..." : "Run Sweep"}</span>
+              </button>
+            )}
+          </>
+        )}
+
+        <span className="text-[10px] sm:text-xs font-mono text-[#0B3022] bg-[#D4A843]/20 border border-[#D4A843]/40 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
+          {displayRole === "Event Partner" ? "Event Partner" : displayRole}
+        </span>
+      </div>
+    </div>
+  );
+}
