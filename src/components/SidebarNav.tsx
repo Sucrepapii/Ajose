@@ -12,10 +12,11 @@ import {
   ShieldCheck,
   HelpCircle,
   MessageSquare,
-  Gift
+  Gift,
+  Sparkles
 } from "lucide-react";
 
-export function SidebarNav() {
+export function SidebarNav({ wrappedYear = null }: { wrappedYear?: number | null }) {
   const pathname = usePathname();
   const [chatUnread, setChatUnread] = useState(0);
 
@@ -52,6 +53,20 @@ export function SidebarNav() {
 
   return (
     <nav className="flex-1 py-6 px-4 space-y-1.5 overflow-y-auto">
+      {wrappedYear && (
+        <Link
+          href="/dashboard/wrapped"
+          className="mb-3 flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-[#D4A843]/25 to-[#D4A843]/10 border border-[#D4A843]/50 text-[#FAF7F0] hover:border-[#D4A843] transition-all text-sm font-extrabold shadow-xs"
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            <Sparkles className="h-4 w-4 text-[#D4A843] shrink-0" />
+            <span className="truncate">{wrappedYear} Àjọṣe Wrapped</span>
+          </span>
+          <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-[#D4A843] text-[#0B3022] font-black shrink-0">
+            LIVE
+          </span>
+        </Link>
+      )}
       {links.map((link) => {
         const isActive = link.href === "/dashboard" 
           ? pathname === "/dashboard"

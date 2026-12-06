@@ -14,6 +14,8 @@ import {
   Gift
 } from "lucide-react";
 import { OrganizerShareKitModal } from "@/components/OrganizerShareKitModal";
+import { getWrappedAvailability } from "@/utils/wrappedWindow";
+import { WrappedDecemberBanner } from "@/components/wrapped/WrappedDecemberBanner";
 
 export default async function DashboardOverview() {
 
@@ -158,8 +160,14 @@ export default async function DashboardOverview() {
     }
   });
 
+  const wrappedAvailability = getWrappedAvailability();
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* December-Only Your Àjọṣe Wrapped Banner (auto-activates Dec 1, 2027 & repeats every December) */}
+      {wrappedAvailability.isLiveWindow && (
+        <WrappedDecemberBanner year={wrappedAvailability.editionYear} />
+      )}
       
       {/* Verification Banner */}
       {!profile?.bvn_verified && (

@@ -12,6 +12,7 @@ import { OnboardingTour } from "@/components/OnboardingTour";
 import { PushNotificationManager } from "@/components/PushNotificationManager";
 import { AliasEnforcementModal } from "@/components/AliasEnforcementModal";
 import { validateAlias } from "@/utils/alias";
+import { getWrappedAvailability } from "@/utils/wrappedWindow";
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
 import type { Metadata } from "next";
@@ -58,6 +59,9 @@ export default async function DashboardLayout({
     ? `${firstName[0]}${lastName[0]}`.toUpperCase() 
     : (email ? email.substring(0, 2).toUpperCase() : "ME");
 
+  const wrappedAvailability = getWrappedAvailability();
+  const activeWrappedYear = wrappedAvailability.isLiveWindow ? wrappedAvailability.editionYear : null;
+
   return (
     <div className="h-[100dvh] overflow-hidden bg-[#F3EEE3] flex flex-col md:flex-row font-sans text-[#0B3022] relative">
       <AutoLogout />
@@ -95,7 +99,7 @@ export default async function DashboardLayout({
           </div>
         </div>
         
-        <SidebarNav />
+        <SidebarNav wrappedYear={activeWrappedYear} />
 
         <div className="p-4 border-t border-[#F3EEE3]/10 space-y-1.5">
           <Link
@@ -116,6 +120,7 @@ export default async function DashboardLayout({
         displayName={displayName} 
         email={email} 
         initials={initials} 
+        wrappedYear={activeWrappedYear}
       />
 
       {/* Main Content Area */}

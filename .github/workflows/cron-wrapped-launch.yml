@@ -1,0 +1,29 @@
+name: Annual Your Àjọṣe Wrapped Launch Blast
+
+on:
+  schedule:
+    # 08:00 UTC = 09:00 AM West Africa Time (WAT) on December 1st every year
+    # Server route enforces WRAPPED_START_YEAR = 2027 and yearly idempotency
+    - cron: '0 8 1 12 *'
+  workflow_dispatch:
+
+jobs:
+  dispatch-wrapped-launch:
+    runs-on: ubuntu-latest
+    env:
+      REPO_CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Trigger Annual December 1st Your Àjọṣe Wrapped Launch Blast
+        run: |
+          if [ -z "${REPO_CRON_SECRET}" ]; then
+            echo "Error: CRON_SECRET repository secret is not configured."
+            exit 1
+          fi
+
+          HTTP_STATUS=$(curl -s -S -o /tmp/wrapped_response.json -w "%{http_code}" -X POST "https://ajose.ng/api/cron/wrapped-launch" \
+            -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
+            -H "Content-Type: application/json" || echo "000")
+
+          echo "Wrapped Launch HTTP Status: $HTTP_STATUS"
+          cat /tmp/wrapped_response.json 2>/dev/null || echo "No response body"
+          echo ""

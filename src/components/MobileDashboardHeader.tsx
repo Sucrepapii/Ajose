@@ -15,7 +15,8 @@ import {
   Settings, 
   Home,
   Gift,
-  Trash2
+  Trash2,
+  Sparkles
 } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -25,6 +26,7 @@ interface MobileDashboardHeaderProps {
   displayName: string;
   email: string;
   initials: string;
+  wrappedYear?: number | null;
 }
 
 export function MobileDashboardHeader({
@@ -32,6 +34,7 @@ export function MobileDashboardHeader({
   displayName,
   email,
   initials,
+  wrappedYear = null,
 }: MobileDashboardHeaderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [chatUnread, setChatUnread] = useState(0);
@@ -182,6 +185,21 @@ export function MobileDashboardHeader({
 
             {/* Navigation Links */}
             <nav className="flex-1 overflow-y-auto p-4 space-y-1.5">
+              {wrappedYear && (
+                <Link
+                  href="/dashboard/wrapped"
+                  onClick={() => setIsOpen(false)}
+                  className="mb-3 flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-[#D4A843]/25 to-[#D4A843]/10 border border-[#D4A843]/50 text-[#FAF7F0] text-sm font-extrabold"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Sparkles className="h-4 w-4 text-[#D4A843]" />
+                    <span>{wrappedYear} Àjọṣe Wrapped</span>
+                  </span>
+                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-[#D4A843] text-[#0B3022] font-black">
+                    LIVE
+                  </span>
+                </Link>
+              )}
               <div className="px-3 pb-2 text-[10px] font-mono uppercase tracking-[0.16em] text-[#F3EEE3]/45">
                 Dashboard Navigation
               </div>

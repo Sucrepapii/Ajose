@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Sparkles,
   TrendingUp,
   UserCheck,
   Users,
@@ -122,7 +123,7 @@ function buildSparklinePoints(values: number[], width = 120, height = 34) {
 }
 
 export function AdminCommandCenterV2() {
-  const { openUserInspector, refreshBadges } = useAdminWorkspace();
+  const { openUserInspector, refreshBadges, isSuperAdmin } = useAdminWorkspace();
   const [range, setRange] = useState<DateRangeKey>("30d");
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -930,6 +931,46 @@ export function AdminCommandCenterV2() {
           </div>
         )}
       </section>
+
+      {/* Super Admin Seasonal Control: Your Àjọṣe Wrapped (Auto-Activates Every December Starting 2027) */}
+      {isSuperAdmin && (
+        <section className="rounded-2xl bg-gradient-to-r from-[#0B3022] via-[#10412E] to-[#0B3022] border border-[#D4A843]/40 p-5 text-[#FAF7F0] flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#D4A843]/20 border border-[#D4A843]/40 flex items-center justify-center text-[#D4A843] shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm sm:text-base font-extrabold text-white">
+                  Your Àjọṣe Wrapped — Annual December Experience
+                </h3>
+                <span className="text-[10px] font-mono uppercase font-extrabold px-2 py-0.5 rounded-full bg-[#D4A843]/20 border border-[#D4A843]/40 text-[#D4A843]">
+                  Auto-Live Dec 1, 2027 &amp; Yearly
+                </span>
+              </div>
+              <p className="text-xs text-[#FAF7F0]/75 mt-1">
+                Hidden from members outside December 2027+. Super Admins can preview both real account data and the sample Odogwu Saver showcase anytime.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/dashboard/wrapped?preview=1&demo=1"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D4A843] hover:bg-[#e1b955] text-[#0B3022] text-xs font-extrabold transition"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Preview Sample (Odogwu)
+            </Link>
+            <Link
+              href="/dashboard/wrapped?preview=1"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/18 border border-white/20 text-[#FAF7F0] text-xs font-bold transition"
+            >
+              Preview My Data
+            </Link>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
