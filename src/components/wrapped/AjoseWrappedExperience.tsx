@@ -49,7 +49,6 @@ const SLIDE_META: Record<
     bgClass: string;
     orbOne: string;
     orbTwo: string;
-    watermark: string;
     confetti?: boolean;
   }
 > = {
@@ -58,7 +57,6 @@ const SLIDE_META: Record<
     bgClass: "from-[#061C14] via-[#0B3022] to-[#04140E]",
     orbOne: "rgba(212,168,67,0.34)",
     orbTwo: "rgba(16,185,129,0.22)",
-    watermark: "ÀJỌṢE",
     confetti: true,
   },
   readiness: {
@@ -66,14 +64,12 @@ const SLIDE_META: Record<
     bgClass: "from-[#07261C] via-[#0F3F2E] to-[#061B13]",
     orbOne: "rgba(212,168,67,0.28)",
     orbTwo: "rgba(52,211,153,0.24)",
-    watermark: "READY",
   },
   stacked: {
     shortLabel: "Stacked",
     bgClass: "from-[#042419] via-[#0B422E] to-[#061A13]",
     orbOne: "rgba(243,215,133,0.36)",
     orbTwo: "rgba(16,185,129,0.32)",
-    watermark: "STACKED",
     confetti: true,
   },
   payout: {
@@ -81,35 +77,30 @@ const SLIDE_META: Record<
     bgClass: "from-[#0A2926] via-[#0F3C32] to-[#1A2416]",
     orbOne: "rgba(212,168,67,0.32)",
     orbTwo: "rgba(45,212,191,0.22)",
-    watermark: "ALERT",
   },
   discipline: {
     shortLabel: "Streak",
     bgClass: "from-[#0D281D] via-[#1B3A24] to-[#1C190B]",
     orbOne: "rgba(245,158,11,0.30)",
     orbTwo: "rgba(212,168,67,0.28)",
-    watermark: "100%",
   },
   rhythm: {
     shortLabel: "Rhythm",
     bgClass: "from-[#061E24] via-[#0A342B] to-[#06171A]",
     orbOne: "rgba(52,211,153,0.28)",
     orbTwo: "rgba(212,168,67,0.28)",
-    watermark: "PULSE",
   },
   tribe: {
     shortLabel: "Tribe",
     bgClass: "from-[#1A2416] via-[#0F3827] to-[#081E16]",
     orbOne: "rgba(234,179,8,0.28)",
     orbTwo: "rgba(16,185,129,0.26)",
-    watermark: "TRIBE",
   },
   persona: {
     shortLabel: "Persona",
     bgClass: "from-[#141106] via-[#0B2E20] to-[#04140D]",
     orbOne: "rgba(232,197,108,0.42)",
     orbTwo: "rgba(212,168,67,0.22)",
-    watermark: "TITLE",
     confetti: true,
   },
   share: {
@@ -117,7 +108,6 @@ const SLIDE_META: Record<
     bgClass: "from-[#071F16] via-[#0C3324] to-[#04130D]",
     orbOne: "rgba(212,168,67,0.26)",
     orbTwo: "rgba(16,185,129,0.20)",
-    watermark: "FLEX",
   },
 };
 
@@ -455,13 +445,6 @@ export function AjoseWrappedExperience({
             className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full blur-3xl z-0"
             style={{ background: slideTheme.orbTwo }}
           />
-
-          {/* Giant Editorial Ghost Watermark Behind Content */}
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center overflow-hidden z-0">
-            <span className="font-serif font-black text-[128px] tracking-tighter text-white/[0.03] leading-none whitespace-nowrap">
-              {slideTheme.watermark}
-            </span>
-          </div>
 
           {/* Confetti / Gold Sparks on Milestone Slides */}
           {slideTheme.confetti && <GoldSparkShower />}
