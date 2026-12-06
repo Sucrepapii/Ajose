@@ -367,7 +367,7 @@ export function AjoseWrappedExperience({
   const maxMonthAmt = Math.max(1, ...data.rhythm.monthlySeries.map((m) => m.amount));
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#03100B] text-[#FAF7F0] flex flex-col items-center justify-center overflow-hidden select-none">
+    <div className="fixed inset-0 h-[100dvh] w-full max-w-full z-50 bg-[#03100B] text-[#FAF7F0] flex flex-col items-center justify-center overflow-hidden select-none">
       {/* Dynamic Cinematic Ambient Backdrop (morphs with each slide) */}
       <motion.div
         key={`backdrop-${currentSlide}`}
@@ -382,30 +382,30 @@ export function AjoseWrappedExperience({
 
       {/* Super Admin Preview Ribbon */}
       {isSuperAdminPreview && (
-        <div className="relative z-40 w-full bg-gradient-to-r from-[#C8962E] via-[#E8C56C] to-[#C8962E] text-[#0B3022] px-3 py-1.5 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-[11px] font-mono font-extrabold shadow-md">
-          <span>SUPER ADMIN PREVIEW • LIVE FOR MEMBERS IN DEC 2027+</span>
-          <div className="flex items-center gap-1.5">
+        <div className="relative z-40 w-full shrink-0 bg-gradient-to-r from-[#C8962E] via-[#E8C56C] to-[#C8962E] text-[#0B3022] px-3 py-1.5 flex items-center justify-start sm:justify-center gap-2 sm:gap-3 text-[10px] sm:text-[11px] font-mono font-extrabold shadow-md overflow-x-auto no-scrollbar whitespace-nowrap">
+          <span className="shrink-0">ADMIN PREVIEW • DEC 2027+</span>
+          <div className="flex items-center gap-1.5 shrink-0">
             <Link
               href={`/dashboard/wrapped?preview=1&year=${data.year}`}
-              className={`px-2.5 py-0.5 rounded-full border border-[#0B3022]/30 transition ${
+              className={`px-2 py-0.5 rounded-full border border-[#0B3022]/30 transition ${
                 !demoMode ? "bg-[#0B3022] text-[#D4A843]" : "bg-white/50 text-[#0B3022]"
               }`}
             >
-              My Real Data
+              My Data
             </Link>
             <Link
               href={`/dashboard/wrapped?preview=1&demo=1&year=${data.year}`}
-              className={`px-2.5 py-0.5 rounded-full border border-[#0B3022]/30 transition ${
+              className={`px-2 py-0.5 rounded-full border border-[#0B3022]/30 transition ${
                 demoMode ? "bg-[#0B3022] text-[#D4A843]" : "bg-white/50 text-[#0B3022]"
               }`}
             >
-              Sample Odogwu Preview
+              Odogwu Sample
             </Link>
             <Link
               href="/admin"
-              className="px-2.5 py-0.5 rounded-full bg-[#0B3022]/15 hover:bg-[#0B3022]/25 text-[#0B3022]"
+              className="px-2 py-0.5 rounded-full bg-[#0B3022]/15 hover:bg-[#0B3022]/25 text-[#0B3022]"
             >
-              Admin Console
+              Admin
             </Link>
           </div>
         </div>
@@ -426,7 +426,7 @@ export function AjoseWrappedExperience({
 
         {/* Main 9:16 Luxury Story Frame */}
         <div
-          className={`relative w-full h-full sm:w-[430px] sm:h-[min(835px,calc(100dvh-76px))] sm:rounded-[38px] sm:border-2 sm:border-[#D4A843]/45 bg-gradient-to-b ${slideTheme.bgClass} shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col transition-colors duration-700`}
+          className={`relative w-full h-full sm:w-[430px] sm:h-[min(835px,calc(100dvh-76px))] sm:rounded-[38px] sm:border-2 sm:border-[#D4A843]/45 bg-gradient-to-b ${slideTheme.bgClass} shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col min-h-0 transition-colors duration-700`}
           onTouchStart={(e) => {
             touchStartX.current = e.touches[0]?.clientX ?? null;
           }}
@@ -467,7 +467,7 @@ export function AjoseWrappedExperience({
           {slideTheme.confetti && <GoldSparkShower />}
 
           {/* Top Real-Time Ticking Progress Bars + Brand Bar */}
-          <div className="relative z-30 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 space-y-3">
+          <div className="relative z-30 shrink-0 px-3.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1.5 sm:pb-2 space-y-2.5 sm:space-y-3">
             <div className="flex items-center gap-1.5">
               {slideKeys.map((k, idx) => (
                 <button
@@ -554,24 +554,24 @@ export function AjoseWrappedExperience({
             </>
           )}
 
-          {/* Animated Staggered Slide Content */}
-          <div className="relative z-10 flex-1 flex flex-col justify-center px-6 pb-6 overflow-y-auto no-scrollbar">
+          {/* Animated Staggered Slide Content (my-auto centers when short, scrolls cleanly from top when tall) */}
+          <div className="relative z-10 flex-1 min-h-0 flex flex-col px-4 sm:px-6 py-2 overflow-y-auto overflow-x-hidden no-scrollbar">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentSlide}
-                initial={{ opacity: 0, y: 26, scale: 0.96 }}
+                initial={{ opacity: 0, y: 22, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -22, scale: 0.96 }}
-                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full"
+                exit={{ opacity: 0, y: -18, scale: 0.97 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full my-auto"
               >
                 {/* =========================================================
                     SLIDE 1: CINEMATIC OPENING SPLASH
                 ========================================================= */}
                 {currentSlide === "welcome" && (
-                  <div className="text-center space-y-6 py-2">
+                  <div className="text-center space-y-4 sm:space-y-6 py-1 sm:py-2">
                     {/* Radiant Orbiting Pot Emblem */}
-                    <div className="relative mx-auto w-44 h-44 flex items-center justify-center">
+                    <div className="relative mx-auto w-32 h-32 sm:w-44 sm:h-44 flex items-center justify-center">
                       <motion.div
                         animate={{ scale: [1, 1.18, 1], opacity: [0.3, 0.6, 0.3] }}
                         transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
@@ -585,33 +585,33 @@ export function AjoseWrappedExperience({
                       <motion.div
                         animate={{ rotate: -360 }}
                         transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
-                        className="absolute inset-4 rounded-full border border-[#E8C56C]/35"
+                        className="absolute inset-3 sm:inset-4 rounded-full border border-[#E8C56C]/35"
                       />
                       <motion.div
                         initial={{ scale: 0.65, rotate: -10 }}
                         animate={{ scale: 1, rotate: 0 }}
                         transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                        className="relative w-32 h-32 rounded-full bg-gradient-to-b from-[#134D37] to-[#072218] border-2 border-[#E8C56C] flex items-center justify-center shadow-[0_0_45px_rgba(212,168,67,0.45)]"
+                        className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-[#134D37] to-[#072218] border-2 border-[#E8C56C] flex items-center justify-center shadow-[0_0_45px_rgba(212,168,67,0.45)]"
                       >
                         <Image
                           src="/ajose-brand-pot.png"
                           alt="Àjọṣe Pot"
                           width={84}
                           height={84}
-                          className="w-20 h-20 object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
+                          className="w-14 h-14 sm:w-20 sm:h-20 object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
                         />
                       </motion.div>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5 sm:space-y-3">
                       <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.15 }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#D4A843]/15 border border-[#D4A843]/40 text-xs text-[#FAF7F0]/90 font-semibold"
+                        className="inline-flex flex-wrap items-center justify-center gap-1 px-3 py-1 rounded-full bg-[#D4A843]/15 border border-[#D4A843]/40 text-[11px] sm:text-xs text-[#FAF7F0]/90 font-semibold max-w-full"
                       >
                         <span>Hey</span>
-                        <span className="text-[#E8C56C] font-extrabold">{data.member.alias}</span>
+                        <span className="text-[#E8C56C] font-extrabold truncate max-w-[150px]">{data.member.alias}</span>
                         <span>— {data.year} was a movie 🎬</span>
                       </motion.div>
 
@@ -619,7 +619,7 @@ export function AjoseWrappedExperience({
                         initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.28 }}
-                        className="text-[42px] sm:text-[46px] font-serif font-extrabold leading-[1.03] tracking-tight text-white drop-shadow-sm"
+                        className="text-[34px] min-[390px]:text-[38px] sm:text-[46px] font-serif font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-sm"
                       >
                         Your {data.year}{" "}
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FFF0B5] via-[#E8C56C] to-[#C8962E]">
@@ -632,7 +632,7 @@ export function AjoseWrappedExperience({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.42 }}
-                        className="text-base italic font-serif text-[#FAF7F0]/80"
+                        className="text-sm sm:text-base italic font-serif text-[#FAF7F0]/80"
                       >
                         Turn by turn, no wahala.
                       </motion.p>
@@ -642,12 +642,12 @@ export function AjoseWrappedExperience({
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.55 }}
-                      className="pt-4 relative z-30"
+                      className="pt-2 sm:pt-4 relative z-30"
                     >
                       <button
                         type="button"
                         onClick={goNext}
-                        className="group relative inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-gradient-to-r from-[#F3D785] via-[#D4A843] to-[#C4922B] text-[#0B3022] font-extrabold text-sm shadow-[0_12px_36px_rgba(212,168,67,0.45)] hover:scale-[1.03] active:scale-[0.98] transition cursor-pointer"
+                        className="group relative inline-flex items-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 rounded-full bg-gradient-to-r from-[#F3D785] via-[#D4A843] to-[#C4922B] text-[#0B3022] font-extrabold text-sm shadow-[0_12px_36px_rgba(212,168,67,0.45)] hover:scale-[1.03] active:scale-[0.98] transition cursor-pointer"
                       >
                         <span>Tap to unwrap</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -689,7 +689,7 @@ export function AjoseWrappedExperience({
                     SLIDE 2: TOTAL YOU STACKED (MONEY MOMENT)
                 ========================================================= */}
                 {currentSlide === "stacked" && (
-                  <div className="text-center space-y-5 py-2">
+                  <div className="text-center space-y-3.5 sm:space-y-5 py-1 sm:py-2">
                     <motion.div
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -702,7 +702,7 @@ export function AjoseWrappedExperience({
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: 0.12 }}
-                      className="text-base sm:text-lg text-[#FAF7F0]/90 font-medium"
+                      className="text-sm sm:text-lg text-[#FAF7F0]/90 font-medium"
                     >
                       You didn&apos;t just talk — <span className="text-[#E8C56C] font-bold">you stacked.</span>
                     </motion.p>
@@ -712,10 +712,10 @@ export function AjoseWrappedExperience({
                       initial={{ scale: 0.82, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ delay: 0.2, type: "spring", stiffness: 160 }}
-                      className="relative py-2"
+                      className="relative py-1 sm:py-2"
                     >
                       <div className="pointer-events-none absolute inset-0 bg-[#D4A843]/20 blur-2xl rounded-full" />
-                      <div className="relative text-[48px] sm:text-[54px] font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-[#FFFFFF] via-[#FFF0B5] to-[#D4A843] leading-none drop-shadow-[0_6px_22px_rgba(212,168,67,0.35)]">
+                      <div className="relative text-[36px] min-[380px]:text-[42px] sm:text-[54px] font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-[#FFFFFF] via-[#FFF0B5] to-[#D4A843] leading-none drop-shadow-[0_6px_22px_rgba(212,168,67,0.35)] break-words">
                         <AnimatedNairaCounter target={data.savings.totalSaved} />
                       </div>
                     </motion.div>
@@ -727,12 +727,12 @@ export function AjoseWrappedExperience({
                       transition={{ delay: 0.42 }}
                       className="flex flex-wrap items-center justify-center gap-2"
                     >
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#F3D785] to-[#C8962E] text-[#0B3022] font-extrabold text-xs shadow-[0_8px_24px_rgba(212,168,67,0.4)]">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-gradient-to-r from-[#F3D785] to-[#C8962E] text-[#0B3022] font-extrabold text-xs shadow-[0_8px_24px_rgba(212,168,67,0.4)]">
                         ★ Top {data.savings.percentileTopPct}% of Àjọṣe Savers
                       </span>
 
                       {data.savings.yoyGrowthPct !== null && data.savings.yoyGrowthPct > 0 && (
-                        <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-emerald-400/20 border border-emerald-300/45 text-emerald-100 font-mono font-extrabold text-xs">
+                        <span className="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-emerald-400/20 border border-emerald-300/45 text-emerald-100 font-mono font-extrabold text-xs">
                           ↑ +{data.savings.yoyGrowthPct}% vs {data.year - 1}
                         </span>
                       )}
@@ -743,7 +743,7 @@ export function AjoseWrappedExperience({
                     </p>
 
                     {/* Glowing Emerald-Gold Equalizer Wealth Bars */}
-                    <div className="pt-5 flex items-end justify-center gap-2 h-28 px-2">
+                    <div className="pt-2 sm:pt-5 flex items-end justify-center gap-1.5 sm:gap-2 h-20 sm:h-28 px-1 sm:px-2">
                       {[24, 40, 32, 54, 46, 68, 58, 76, 70, 88, 96, 100].map((h, i) => (
                         <motion.div
                           key={i}
@@ -776,7 +776,7 @@ export function AjoseWrappedExperience({
                           <p className="text-sm sm:text-base text-[#FAF7F0]/85">
                             When your turn came, <span className="text-[#E8C56C] font-bold">it landed clean.</span>
                           </p>
-                          <div className="text-4xl sm:text-5xl font-black text-white tracking-tight">
+                          <div className="text-3xl min-[380px]:text-4xl sm:text-5xl font-black text-white tracking-tight">
                             <AnimatedNairaCounter target={data.payouts.totalPayouts} />
                           </div>
                           <p className="text-[11px] font-mono uppercase tracking-widest text-emerald-300 font-bold">
@@ -796,7 +796,7 @@ export function AjoseWrappedExperience({
                       initial={{ y: 18, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.25 }}
-                      className="relative rounded-3xl bg-gradient-to-br from-white/[0.11] to-white/[0.04] border border-[#D4A843]/50 p-5 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden"
+                      className="relative rounded-3xl bg-gradient-to-br from-white/[0.11] to-white/[0.04] border border-[#D4A843]/50 p-4 sm:p-5 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden"
                     >
                       {/* Ticket side notches */}
                       <span className="absolute -left-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#0C2D27] border-r border-[#D4A843]/40" />
@@ -862,7 +862,7 @@ export function AjoseWrappedExperience({
                     </div>
 
                     {/* Stroke-Drawing Gold Crown Ring Gauge */}
-                    <div className="relative mx-auto w-48 h-48 flex items-center justify-center">
+                    <div className="relative mx-auto w-36 h-36 sm:w-48 sm:h-48 flex items-center justify-center">
                       <div className="pointer-events-none absolute inset-4 rounded-full bg-[#D4A843]/20 blur-2xl" />
                       <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140">
                         <defs>
@@ -897,10 +897,10 @@ export function AjoseWrappedExperience({
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-5xl font-black font-mono text-white tracking-tight">
+                        <span className="text-4xl sm:text-5xl font-black font-mono text-white tracking-tight">
                           {data.discipline.onTimeRate}%
                         </span>
-                        <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E8C56C] font-bold mt-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.16em] text-[#E8C56C] font-bold mt-1">
                           On-Time Sweeps
                         </span>
                       </div>
@@ -919,26 +919,26 @@ export function AjoseWrappedExperience({
                       </motion.div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-4 backdrop-blur-md">
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-1">
+                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-3 sm:p-4 backdrop-blur-md">
                         <p className="text-[10px] font-mono uppercase text-[#E8C56C] font-bold">
                           Best Streak
                         </p>
-                        <p className="text-3xl font-black text-white mt-1 flex items-center justify-center gap-1.5">
-                          <Flame className="w-6 h-6 text-[#F59E0B]" />
+                        <p className="text-2xl sm:text-3xl font-black text-white mt-1 flex items-center justify-center gap-1.5">
+                          <Flame className="w-5 h-5 sm:w-6 sm:h-6 text-[#F59E0B]" />
                           {data.discipline.longestStreak}
                         </p>
-                        <p className="text-[11px] text-white/65 mt-0.5">clean sweeps in a row</p>
+                        <p className="text-[10px] sm:text-[11px] text-white/65 mt-0.5">clean sweeps in a row</p>
                       </div>
-                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-4 backdrop-blur-md">
+                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-3 sm:p-4 backdrop-blur-md">
                         <p className="text-[10px] font-mono uppercase text-[#E8C56C] font-bold">
                           Trust Score
                         </p>
-                        <p className="text-3xl font-black text-white mt-1">
+                        <p className="text-2xl sm:text-3xl font-black text-white mt-1">
                           {data.member.creditScore}
                           <span className="text-xs text-white/45">/100</span>
                         </p>
-                        <p className="text-[11px] text-emerald-300 font-semibold mt-0.5">
+                        <p className="text-[10px] sm:text-[11px] text-emerald-300 font-semibold mt-0.5 truncate">
                           {data.member.trustTier}
                         </p>
                       </div>
@@ -950,12 +950,12 @@ export function AjoseWrappedExperience({
                     SLIDE 5: SAVING RHYTHM (12-MONTH SKYLINE WITH BEACON)
                 ========================================================= */}
                 {currentSlide === "rhythm" && (
-                  <div className="space-y-6 py-2">
-                    <div className="text-center space-y-2">
+                  <div className="space-y-4 sm:space-y-6 py-1 sm:py-2">
+                    <div className="text-center space-y-1.5 sm:space-y-2">
                       <p className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-300 font-bold">
                         Your {data.year} Cadence
                       </p>
-                      <h2 className="text-3xl sm:text-4xl font-serif font-extrabold text-white leading-tight">
+                      <h2 className="text-2xl sm:text-4xl font-serif font-extrabold text-white leading-tight">
                         Peak Month:{" "}
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FFF0B5] to-[#D4A843]">
                           {data.rhythm.peakMonthName}
@@ -966,14 +966,14 @@ export function AjoseWrappedExperience({
                         <strong className="text-[#E8C56C]">
                           {formatNaira(data.rhythm.peakMonthAmount)}
                         </strong>{" "}
-                        in {data.rhythm.peakMonthName} alone • Favorite rhythm:{" "}
+                        in {data.rhythm.peakMonthName} alone • Rhythm:{" "}
                         <strong className="text-white">{data.rhythm.favoriteFrequency}</strong>
                       </p>
                     </div>
 
                     {/* 12-Month Glowing Skyline Card */}
-                    <div className="rounded-3xl bg-black/25 border border-[#D4A843]/35 p-5 pt-9 backdrop-blur-md shadow-xl relative">
-                      <div className="flex items-end justify-between gap-1.5 h-44">
+                    <div className="rounded-3xl bg-black/25 border border-[#D4A843]/35 p-3.5 pt-8 sm:p-5 sm:pt-9 backdrop-blur-md shadow-xl relative">
+                      <div className="flex items-end justify-between gap-1 sm:gap-1.5 h-32 sm:h-44">
                         {data.rhythm.monthlySeries.map((pt, i) => {
                           const pct = Math.max(
                             pt.amount > 0 ? 14 : 5,
@@ -1026,54 +1026,54 @@ export function AjoseWrappedExperience({
                     SLIDE 6: CIRCLES & TRIBE (ORBITAL CONSTELLATION)
                 ========================================================= */}
                 {currentSlide === "tribe" && (
-                  <div className="text-center space-y-5 py-2">
+                  <div className="text-center space-y-3.5 sm:space-y-5 py-1 sm:py-2">
                     <div className="space-y-1">
-                      <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#E8C56C] font-bold">
+                      <p className="text-[11px] sm:text-xs font-mono uppercase tracking-[0.2em] text-[#E8C56C] font-bold">
                         Community Power
                       </p>
-                      <h2 className="text-3xl font-serif font-extrabold text-white leading-tight">
+                      <h2 className="text-2xl sm:text-3xl font-serif font-extrabold text-white leading-tight">
                         Wealth travels faster together.
                       </h2>
                     </div>
 
                     {/* Visual Orbital Tribe Hub */}
-                    <div className="relative mx-auto w-44 h-44 flex items-center justify-center my-1">
+                    <div className="relative mx-auto w-32 h-32 sm:w-44 sm:h-44 flex items-center justify-center my-0.5 sm:my-1">
                       <motion.div
                         animate={{ rotate: 360 }}
                         transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
                         className="absolute inset-1 rounded-full border border-dashed border-[#D4A843]/45"
                       >
-                        <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[#D4A843] shadow-[0_0_12px_#D4A843]" />
-                        <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34D399]" />
-                        <span className="absolute top-1/2 -left-2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#FAF7F0] shadow-[0_0_10px_#FAF7F0]" />
-                        <span className="absolute top-1/2 -right-2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#E8C56C] shadow-[0_0_12px_#E8C56C]" />
+                        <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#D4A843] shadow-[0_0_12px_#D4A843]" />
+                        <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34D399]" />
+                        <span className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-3 rounded-full bg-[#FAF7F0] shadow-[0_0_10px_#FAF7F0]" />
+                        <span className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#E8C56C] shadow-[0_0_12px_#E8C56C]" />
                       </motion.div>
 
-                      <div className="relative w-28 h-28 rounded-full bg-gradient-to-b from-[#134D37] to-[#082218] border-2 border-[#E8C56C] flex flex-col items-center justify-center shadow-2xl px-2">
-                        <Users className="w-5 h-5 text-[#E8C56C] mb-0.5" />
-                        <span className="text-2xl font-black text-white leading-none">
+                      <div className="relative w-22 h-22 sm:w-28 sm:h-28 rounded-full bg-gradient-to-b from-[#134D37] to-[#082218] border-2 border-[#E8C56C] flex flex-col items-center justify-center shadow-2xl px-2">
+                        <Users className="w-4 h-4 sm:w-5 sm:h-5 text-[#E8C56C] mb-0.5" />
+                        <span className="text-xl sm:text-2xl font-black text-white leading-none">
                           {data.tribe.coSaversCount}
                         </span>
-                        <span className="text-[9px] font-mono uppercase tracking-wider text-emerald-200 mt-0.5">
+                        <span className="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-emerald-200 mt-0.5">
                           Co-Savers
                         </span>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-3.5">
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-3 sm:p-3.5">
                         <p className="text-[10px] font-mono uppercase text-[#E8C56C] font-bold">
                           Circles Joined
                         </p>
-                        <p className="text-2xl font-black text-white mt-0.5">
+                        <p className="text-xl sm:text-2xl font-black text-white mt-0.5">
                           {data.tribe.circlesCount}
                         </p>
                       </div>
-                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-3.5">
+                      <div className="rounded-2xl bg-white/[0.07] border border-[#D4A843]/30 p-3 sm:p-3.5">
                         <p className="text-[10px] font-mono uppercase text-[#E8C56C] font-bold">
                           Completed
                         </p>
-                        <p className="text-2xl font-black text-emerald-300 mt-0.5">
+                        <p className="text-xl sm:text-2xl font-black text-emerald-300 mt-0.5">
                           {data.tribe.completedCirclesCount}
                         </p>
                       </div>
@@ -1124,11 +1124,11 @@ export function AjoseWrappedExperience({
                     SLIDE 7: 24K METALLIC SAVER PERSONA REVEAL
                 ========================================================= */}
                 {currentSlide === "persona" && (
-                  <div className="text-center space-y-6 py-2">
+                  <div className="text-center space-y-4 sm:space-y-6 py-1 sm:py-2">
                     <motion.p
                       initial={{ opacity: 0, letterSpacing: "0.08em" }}
                       animate={{ opacity: 1, letterSpacing: "0.22em" }}
-                      className="text-xs font-mono uppercase text-[#E8C56C] font-extrabold"
+                      className="text-[11px] sm:text-xs font-mono uppercase text-[#E8C56C] font-extrabold"
                     >
                       If {data.year} gave you a title…
                     </motion.p>
@@ -1138,7 +1138,7 @@ export function AjoseWrappedExperience({
                       initial={{ scale: 0.65, rotate: -14, opacity: 0 }}
                       animate={{ scale: 1, rotate: 0, opacity: 1 }}
                       transition={{ type: "spring", stiffness: 150, damping: 14 }}
-                      className="relative mx-auto w-60 h-60 flex items-center justify-center"
+                      className="relative mx-auto w-44 h-44 sm:w-60 sm:h-60 flex items-center justify-center"
                     >
                       <div className="pointer-events-none absolute inset-0 rounded-full bg-[#D4A843]/30 blur-2xl" />
 
@@ -1169,14 +1169,14 @@ export function AjoseWrappedExperience({
                       </motion.svg>
 
                       {/* Center Medallion with Diagonal Shimmer */}
-                      <div className="relative w-44 h-44 rounded-full bg-gradient-to-b from-[#154F38] via-[#0B3022] to-[#061C14] border-[3px] border-[#F3D785] shadow-[0_0_50px_rgba(212,168,67,0.5)] flex flex-col items-center justify-center px-4 overflow-hidden">
+                      <div className="relative w-32 h-32 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-[#154F38] via-[#0B3022] to-[#061C14] border-[3px] border-[#F3D785] shadow-[0_0_50px_rgba(212,168,67,0.5)] flex flex-col items-center justify-center px-3 sm:px-4 overflow-hidden">
                         <motion.div
                           animate={{ x: ["-130%", "220%"] }}
                           transition={{ duration: 2.8, repeat: Infinity, repeatDelay: 1.8, ease: "easeInOut" }}
                           className="pointer-events-none absolute inset-y-0 w-14 -skew-x-25 bg-gradient-to-r from-transparent via-white/25 to-transparent"
                         />
-                        <Award className="w-7 h-7 text-[#F3D785] mb-1.5 drop-shadow" />
-                        <span className="font-serif font-black text-xl leading-[1.1] tracking-wide text-transparent bg-clip-text bg-gradient-to-b from-[#FFFFFF] via-[#FFF0B5] to-[#D4A843]">
+                        <Award className="w-5 h-5 sm:w-7 sm:h-7 text-[#F3D785] mb-1 drop-shadow" />
+                        <span className="font-serif font-black text-base sm:text-xl leading-[1.1] tracking-wide text-transparent bg-clip-text bg-gradient-to-b from-[#FFFFFF] via-[#FFF0B5] to-[#D4A843]">
                           {data.persona.title}
                         </span>
                       </div>
@@ -1186,12 +1186,12 @@ export function AjoseWrappedExperience({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.3 }}
-                      className="text-sm sm:text-base text-[#FAF7F0]/90 max-w-xs mx-auto leading-relaxed font-medium"
+                      className="text-xs sm:text-base text-[#FAF7F0]/90 max-w-xs mx-auto leading-relaxed font-medium"
                     >
                       {data.persona.tagline}
                     </motion.p>
 
-                    <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-black/30 border border-[#D4A843]/35 text-[11px] font-mono text-[#FFF0B5] font-bold">
+                    <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3.5 py-2 rounded-full bg-black/30 border border-[#D4A843]/35 text-[10px] sm:text-[11px] font-mono text-[#FFF0B5] font-bold">
                       <span>{data.discipline.onTimeRate}% On-Time</span>
                       <span className="text-[#D4A843]">•</span>
                       <span>{data.tribe.circlesCount} Circles</span>
@@ -1205,9 +1205,9 @@ export function AjoseWrappedExperience({
                     SLIDE 8: MAGAZINE-GRADE SHAREABLE POSTER CARD
                 ========================================================= */}
                 {currentSlide === "share" && (
-                  <div className="space-y-3.5 py-1">
+                  <div className="space-y-3 py-0.5">
                     {/* Live Luxury Poster Preview with Shimmer & Real QR */}
-                    <div className="relative rounded-[26px] bg-gradient-to-b from-[#0E3C2A] via-[#0A2C1F] to-[#051912] border-2 border-[#E8C56C]/80 p-4 shadow-[0_18px_48px_rgba(0,0,0,0.6)] space-y-3 overflow-hidden">
+                    <div className="relative rounded-[24px] bg-gradient-to-b from-[#0E3C2A] via-[#0A2C1F] to-[#051912] border-2 border-[#E8C56C]/80 p-3.5 sm:p-4 shadow-[0_18px_48px_rgba(0,0,0,0.6)] space-y-2.5 sm:space-y-3 overflow-hidden">
                       {/* Diagonal luxury foil gleam */}
                       <motion.div
                         animate={{ x: ["-140%", "240%"] }}
@@ -1216,55 +1216,55 @@ export function AjoseWrappedExperience({
                       />
 
                       {/* Inner thin gold frame */}
-                      <div className="pointer-events-none absolute inset-2 rounded-[20px] border border-[#D4A843]/25" />
+                      <div className="pointer-events-none absolute inset-1.5 sm:inset-2 rounded-[18px] sm:rounded-[20px] border border-[#D4A843]/25" />
 
                       {/* Poster Header */}
                       <div className="relative flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
                           <Image
                             src="/ajose-brand-pot.png"
                             alt="Àjọṣe"
                             width={28}
                             height={28}
-                            className="w-7 h-7 object-contain"
+                            className="w-6 h-6 sm:w-7 sm:h-7 object-contain"
                           />
-                          <span className="font-serif font-extrabold text-xl text-[#FAF7F0] tracking-tight">
+                          <span className="font-serif font-extrabold text-lg sm:text-xl text-[#FAF7F0] tracking-tight">
                             Àjọṣe
                           </span>
                         </div>
-                        <span className="px-3 py-1 rounded-full bg-gradient-to-r from-[#F3D785] to-[#C8962E] text-[#0B3022] font-mono text-[10px] font-black tracking-wider shadow">
+                        <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-gradient-to-r from-[#F3D785] to-[#C8962E] text-[#0B3022] font-mono text-[9px] sm:text-[10px] font-black tracking-wider shadow shrink-0">
                           {data.year} WRAPPED
                         </span>
                       </div>
 
                       {/* Member Handle + Persona Crest Pill */}
-                      <div className="relative flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-white/[0.07] border border-[#D4A843]/35">
-                        <span className="text-xs sm:text-sm font-bold text-white truncate">
+                      <div className="relative flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-white/[0.07] border border-[#D4A843]/35">
+                        <span className="text-xs sm:text-sm font-bold text-white truncate min-w-0">
                           {data.member.alias}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#F3D785] to-[#D4A843] text-[#0B3022] text-[10px] font-black tracking-wide shrink-0">
+                        <span className="px-2 py-0.5 sm:px-2.5 rounded-full bg-gradient-to-r from-[#F3D785] to-[#D4A843] text-[#0B3022] text-[9px] sm:text-[10px] font-black tracking-wide shrink-0">
                           {data.persona.title}
                         </span>
                       </div>
 
                       {/* 2x2 Frosted Emerald KPI Grid */}
-                      <div className="relative grid grid-cols-2 gap-2.5">
-                        <div className="rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-3 text-center">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold">
+                      <div className="relative grid grid-cols-2 gap-2 sm:gap-2.5">
+                        <div className="rounded-xl sm:rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-2.5 sm:p-3 text-center min-w-0">
+                          <p className="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold truncate">
                             {hideAmounts ? "Saver Rank" : "Total Stacked"}
                           </p>
-                          <p className="text-base sm:text-lg font-black text-white mt-0.5 truncate">
+                          <p className="text-sm min-[380px]:text-base sm:text-lg font-black text-white mt-0.5 truncate">
                             {hideAmounts
                               ? `Top ${data.savings.percentileTopPct}%`
                               : formatNaira(data.savings.totalSaved)}
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-3 text-center">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold">
+                        <div className="rounded-xl sm:rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-2.5 sm:p-3 text-center min-w-0">
+                          <p className="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold truncate">
                             {hideAmounts ? "Payouts" : "Biggest Payout"}
                           </p>
-                          <p className="text-base sm:text-lg font-black text-white mt-0.5 truncate">
+                          <p className="text-sm min-[380px]:text-base sm:text-lg font-black text-white mt-0.5 truncate">
                             {hideAmounts
                               ? `${data.payouts.payoutCount} ${data.payouts.payoutCount === 1 ? "Pot" : "Pots"}`
                               : data.payouts.biggestPayoutAmount > 0
@@ -1273,37 +1273,37 @@ export function AjoseWrappedExperience({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-3 text-center">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold">
+                        <div className="rounded-xl sm:rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-2.5 sm:p-3 text-center min-w-0">
+                          <p className="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold truncate">
                             On-Time Sweeps
                           </p>
-                          <p className="text-base sm:text-lg font-black text-white mt-0.5">
+                          <p className="text-sm min-[380px]:text-base sm:text-lg font-black text-white mt-0.5">
                             {data.discipline.onTimeRate}%
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-3 text-center">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold">
+                        <div className="rounded-xl sm:rounded-2xl bg-gradient-to-b from-white/[0.09] to-black/20 border border-[#D4A843]/40 p-2.5 sm:p-3 text-center min-w-0">
+                          <p className="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-[#E8C56C] font-bold truncate">
                             Circles &amp; Tribe
                           </p>
-                          <p className="text-base sm:text-lg font-black text-white mt-0.5">
+                          <p className="text-sm min-[380px]:text-base sm:text-lg font-black text-white mt-0.5 truncate">
                             {data.tribe.circlesCount}{" "}
                             {data.tribe.circlesCount === 1 ? "Circle" : "Circles"}
                           </p>
                         </div>
                       </div>
 
-                      <p className="relative text-center font-serif italic text-[15px] text-[#FAF7F0] pt-0.5">
+                      <p className="relative text-center font-serif italic text-sm sm:text-[15px] text-[#FAF7F0]">
                         Turn by turn, no wahala.
                       </p>
 
                       {/* Poster Footer with Live QR Code */}
-                      <div className="relative pt-2.5 border-t border-[#D4A843]/30 flex items-center justify-between gap-2">
-                        <div>
-                          <p className="text-[11px] font-bold text-[#FAF7F0]">
+                      <div className="relative pt-2 border-t border-[#D4A843]/30 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] sm:text-[11px] font-bold text-[#FAF7F0] truncate">
                             ajose.ng • Join my circle
                           </p>
-                          <p className="text-[10px] font-mono text-[#E8C56C] font-bold">
+                          <p className="text-[9px] sm:text-[10px] font-mono text-[#E8C56C] font-bold truncate">
                             REF: {data.member.referralCode}
                           </p>
                         </div>
@@ -1313,7 +1313,7 @@ export function AjoseWrappedExperience({
                             <img
                               src={qrPreviewUrl}
                               alt="Referral QR"
-                              className="w-10 h-10 object-contain block"
+                              className="w-9 h-9 sm:w-10 sm:h-10 object-contain block"
                             />
                           </div>
                         )}
@@ -1321,7 +1321,7 @@ export function AjoseWrappedExperience({
                     </div>
 
                     {/* Privacy Switch (Default OFF = full ₦ visible) */}
-                    <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-black/30 border border-white/15 backdrop-blur-md">
+                    <div className="flex items-center justify-between px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-black/30 border border-white/15 backdrop-blur-md">
                       <div className="flex items-center gap-2 text-xs font-bold text-[#FAF7F0]">
                         {hideAmounts ? (
                           <EyeOff className="w-4 h-4 text-[#E8C56C]" />
@@ -1335,7 +1335,7 @@ export function AjoseWrappedExperience({
                         role="switch"
                         aria-checked={hideAmounts}
                         onClick={() => setHideAmounts((v) => !v)}
-                        className={`w-12 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
+                        className={`w-12 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
                           hideAmounts ? "bg-[#D4A843]" : "bg-white/25"
                         }`}
                       >
@@ -1352,7 +1352,7 @@ export function AjoseWrappedExperience({
                       type="button"
                       disabled={exporting}
                       onClick={handleNativeShare}
-                      className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F3D785] via-[#D4A843] to-[#C4922B] text-[#0B3022] font-extrabold text-sm shadow-[0_10px_28px_rgba(212,168,67,0.38)] flex items-center justify-center gap-2 hover:brightness-105 transition disabled:opacity-60 cursor-pointer"
+                      className="w-full py-3 sm:py-3.5 rounded-2xl bg-gradient-to-r from-[#F3D785] via-[#D4A843] to-[#C4922B] text-[#0B3022] font-extrabold text-sm shadow-[0_10px_28px_rgba(212,168,67,0.38)] flex items-center justify-center gap-2 hover:brightness-105 transition disabled:opacity-60 cursor-pointer"
                     >
                       <Share2 className="w-4 h-4" />
                       <span>
@@ -1366,7 +1366,7 @@ export function AjoseWrappedExperience({
           </div>
 
           {/* Bottom Controls Footer */}
-          <div className="relative z-30 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 flex items-center justify-between text-xs text-white/70">
+          <div className="relative z-30 shrink-0 px-4 sm:px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1.5 sm:pt-2 flex items-center justify-between text-xs text-white/70">
             <button
               type="button"
               disabled={index === 0}
