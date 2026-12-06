@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
-  Download,
   Eye,
   EyeOff,
   Flame,
@@ -30,10 +29,7 @@ import {
   X,
 } from "lucide-react";
 import type { AjoseWrappedData } from "@/utils/wrappedEngine";
-import {
-  renderWrappedPosterBlob,
-  type ShareCardFormat,
-} from "@/components/wrapped/WrappedShareCardCanvas";
+import { renderWrappedPosterBlob } from "@/components/wrapped/WrappedShareCardCanvas";
 
 type SlideKey =
   | "welcome"
@@ -266,7 +262,7 @@ export function AjoseWrappedExperience({
 
   // User confirmed: Hide ₦ Amounts defaults to OFF (shows full Naira totals unless toggled)
   const [hideAmounts, setHideAmounts] = useState(false);
-  const [exporting, setExporting] = useState<ShareCardFormat | "share" | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [qrPreviewUrl, setQrPreviewUrl] = useState<string | null>(null);
 
   const touchStartX = useRef<number | null>(null);
@@ -327,31 +323,8 @@ export function AjoseWrappedExperience({
     }).catch(() => {});
   };
 
-  const handleDownload = async (format: ShareCardFormat) => {
-    setExporting(format);
-    try {
-      const blob = await renderWrappedPosterBlob(data, { format, hideAmounts });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `ajose-wrapped-${data.year}-${format}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-      trackShare();
-      toast.success(
-        format === "story"
-          ? "9:16 WhatsApp / IG Story poster saved!"
-          : "1:1 Square poster saved!"
-      );
-    } catch (err: any) {
-      toast.error(err.message || "Could not generate image.");
-    } finally {
-      setExporting(null);
-    }
-  };
-
   const handleNativeShare = async () => {
-    setExporting("share");
+    setExporting(true);
     try {
       const blob = await renderWrappedPosterBlob(data, { format: "story", hideAmounts });
       const file = new File([blob], `ajose-wrapped-${data.year}.png`, { type: "image/png" });
@@ -375,19 +348,19 @@ export function AjoseWrappedExperience({
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ajose-wrapped-${data.year}-story.png`;
+        a.download = `ajose-wrapped-${data.year}.png`;
         a.click();
         URL.revokeObjectURL(url);
         await navigator.clipboard?.writeText(shareText).catch(() => {});
         trackShare();
-        toast.success("Poster downloaded & share caption copied!");
+        toast.success("Poster saved & share caption copied!");
       }
     } catch (err: any) {
       if (err?.name !== "AbortError") {
-        toast.error("Could not share right now — try Story (9:16) or Square (1:1) download.");
+        toast.error("Could not share right now. Please try again.");
       }
     } finally {
-      setExporting(null);
+      setExporting(false);
     }
   };
 
@@ -1374,42 +1347,18 @@ export function AjoseWrappedExperience({
                       </button>
                     </div>
 
-                    {/* Share & Download Buttons */}
-                    <div className="space-y-2">
-                      <button
-                        type="button"
-                        disabled={exporting !== null}
-                        onClick={handleNativeShare}
-                        className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F3D785] via-[#D4A843] to-[#C4922B] text-[#0B3022] font-extrabold text-sm shadow-[0_10px_28px_rgba(212,168,67,0.38)] flex items-center justify-center gap-2 hover:brightness-105 transition disabled:opacity-60 cursor-pointer"
-                      >
-                        <Share2 className="w-4 h-4" />
-                        <span>
-                          {exporting === "share" ? "Rendering Poster..." : "Share to WhatsApp / IG"}
-                        </span>
-                      </button>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          disabled={exporting !== null}
-                          onClick={() => handleDownload("story")}
-                          className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-[#D4A843]/30 text-xs font-bold text-[#FAF7F0] flex items-center justify-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5 text-[#E8C56C]" />
-                          <span>{exporting === "story" ? "Saving..." : "Story (9:16)"}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={exporting !== null}
-                          onClick={() => handleDownload("square")}
-                          className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-[#D4A843]/30 text-xs font-bold text-[#FAF7F0] flex items-center justify-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5 text-[#E8C56C]" />
-                          <span>{exporting === "square" ? "Saving..." : "Square (1:1)"}</span>
-                        </button>
-                      </div>
-                    </div>
+                    {/* Share Button */}
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={handleNativeShare}
+                      className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F3D785] via-[#D4A843] to-[#C4922B] text-[#0B3022] font-extrabold text-sm shadow-[0_10px_28px_rgba(212,168,67,0.38)] flex items-center justify-center gap-2 hover:brightness-105 transition disabled:opacity-60 cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      <span>
+                        {exporting ? "Rendering Poster..." : "Share to WhatsApp / IG"}
+                      </span>
+                    </button>
                   </div>
                 )}
               </motion.div>
