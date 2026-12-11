@@ -19,79 +19,111 @@ jobs:
     steps:
       - name: Trigger Automated Contribution Sweep (Daily, Weekly, Monthly)
         run: |
+          set -u
           echo "Initiating automated sweep across all active Daily, Weekly, and Monthly circles..."
-          if [ -z "${REPO_CRON_SECRET}" ]; then
-            echo "::error title=Missing CRON_SECRET::CRON_SECRET is not configured in GitHub Repository Secrets. Go to GitHub Repo -> Settings -> Secrets and variables -> Actions -> New repository secret -> Name: CRON_SECRET"
+          if [ -z "${REPO_CRON_SECRET}" ] || [ "${#REPO_CRON_SECRET}" -lt 16 ]; then
+            echo "::error title=Missing or Invalid CRON_SECRET::CRON_SECRET is missing or shorter than 16 chars in GitHub Repository Secrets."
             echo "=========================================================================="
-            echo "ERROR: CRON_SECRET secret is missing in your GitHub Repository settings."
+            echo "ERROR: CRON_SECRET secret is missing or too short in GitHub Repository settings."
             echo "To fix this:"
-            echo "1. Go to https://github.com/Sucrepapii/Ajose/settings/secrets/actions"
-            echo "2. Click 'New repository secret'"
-            echo "3. Name: CRON_SECRET"
-            echo "4. Secret: (paste the same CRON_SECRET set in your Vercel project)"
+            echo "1. Open https://github.com/Sucrepapii/Ajose/settings/secrets/actions"
+            echo "2. Add/update repository secret Name: CRON_SECRET"
+            echo "3. Value: exact CRON_SECRET configured in your ajose.ng production server .env"
             echo "=========================================================================="
             exit 1
           fi
 
           echo "CRON_SECRET found (${#REPO_CRON_SECRET} characters). Connecting to sweep endpoint..."
           TARGET_URL="${AJOSE_BASE_URL:-https://ajose.ng}"
+          TARGET_URL="${TARGET_URL%/}"
+
+          call_endpoint() {
+            local url="$1"
+            local out_file="$2"
+            curl -s -S --connect-timeout 15 --max-time 65 --retry 2 --retry-delay 3 --retry-connrefused \
+              -o "$out_file" -w "%{http_code}" -X POST "$url" \
+              -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
+              -H "Content-Type: application/json"
+          }
+
           CURL_EXIT=0
-          HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/sweep" \
-            -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
-            -H "Content-Type: application/json") || CURL_EXIT=$?
-          
-          if [ $CURL_EXIT -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
+          HTTP_STATUS=$(call_endpoint "${TARGET_URL}/api/cron/sweep" /tmp/sweep_response.json) || CURL_EXIT=$?
+
+          if [ "$CURL_EXIT" -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
             echo "Direct connection to ajose.ng returned curl code $CURL_EXIT. Retrying via https://www.ajose.ng..."
             TARGET_URL="https://www.ajose.ng"
             CURL_EXIT=0
-            HTTP_STATUS=$(curl -s -S -o /tmp/sweep_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/sweep" \
-              -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
-              -H "Content-Type: application/json") || CURL_EXIT=$?
+            HTTP_STATUS=$(call_endpoint "${TARGET_URL}/api/cron/sweep" /tmp/sweep_response.json) || CURL_EXIT=$?
           fi
 
-          echo "Target URL: $TARGET_URL"
-          echo "HTTP Status: $HTTP_STATUS"
+          echo "Target URL: ${TARGET_URL}/api/cron/sweep"
+          echo "HTTP Status: ${HTTP_STATUS:-000}"
           echo "Response Body:"
           cat /tmp/sweep_response.json 2>/dev/null || echo "No response body"
           echo ""
 
-          if [ "$HTTP_STATUS" = "200" ]; then
-            echo "Automated sweep executed successfully."
-          elif [ $CURL_EXIT -ne 0 ]; then
-            echo "::error ::Failed to reach sweep endpoint at $TARGET_URL (curl exit code: $CURL_EXIT)."
-            echo "Diagnostics:"
+          if [ "$CURL_EXIT" -ne 0 ]; then
+            echo "::error title=Network Error::Failed to reach sweep endpoint at ${TARGET_URL} (curl exit code: ${CURL_EXIT})."
             getent hosts ajose.ng || echo "DNS resolution for ajose.ng failed."
             getent hosts www.ajose.ng || echo "DNS resolution for www.ajose.ng failed."
             exit 1
+          fi
+
+          if [ "$HTTP_STATUS" = "200" ]; then
+            echo "Automated sweep executed successfully."
+          elif [ "$HTTP_STATUS" = "401" ] || [ "$HTTP_STATUS" = "403" ]; then
+            echo "::error title=CRON_SECRET Mismatch (HTTP ${HTTP_STATUS})::GitHub secret CRON_SECRET does not match CRON_SECRET on the production ajose.ng server."
+            exit 1
           else
-            echo "::warning ::Sweep endpoint returned HTTP $HTTP_STATUS"
+            echo "::error title=Sweep Endpoint Failed (HTTP ${HTTP_STATUS})::Sweep endpoint returned unexpected HTTP ${HTTP_STATUS}."
+            exit 1
           fi
 
       - name: Trigger 24h Pre-Debit Reminders (09:00 AM WAT)
         if: github.event.schedule == '0 8 * * *' || github.event_name == 'workflow_dispatch'
         run: |
+          set -u
           echo "Triggering 24-hour pre-debit member funding reminders..."
-          if [ -z "${REPO_CRON_SECRET}" ]; then
-            echo "::error ::CRON_SECRET repository secret is not configured in GitHub Secrets. Aborting reminders."
+          if [ -z "${REPO_CRON_SECRET}" ] || [ "${#REPO_CRON_SECRET}" -lt 16 ]; then
+            echo "::error title=Missing CRON_SECRET::CRON_SECRET repository secret is not configured. Aborting reminders."
             exit 1
           fi
-          
-          TARGET_URL="${AJOSE_BASE_URL:-https://ajose.ng}"
-          CURL_EXIT=0
-          HTTP_STATUS=$(curl -s -S -o /tmp/reminders_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/reminders" \
-            -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
-            -H "Content-Type: application/json") || CURL_EXIT=$?
 
-          if [ $CURL_EXIT -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
+          TARGET_URL="${AJOSE_BASE_URL:-https://ajose.ng}"
+          TARGET_URL="${TARGET_URL%/}"
+
+          call_endpoint() {
+            local url="$1"
+            local out_file="$2"
+            curl -s -S --connect-timeout 15 --max-time 65 --retry 2 --retry-delay 3 --retry-connrefused \
+              -o "$out_file" -w "%{http_code}" -X POST "$url" \
+              -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
+              -H "Content-Type: application/json"
+          }
+
+          CURL_EXIT=0
+          HTTP_STATUS=$(call_endpoint "${TARGET_URL}/api/cron/reminders" /tmp/reminders_response.json) || CURL_EXIT=$?
+
+          if [ "$CURL_EXIT" -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
             echo "Direct connection to ajose.ng failed (curl code $CURL_EXIT). Retrying via https://www.ajose.ng..."
             TARGET_URL="https://www.ajose.ng"
             CURL_EXIT=0
-            HTTP_STATUS=$(curl -s -S -o /tmp/reminders_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/reminders" \
-              -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
-              -H "Content-Type: application/json") || CURL_EXIT=$?
+            HTTP_STATUS=$(call_endpoint "${TARGET_URL}/api/cron/reminders" /tmp/reminders_response.json) || CURL_EXIT=$?
           fi
-          
-          echo "Target URL: $TARGET_URL"
-          echo "HTTP Status: $HTTP_STATUS"
+
+          echo "Target URL: ${TARGET_URL}/api/cron/reminders"
+          echo "HTTP Status: ${HTTP_STATUS:-000}"
+          echo "Response Body:"
           cat /tmp/reminders_response.json 2>/dev/null || echo "No response body"
           echo ""
+
+          if [ "$CURL_EXIT" -ne 0 ]; then
+            echo "::error title=Network Error::Failed to reach reminders endpoint at ${TARGET_URL} (curl exit code: ${CURL_EXIT})."
+            exit 1
+          fi
+
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "::error title=Reminders Endpoint Failed (HTTP ${HTTP_STATUS})::Reminders endpoint returned HTTP ${HTTP_STATUS}."
+            exit 1
+          fi
+          echo "24-hour pre-debit reminders executed successfully."

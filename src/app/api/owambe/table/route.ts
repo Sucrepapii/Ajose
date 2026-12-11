@@ -220,16 +220,41 @@ export async function PUT(req: NextRequest) {
       .limit(1);
 
     if (!isStaff) {
-      // Non-staff callers MUST prove a gateway-verified transaction before marking any seat paid
+      if (!existing || existing.length === 0) {
+        return NextResponse.json({ error: "Table not found." }, { status: 404 });
+      }
+
+      // Non-staff callers MUST prove a gateway-verified transaction before marking a single seat paid
       const verifyRef = typeof updatedFund._verifiedReference === "string" ? updatedFund._verifiedReference.trim() : "";
-      if (!verifyRef) {
+      const targetSlot = Number(updatedFund._verifiedSlot);
+      if (!verifyRef || !Number.isInteger(targetSlot) || targetSlot < 1) {
         return NextResponse.json(
           { error: "Unauthorized. Payment status can only be updated by staff or verified gateway callbacks." },
           { status: 403 }
         );
       }
 
-      // Verify reference directly with Flutterwave or Paylode before allowing paid=true
+      let serverTable: TableFundRecord;
+      try {
+        serverTable = JSON.parse(existing[0].message);
+      } catch {
+        return NextResponse.json({ error: "Corrupted table record." }, { status: 500 });
+      }
+
+      const requiredAmount = Math.round(Number(serverTable.perMemberTotal || 0));
+
+      // Block replaying a reference that was already used on another slot of this table
+      const alreadyUsedOnOtherSlot = (serverTable.contributions || []).some(
+        (c: any) => c.paymentReference === verifyRef && c.slot !== targetSlot
+      );
+      if (alreadyUsedOnOtherSlot) {
+        return NextResponse.json(
+          { error: "Payment reference has already been claimed on another seat." },
+          { status: 409 }
+        );
+      }
+
+      // Verify reference AND paid amount directly with Paylode or Flutterwave
       let verified = false;
       if (verifyRef.startsWith("pld_") && process.env.PAYLODE_SECRET_KEY) {
         const res = await fetch(
@@ -241,7 +266,12 @@ export async function PUT(req: NextRequest) {
         ).catch(() => null);
         const d = await res?.json().catch(() => null);
         const st = String(d?.data?.status || "").toUpperCase();
-        verified = Boolean(res?.ok && (st === "SUCCESS" || st === "SUCCESSFUL"));
+        const paidNaira = Number(d?.data?.amount || 0) / 100;
+        verified = Boolean(
+          res?.ok &&
+            (st === "SUCCESS" || st === "SUCCESSFUL") &&
+            (requiredAmount <= 0 || paidNaira >= requiredAmount)
+        );
       } else if (process.env.FLW_SECRET_KEY) {
         const res = await fetch(
           `https://api.flutterwave.com/v3/transactions/verify_by_reference?tx_ref=${encodeURIComponent(verifyRef)}`,
@@ -251,7 +281,13 @@ export async function PUT(req: NextRequest) {
           }
         ).catch(() => null);
         const d = await res?.json().catch(() => null);
-        verified = Boolean(res?.ok && d?.status === "success" && d?.data?.status === "successful");
+        const paidNaira = Number(d?.data?.amount || 0);
+        verified = Boolean(
+          res?.ok &&
+            d?.status === "success" &&
+            d?.data?.status === "successful" &&
+            (requiredAmount <= 0 || paidNaira >= requiredAmount)
+        );
       }
 
       if (!verified) {
@@ -260,7 +296,43 @@ export async function PUT(req: NextRequest) {
           { status: 403 }
         );
       }
-      delete updatedFund._verifiedReference;
+
+      // Merge ONLY the verified target slot onto the authoritative server-side table (blocks full-table tampering)
+      const clientSlot = Array.isArray(updatedFund.contributions)
+        ? updatedFund.contributions.find((c: any) => Number(c.slot) === targetSlot)
+        : null;
+
+      const mergedContributions = (serverTable.contributions || []).map((c: any) => {
+        if (Number(c.slot) !== targetSlot) return c;
+        return {
+          ...c,
+          name: typeof clientSlot?.name === "string" && clientSlot.name.trim() ? clientSlot.name.trim().slice(0, 100) : c.name,
+          email: typeof clientSlot?.email === "string" && clientSlot.email.trim() ? clientSlot.email.trim().slice(0, 150) : c.email,
+          phone: typeof clientSlot?.phone === "string" ? clientSlot.phone.trim().slice(0, 30) : c.phone,
+          paid: true,
+          paidAt: new Date().toISOString().replace("T", " ").substring(0, 19),
+          paymentReference: verifyRef,
+        };
+      });
+
+      const mergedTable: TableFundRecord = {
+        ...serverTable,
+        contributions: mergedContributions,
+      };
+
+      const { error } = await supabase
+        .from("feedback")
+        .update({
+          message: JSON.stringify(mergedTable),
+        })
+        .eq("id", existing[0].id);
+
+      if (error) {
+        console.error("[Owambe Table PUT Update Error]:", error);
+        return NextResponse.json({ error: "Failed to update table." }, { status: 500 });
+      }
+
+      return NextResponse.json({ success: true });
     }
 
     if (existing && existing.length > 0) {

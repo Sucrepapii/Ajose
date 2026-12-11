@@ -104,7 +104,8 @@ async function handleSweep(req: NextRequest) {
         max_members,
         frequency,
         status,
-        admin_id
+        admin_id,
+        admin_commission_pct
       `)
       .eq("status", "active");
 
@@ -544,7 +545,7 @@ async function handleSweep(req: NextRequest) {
                   isPendingConfirmation = true;
                   debitSuccess = false;
                   debitMessage = "Debit instruction dispatched to bank; awaiting network confirmation.";
-                  console.warn(`[Sweep Timeout Protection] Debit for ${displayName} timed out after 28s. Marking as pending_confirmation to protect against double debit.`);
+                  console.warn(`[Sweep Timeout Protection] Debit for ${displayName} timed out after 18s. Keeping lock row pending to protect against double debit.`);
                 } else {
                   debitSuccess = false;
                   debitMessage = err.message || "Mono connection error.";
@@ -726,60 +727,100 @@ async function handleSweep(req: NextRequest) {
               const recipientMember = members.find(m => m.payout_turn === currentTurn);
               const recipientUser = recipientMember?.users as any;
               if (recipientMember && recipientUser && recipientUser.account_number) {
-                const { initiatePayoutWithMono, getBankCode } = await import("@/utils/mono");
-                const totalPool = (group.contribution_amount || 0) * (group.max_members || 1);
-                const adminFee = Math.round((((group as any).admin_commission_pct || 0) / 100) * totalPool);
-                const netPayoutAmount = Math.max(0, totalPool - adminFee);
-                const payoutRef = `ajose_auto_turn${currentTurn}_${Date.now()}`;
+                // Fresh race guard & atomic pre-payout lock BEFORE calling Mono Disburse
+                const { data: existingPayoutRow } = await supabase
+                  .from("transactions")
+                  .select("id, status")
+                  .in("membership_id", memberIds)
+                  .eq("cycle_turn", currentTurn)
+                  .eq("type", "payout")
+                  .in("status", ["pending", "successful"])
+                  .maybeSingle();
 
-                console.log(`[Sweep Autonomous] All members contributed and 48-hr settlement cleared for Turn ${currentTurn} in ${group.name}. Initiating automated Mono disbursement of ₦${netPayoutAmount} to ${recipientUser.first_name}...`);
-                const autoPayoutResult = await initiatePayoutWithMono({
-                  recipientAccountNumber: recipientUser.account_number,
-                  recipientBankCode: getBankCode(recipientUser.bank_name),
-                  amount: netPayoutAmount,
-                  narration: `Àjọṣe T${currentTurn} Payout: ${group.name}`.slice(0, 30),
-                  reference: payoutRef
-                });
+                if (existingPayoutRow) {
+                  groupSummary.details.push({
+                    autoPayoutNotice: `Turn ${currentTurn} payout is already ${existingPayoutRow.status}; skipped duplicate disbursement.`
+                  });
+                } else {
+                  const { initiatePayoutWithMono, getBankCode } = await import("@/utils/mono");
+                  const totalPool = (group.contribution_amount || 0) * (group.max_members || 1);
+                  const adminFee = Math.round(((Number(group.admin_commission_pct) || 0) / 100) * totalPool);
+                  const netPayoutAmount = Math.max(0, totalPool - adminFee);
+                  const payoutRef = `ajose_auto_turn${currentTurn}_${Date.now()}`;
 
-              const isSimulatedPayout = !autoPayoutResult.success && allowSimulation;
-              if (autoPayoutResult.success || isSimulatedPayout) {
-                const nextTurn = currentTurn + 1;
-                const isCompleted = nextTurn > (group.max_members || 1);
-                if (isCompleted) {
-                  await supabase.from("groups").update({
-                    status: "completed"
-                  }).eq("id", group.id);
+                  const { data: reservedPayout, error: reserveErr } = await supabase
+                    .from("transactions")
+                    .insert({
+                      membership_id: recipientMember.id,
+                      amount: netPayoutAmount,
+                      type: "payout",
+                      status: "pending",
+                      cycle_turn: currentTurn
+                    })
+                    .select("id")
+                    .single();
+
+                  if (reserveErr) {
+                    if (reserveErr.code === "23505") {
+                      groupSummary.details.push({
+                        autoPayoutNotice: `Turn ${currentTurn} payout already reserved by concurrent sweep.`
+                      });
+                    } else {
+                      throw new Error(`Auto-payout lock failed: ${reserveErr.message}`);
+                    }
+                  } else {
+                    console.log(`[Sweep Autonomous] All members contributed and 48-hr settlement cleared for Turn ${currentTurn} in ${group.name}. Initiating automated Mono disbursement of ₦${netPayoutAmount} to ${recipientUser.first_name}...`);
+                    const autoPayoutResult = await initiatePayoutWithMono({
+                      recipientAccountNumber: recipientUser.account_number,
+                      recipientBankCode: getBankCode(recipientUser.bank_name),
+                      amount: netPayoutAmount,
+                      narration: `Àjọṣe T${currentTurn} Payout: ${group.name}`.slice(0, 30),
+                      reference: payoutRef
+                    });
+
+                    const isSimulatedPayout = !autoPayoutResult.success && allowSimulation;
+                    if (autoPayoutResult.success || isSimulatedPayout) {
+                      const nextTurn = currentTurn + 1;
+                      const isCompleted = nextTurn > (group.max_members || 1);
+                      if (isCompleted) {
+                        await supabase.from("groups").update({
+                          status: "completed"
+                        }).eq("id", group.id);
+                      }
+
+                      await supabase
+                        .from("transactions")
+                        .update({ status: "successful" })
+                        .eq("id", reservedPayout.id);
+
+                      await supabase.from("notifications").insert({
+                        user_id: recipientUser.id,
+                        title: `🎉 Turn ${currentTurn} Payout Received! ₦${netPayoutAmount.toLocaleString()}`,
+                        message: `Your rotational payout for Turn ${currentTurn} in ${group.name} was autonomously disbursed${isSimulatedPayout ? " (Test Circle Mode)" : " via Mono"} to your ${recipientUser.bank_name || 'bank'} account.`,
+                        type: "success"
+                      });
+
+                      groupSummary.details.push({
+                        autoPayout: "successful",
+                        mode: isSimulatedPayout ? "test_simulation" : "live_mono",
+                        recipient: `${recipientUser.first_name} ${recipientUser.last_name || ""}`,
+                        amount: netPayoutAmount,
+                        nextTurn
+                      });
+                    } else {
+                      await supabase
+                        .from("transactions")
+                        .update({ status: "failed" })
+                        .eq("id", reservedPayout.id);
+
+                      console.log(`[Sweep Autonomous] Auto-disburse skipped: ${autoPayoutResult.message}`);
+                      groupSummary.details.push({
+                        autoPayoutNotice: autoPayoutResult.message
+                      });
+                    }
+                  }
                 }
-
-                await supabase.from("transactions").insert({
-                  membership_id: recipientMember.id,
-                  amount: netPayoutAmount,
-                  type: "payout",
-                  status: "successful",
-                  cycle_turn: currentTurn
-                });
-
-                await supabase.from("notifications").insert({
-                  user_id: recipientUser.id,
-                  title: `🎉 Turn ${currentTurn} Payout Received! ₦${netPayoutAmount.toLocaleString()}`,
-                  message: `Your rotational payout for Turn ${currentTurn} in ${group.name} was autonomously disbursed${isSimulatedPayout ? " (Test Circle Mode)" : " via Mono"} to your ${recipientUser.bank_name || 'bank'} account.`,
-                  type: "success"
-                });
-
-                groupSummary.details.push({
-                  autoPayout: "successful",
-                  mode: isSimulatedPayout ? "test_simulation" : "live_mono",
-                  recipient: `${recipientUser.first_name} ${recipientUser.last_name || ""}`,
-                  amount: netPayoutAmount,
-                  nextTurn
-                });
-              } else {
-                console.log(`[Sweep Autonomous] Auto-disburse skipped: ${autoPayoutResult.message}`);
-                groupSummary.details.push({
-                  autoPayoutNotice: autoPayoutResult.message
-                });
               }
-            }
           }
         }
       }

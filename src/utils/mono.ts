@@ -146,7 +146,7 @@ export async function analyzeBankStatementWithMono({
   monoAccountId?: string;
   targetMonthlyContribution?: number;
 }): Promise<MonoStatementAnalysis> {
-  const monoSecretKey = process.env.MONO_SECRET_KEY || "test_sk_m965s64o22p1sovu3koh";
+  const monoSecretKey = process.env.MONO_SECRET_KEY || (process.env.NODE_ENV === "production" ? undefined : "test_sk_m965s64o22p1sovu3koh");
 
   if (monoSecretKey && monoAccountId && monoAccountId !== "simulated_account") {
     try {
@@ -498,7 +498,7 @@ export async function initiatePayoutWithMono({
   narration: string;
   reference: string;
 }): Promise<MonoPayoutResult> {
-  const monoSecretKey = process.env.MONO_DISBURSE_SECRET_KEY || process.env.MONO_SECRET_KEY || "test_sk_m965s64o22p1sovu3koh";
+  const monoSecretKey = process.env.MONO_DISBURSE_SECRET_KEY || process.env.MONO_SECRET_KEY || (process.env.NODE_ENV === "production" ? undefined : "test_sk_m965s64o22p1sovu3koh");
   const isLive = monoSecretKey && !monoSecretKey.startsWith("test_");
 
   if (isLive) {

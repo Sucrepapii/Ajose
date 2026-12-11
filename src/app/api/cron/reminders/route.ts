@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { sendPreDebitReminderEmail } from "@/utils/resend";
 import { verifyCronAuth } from "@/utils/cronAuth";
+import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -111,18 +112,7 @@ async function handlePreDebitReminders(req: NextRequest) {
     });
 
     for (const group of activeGroups) {
-      // Derive current turn from completed payout transactions if not on group record
-      const { data: payouts } = await supabase
-        .from('transactions')
-        .select('cycle_turn')
-        .eq('group_id', group.id)
-        .eq('type', 'payout')
-        .in('status', ['successful', 'completed']);
-
-      const maxPaidTurn = (payouts || []).reduce((max: number, p: any) => Math.max(max, p.cycle_turn || 0), 0);
-      const currentTurn = (group as any).current_turn || (maxPaidTurn + 1);
-
-      // 1. Fetch contributing members with contact info
+      // 1. Fetch contributing members with contact info first (needed to resolve membership_ids for transactions)
       const { data: members, error: membersErr } = await supabase
         .from("memberships")
         .select(`
@@ -146,6 +136,24 @@ async function handlePreDebitReminders(req: NextRequest) {
 
       if (membersErr || !members) continue;
 
+      const memberIds = members.map((m: any) => m.id);
+
+      // Derive current turn from completed payout transactions using valid membership_id & transaction_status enum
+      const { data: payouts } = memberIds.length > 0
+        ? await supabase
+            .from("transactions")
+            .select("cycle_turn")
+            .in("membership_id", memberIds)
+            .eq("type", "payout")
+            .eq("status", "successful")
+        : { data: [] };
+
+      const maxPaidTurn = (payouts || []).reduce((max: number, p: any) => Math.max(max, p.cycle_turn || 0), 0);
+      const currentTurn = (group as any).current_turn || (maxPaidTurn + 1);
+
+      // Skip completed circles
+      if (currentTurn > (group.max_members || 1)) continue;
+
       // Fetch group admin custom fee override if configured (stored in auth user_metadata)
       let adminCustomFeePct: number | null = null;
       if (group.admin_id) {
@@ -158,8 +166,7 @@ async function handlePreDebitReminders(req: NextRequest) {
         } catch {}
       }
 
-      // 2. Fetch existing completed contributions for this turn
-      const memberIds = members.map((m: any) => m.id);
+      // 2. Fetch existing pending or successful contributions for this turn (valid transaction_status enum)
       const { data: paidTxs } = memberIds.length > 0
         ? await supabase
             .from("transactions")
@@ -167,7 +174,7 @@ async function handlePreDebitReminders(req: NextRequest) {
             .in("membership_id", memberIds)
             .eq("cycle_turn", currentTurn)
             .eq("type", "contribution")
-            .in("status", ["successful", "completed"])
+            .in("status", ["pending", "successful"])
         : { data: [] };
 
       const paidMemberIds = new Set((paidTxs || []).map((t: any) => t.membership_id));
@@ -193,10 +200,17 @@ async function handlePreDebitReminders(req: NextRequest) {
         const isDaily = group.frequency === "daily";
         const isWeekly = group.frequency === "weekly";
 
-        let feePct = 2.0;
-        if (typeof adminCustomFeePct === "number" && adminCustomFeePct >= 0) {
-          feePct = adminCustomFeePct;
-        }
+        let userMetaFee: number | null = null;
+        try {
+          const { data: authUser } = await supabase.auth.admin.getUserById(u.id);
+          const rawFee = authUser?.user?.user_metadata?.custom_platform_fee_pct;
+          if (typeof rawFee === "number" && rawFee >= 0) {
+            userMetaFee = rawFee;
+          }
+        } catch {}
+
+        const baseOverride = userMetaFee !== null ? userMetaFee : adminCustomFeePct;
+        const feePct = await resolveUserEffectiveFeePct(supabase, u.id, baseOverride);
 
         const automationFee = isDaily ? 100 : isWeekly ? 300 : Math.round(((group.contribution_amount || 0) * feePct) / 100);
         const totalDebitAmount = (group.contribution_amount || 0) + automationFee;

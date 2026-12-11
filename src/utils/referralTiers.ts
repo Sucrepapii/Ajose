@@ -303,32 +303,20 @@ export async function getReferralSummary(
     const { data: memberships } = await supabaseAdmin
       .from("memberships")
       .select("id, group_id, status")
-      .eq("user_id", friendId)
-      .limit(1);
+      .eq("user_id", friendId);
 
-    const hasJoinedCircle = Boolean(memberships && memberships.length > 0);
+    const membershipIds = (memberships || []).map((m) => m.id).filter(Boolean);
+    const hasJoinedCircle = membershipIds.length > 0;
 
-    // 3. Check Auto-Debit / Successful Contribution
-    // Rule: Has auto-debited at least once (completed contribution)
+    // 3. Check Auto-Debit / Successful Contribution via valid membership_id & transaction_status enum
     let hasAutoDebited = false;
-    const { data: txs } = await supabaseAdmin
-      .from("transactions")
-      .select("id")
-      .eq("user_id", friendId)
-      .eq("type", "contribution")
-      .in("status", ["completed", "successful"])
-      .limit(1);
-
-    if (txs && txs.length > 0) {
-      hasAutoDebited = true;
-    } else if (memberships && memberships.length > 0) {
-      // Check transactions linked via membership_id
+    if (membershipIds.length > 0) {
       const { data: mTx } = await supabaseAdmin
         .from("transactions")
         .select("id")
-        .eq("membership_id", memberships[0].id)
+        .in("membership_id", membershipIds)
         .eq("type", "contribution")
-        .in("status", ["completed", "successful"])
+        .eq("status", "successful")
         .limit(1);
 
       if (mTx && mTx.length > 0) {

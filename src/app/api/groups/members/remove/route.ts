@@ -73,7 +73,23 @@ export async function POST(req: Request) {
     }
 
     const isCycleActive = group.status === "active";
-    const currentTurn = group.current_turn || 1;
+
+    // Derive current turn accurately from completed payouts (groups table has no current_turn column)
+    const { data: allGroupMembers } = await supabaseAdmin
+      .from("memberships")
+      .select("id, role, user_id")
+      .eq("group_id", groupId);
+    const allMemberIds = (allGroupMembers || []).map((m: any) => m.id);
+    const { data: completedPayouts } = allMemberIds.length > 0
+      ? await supabaseAdmin
+          .from("transactions")
+          .select("cycle_turn")
+          .in("membership_id", allMemberIds)
+          .eq("type", "payout")
+          .eq("status", "successful")
+      : { data: [] };
+    const maxPaidTurn = (completedPayouts || []).reduce((max: number, p: any) => Math.max(max, p.cycle_turn || 0), 0);
+    const currentTurn = maxPaidTurn + 1;
     const memberTurn = targetMember.payout_turn || 1;
     const hasAlreadyCollected = memberTurn < currentTurn;
 
@@ -120,25 +136,35 @@ export async function POST(req: Request) {
     const actualAdminShare = adminShare;
     const actualPlatformShare = platformShare;
 
+    // Resolve departing member's Mono mandate ID from auth metadata
+    let memberMandateId: string | undefined = (targetMember.users as any)?.mono_mandate_id;
+    if (!memberMandateId && targetMember.user_id) {
+      try {
+        const { data: authTarget } = await supabaseAdmin.auth.admin.getUserById(targetMember.user_id);
+        memberMandateId = authTarget?.user?.user_metadata?.mono_mandate_id;
+      } catch {}
+    }
+
+    const adminMembershipRow = (allGroupMembers || []).find((m: any) => m.role === "admin" || m.user_id === group.admin_id);
+
     // 1. Execute Mono Direct Debit for the 15% exit fine from the departing member
     let monoDebitResult: any = null;
     if (fineToApply > 0) {
-      const debitRef = `ajose_fine_debit_${groupId}_${targetMember.user_id}_${Date.now()}`;
+      const debitRef = `ajosefine${groupId.replace(/-/g, "").slice(0, 6)}${Date.now().toString().slice(-6)}`;
       monoDebitResult = await initiateMonoDirectDebit({
-        mandateId: (targetMember.users as any)?.mono_mandate_id,
+        mandateId: memberMandateId,
         amount: fineToApply,
         narration: `Àjọṣe Mid-Cycle 15% Departure Fine (${group.name})`,
         reference: debitRef
       });
 
-      // Record fine penalty transaction in ledger
+      // Record fine penalty transaction using valid schema (membership_id, cycle_turn, transaction_status enum)
       await supabaseAdmin.from("transactions").insert({
-        group_id: groupId,
-        user_id: targetMember.user_id,
+        membership_id: targetMember.id,
         amount: fineToApply,
         type: "penalty",
-        status: monoDebitResult.success ? "completed" : "pending",
-        description: `Mid-cycle exit fine: 15% (₦${fineToApply.toLocaleString()}) collected via Mono Direct Debit (Ref: ${monoDebitResult.reference})`
+        status: monoDebitResult.success ? "successful" : "pending",
+        cycle_turn: currentTurn
       });
     }
 
@@ -155,7 +181,7 @@ export async function POST(req: Request) {
         throw new Error("Admin has no bank account configured to receive the fine compensation.");
       }
 
-      const payoutRef = `ajose_fine_admin_payout_${groupId}_${Date.now()}`;
+      const payoutRef = `ajoseadm${groupId.replace(/-/g, "").slice(0, 8)}${Date.now().toString().slice(-6)}`;
       monoAdminPayoutResult = await initiatePayoutWithMono({
         recipientAccountNumber: adminUser.account_number,
         recipientBankCode: getBankCode(adminUser?.bank_name),
@@ -164,27 +190,16 @@ export async function POST(req: Request) {
         reference: payoutRef
       });
 
-      // Record Admin payout transaction in ledger
-      await supabaseAdmin.from("transactions").insert({
-        group_id: groupId,
-        user_id: group.admin_id || user.id,
-        amount: actualAdminShare,
-        type: "payout",
-        status: monoAdminPayoutResult.success ? "completed" : "pending",
-        description: `Admin 5% departure compensation (₦${actualAdminShare.toLocaleString()}) disbursed via Mono Payout (Ref: ${monoAdminPayoutResult.reference})`
-      });
-    }
-
-    // 3. Record 10% platform share in ledger
-    if (actualPlatformShare > 0) {
-      await supabaseAdmin.from("transactions").insert({
-        group_id: groupId,
-        user_id: user.id,
-        amount: actualPlatformShare,
-        type: "platform_fee",
-        status: "completed",
-        description: `Àjọṣe 10% platform handling fee (₦${actualPlatformShare.toLocaleString()}) for Turn ${memberTurn} exit`
-      });
+      // Record Admin payout transaction in ledger using valid schema
+      if (adminMembershipRow?.id) {
+        await supabaseAdmin.from("transactions").insert({
+          membership_id: adminMembershipRow.id,
+          amount: actualAdminShare,
+          type: "payout",
+          status: monoAdminPayoutResult.success ? "successful" : "pending",
+          cycle_turn: currentTurn
+        });
+      }
     }
 
     // 2. Adjust credit score

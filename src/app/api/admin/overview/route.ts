@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
       supabase.from("users").select("id", { count: "exact", head: true }),
       supabase.from("users").select("id", { count: "exact", head: true }).eq("bvn_verified", false),
       supabase
-        .from("chat_message_reports")
+        .from("group_message_reports")
         .select("id", { count: "exact", head: true })
         .eq("status", "open")
         .then((r) => r, () => ({ count: 0, error: null })),

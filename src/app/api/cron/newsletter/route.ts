@@ -141,7 +141,7 @@ async function handleDailyNewsletter(req: NextRequest) {
         });
       } catch (_) {}
 
-      // C. Active registered users (who haven't opted out)
+      // C. Active registered users (excluding opted-out users)
       try {
         const { data: usersList } = await supabase
           .from("users")
@@ -151,6 +151,28 @@ async function handleDailyNewsletter(req: NextRequest) {
         (usersList || []).forEach(u => {
           if (u.email && u.email.includes("@")) {
             recipientSet.add(u.email.trim().toLowerCase());
+          }
+        });
+      } catch (_) {}
+
+      // D. Strictly strip anyone who unsubscribed via waitlist OR auth user_metadata
+      try {
+        const { data: unsubWaitlist } = await supabase
+          .from("waitlist")
+          .select("email")
+          .eq("status", "unsubscribed")
+          .limit(2000);
+
+        (unsubWaitlist || []).forEach(u => {
+          if (u.email) recipientSet.delete(u.email.trim().toLowerCase());
+        });
+      } catch (_) {}
+
+      try {
+        const { data: authUsersPage } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        (authUsersPage?.users || []).forEach(u => {
+          if (u.user_metadata?.newsletter_unsubscribed === true && u.email) {
+            recipientSet.delete(u.email.trim().toLowerCase());
           }
         });
       } catch (_) {}

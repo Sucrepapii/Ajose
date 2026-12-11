@@ -11,11 +11,14 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const reference = searchParams.get("reference")?.trim();
 
-    if (!reference) {
-      return NextResponse.json({ error: "Missing transaction reference parameter." }, { status: 400 });
+    if (!reference || !/^[A-Za-z0-9_-]{4,80}$/.test(reference)) {
+      return NextResponse.json({ error: "Valid transaction reference parameter is required." }, { status: 400 });
     }
 
     const secretKey = process.env.PAYLODE_SECRET_KEY || "";
+    if (!secretKey) {
+      return NextResponse.json({ error: "Paylode verification gateway not configured." }, { status: 500 });
+    }
 
     // 1. Call Paylode verification / status endpoint
     const paylodeRes = await fetch(
@@ -26,6 +29,7 @@ export async function GET(req: NextRequest) {
           Authorization: `Bearer ${secretKey}`,
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(15000),
       }
     );
 
@@ -36,7 +40,6 @@ export async function GET(req: NextRequest) {
         {
           success: false,
           error: data?.message || `Paylode responded with status ${paylodeRes.status}`,
-          details: data,
         },
         { status: paylodeRes.status || 500 }
       );
@@ -51,9 +54,7 @@ export async function GET(req: NextRequest) {
       reference,
       amountKobo: data?.data?.amount,
       amountNaira: data?.data?.amount ? data.data.amount / 100 : undefined,
-      customer: data?.data?.customer,
       paidAt: data?.data?.paid_at,
-      paylodeData: data,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to verify Paylode transaction";

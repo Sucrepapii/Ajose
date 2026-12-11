@@ -12,18 +12,39 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REPO_CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      AJOSE_BASE_URL: ${{ secrets.AJOSE_BASE_URL }}
     steps:
       - name: Trigger Annual December 1st Your Àjọṣe Wrapped Launch Blast
         run: |
-          if [ -z "${REPO_CRON_SECRET}" ]; then
-            echo "Error: CRON_SECRET repository secret is not configured."
+          set -u
+          if [ -z "${REPO_CRON_SECRET}" ] || [ "${#REPO_CRON_SECRET}" -lt 16 ]; then
+            echo "::error title=Missing CRON_SECRET::CRON_SECRET repository secret is not configured."
             exit 1
           fi
 
-          HTTP_STATUS=$(curl -s -S -o /tmp/wrapped_response.json -w "%{http_code}" -X POST "https://ajose.ng/api/cron/wrapped-launch" \
-            -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
-            -H "Content-Type: application/json" || echo "000")
+          TARGET_URL="${AJOSE_BASE_URL:-https://ajose.ng}"
+          TARGET_URL="${TARGET_URL%/}"
 
-          echo "Wrapped Launch HTTP Status: $HTTP_STATUS"
+          CURL_EXIT=0
+          HTTP_STATUS=$(curl -s -S --connect-timeout 15 --max-time 65 --retry 2 --retry-delay 3 --retry-connrefused \
+            -o /tmp/wrapped_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/wrapped-launch" \
+            -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
+            -H "Content-Type: application/json") || CURL_EXIT=$?
+
+          if [ "$CURL_EXIT" -ne 0 ] && [ "$TARGET_URL" = "https://ajose.ng" ]; then
+            TARGET_URL="https://www.ajose.ng"
+            CURL_EXIT=0
+            HTTP_STATUS=$(curl -s -S --connect-timeout 15 --max-time 65 --retry 2 --retry-delay 3 --retry-connrefused \
+              -o /tmp/wrapped_response.json -w "%{http_code}" -X POST "${TARGET_URL}/api/cron/wrapped-launch" \
+              -H "Authorization: Bearer ${REPO_CRON_SECRET}" \
+              -H "Content-Type: application/json") || CURL_EXIT=$?
+          fi
+
+          echo "Wrapped Launch HTTP Status: ${HTTP_STATUS:-000}"
           cat /tmp/wrapped_response.json 2>/dev/null || echo "No response body"
           echo ""
+
+          if [ "$CURL_EXIT" -ne 0 ] || [ "$HTTP_STATUS" != "200" ]; then
+            echo "::error title=Wrapped Launch Failed::curl=${CURL_EXIT}, HTTP=${HTTP_STATUS:-000}"
+            exit 1
+          fi

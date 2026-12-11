@@ -102,7 +102,8 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
     paidName: string,
     paidEmail: string,
     paidPhone: string,
-    bankName?: string
+    bankName?: string,
+    verifiedReference?: string
   ) => {
     let currentFund = fund;
     if (!currentFund) {
@@ -144,11 +145,16 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
       if (typeof window !== "undefined") {
         localStorage.setItem(`table_fund_${currentFund.id}`, JSON.stringify(updatedFund));
       }
-      // Sync to cloud database for all squad members
+      // Sync to cloud database for all squad members with gateway-verified reference proof
       fetch("/api/owambe/table", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedFund),
+        body: JSON.stringify({
+          ...updatedFund,
+          ...(verifiedReference
+            ? { _verifiedReference: verifiedReference, _verifiedSlot: slotNum }
+            : {}),
+        }),
       }).catch(() => {});
 
       setPayingSlot(null);
@@ -275,7 +281,8 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
             paidName ? decodeURIComponent(paidName) : "",
             paidEmail ? decodeURIComponent(paidEmail) : "",
             paidPhone ? decodeURIComponent(paidPhone) : "",
-            verification.bankName
+            verification.bankName,
+            verification.reference || ref || undefined
           );
           window.history.replaceState({}, document.title, window.location.pathname);
         })
@@ -413,15 +420,29 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
               const verifyRes = await fetch(
                 `/api/paylode/verify?reference=${encodeURIComponent(res.reference)}`
               );
-              await verifyRes.json();
-            } catch (_) {}
+              const verifyData = await verifyRes.json().catch(() => null);
+              if (!verifyRes.ok || !verifyData?.success) {
+                toast.error(
+                  verifyData?.error || "Payment could not be verified with Paylode. Your seat remains open.",
+                  { id: verifyToast, duration: 7000 }
+                );
+                return;
+              }
+            } catch (_) {
+              toast.error("Network error verifying Paylode payment. Please refresh shortly.", {
+                id: verifyToast,
+                duration: 7000,
+              });
+              return;
+            }
 
             applyContributionSuccess(
               slotNumber,
               payingName.trim(),
               payingEmail.trim(),
               payingPhone.trim(),
-              "Paylode Escrow"
+              "Paylode Escrow",
+              res.reference
             );
             toast.success(`Payment verified via Paylode! Your seat #${slotNumber} is secured 🎉`, {
               id: verifyToast,
@@ -509,7 +530,8 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                   payingName.trim(),
                   payingEmail.trim(),
                   payingPhone.trim(),
-                  verification.bankName
+                  verification.bankName,
+                  verification.reference || String(flwResponse.tx_ref || data.reference || "")
                 );
                 toast.success(`Payment verified! Seat #${slotNumber} secured 🎉`, {
                   id: verifyToast,

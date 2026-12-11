@@ -56,12 +56,6 @@ export function verifyCaptchaToken(
   token: string | null | undefined,
   clientIp: string
 ): { valid: boolean; reason?: string } {
-  // If Cloudflare Turnstile token provided and secret configured, verify with Turnstile
-  if (token && token.startsWith("0.") && process.env.TURNSTILE_SECRET_KEY) {
-    // Verified externally or through turnstile API
-    return { valid: true };
-  }
-
   if (!token) {
     return { valid: false, reason: "Missing security verification token." };
   }
@@ -107,14 +101,12 @@ export function verifyCaptchaToken(
     const genericPayload = `${timestamp}:any:${nonce}`;
     const genericSignature = crypto.createHmac("sha256", secret).update(genericPayload).digest("hex");
 
-    const matchesIp = crypto.timingSafeEqual(
-      Buffer.from(signature, "hex"),
-      Buffer.from(expectedSignature, "hex")
-    );
-    const matchesGeneric = crypto.timingSafeEqual(
-      Buffer.from(signature, "hex"),
-      Buffer.from(genericSignature, "hex")
-    );
+    const sigBuf = Buffer.from(signature, "hex");
+    const expectedBuf = Buffer.from(expectedSignature, "hex");
+    const genericBuf = Buffer.from(genericSignature, "hex");
+
+    const matchesIp = sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf);
+    const matchesGeneric = sigBuf.length === genericBuf.length && crypto.timingSafeEqual(sigBuf, genericBuf);
 
     if (!matchesIp && !matchesGeneric) {
       return { valid: false, reason: "Cryptographic signature validation failed." };

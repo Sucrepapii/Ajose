@@ -32,67 +32,79 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Forbidden. Only the group admin can confirm transfers." }, { status: 403 });
     }
 
-    if (action === "confirm") {
-      // 0. Verify transaction is pending
-      const { data: txData } = await supabaseAdmin
-        .from("transactions")
-        .select("status")
-        .eq("id", transactionId)
-        .single();
-        
-      if (!txData || txData.status !== "pending") {
-         return NextResponse.json({ error: "Transaction is already processed." }, { status: 400 });
-      }
+    // Verify the transaction actually belongs to a membership in THIS group (prevents cross-group IDOR)
+    const { data: txRecord } = await supabaseAdmin
+      .from("transactions")
+      .select("id, status, type, amount, cycle_turn, membership_id, memberships!inner(id, group_id, user_id)")
+      .eq("id", transactionId)
+      .maybeSingle();
 
-      // 1. Update this transaction status to 'successful'
-      const { error: updateError } = await supabaseAdmin
+    const txMembership = Array.isArray((txRecord as any)?.memberships)
+      ? (txRecord as any).memberships[0]
+      : (txRecord as any)?.memberships;
+
+    if (!txRecord || !txMembership || txMembership.group_id !== groupId) {
+      return NextResponse.json({ error: "Transaction not found in this circle." }, { status: 404 });
+    }
+
+    if (txRecord.type !== "contribution") {
+      return NextResponse.json({ error: "Only contribution transfers can be reviewed here." }, { status: 400 });
+    }
+
+    if (txRecord.status !== "pending") {
+      return NextResponse.json({ error: "Transaction is already processed." }, { status: 400 });
+    }
+
+    const authoritativeMemberUserId: string | null = txMembership.user_id || null;
+    const authoritativeTurn = txRecord.cycle_turn ?? Number(currentTurn || 1);
+    const authoritativeAmount = Number(txRecord.amount ?? amount ?? 0);
+
+    if (action === "confirm") {
+      // 1. Atomically update this pending transaction status to 'successful'
+      const { data: updatedTx, error: updateError } = await supabaseAdmin
         .from("transactions")
         .update({ status: "successful" })
-        .eq("id", transactionId);
+        .eq("id", transactionId)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
 
       if (updateError) {
         throw new Error(updateError.message);
       }
-
-      // 2. Clear any prior failed debit transaction for this turn and member
-      if (groupId && memberUserId) {
-        const { data: memberRecord } = await supabaseAdmin
-          .from("memberships")
-          .select("id")
-          .eq("group_id", groupId)
-          .eq("user_id", memberUserId)
-          .single();
-
-        if (memberRecord) {
-          await supabaseAdmin
-            .from("transactions")
-            .delete()
-            .eq("membership_id", memberRecord.id)
-            .eq("cycle_turn", Number(currentTurn))
-            .eq("status", "failed");
-        }
+      if (!updatedTx) {
+        return NextResponse.json({ error: "Transaction was already processed." }, { status: 409 });
       }
 
-      // 3. Restore credit score penalty (+10)
-      if (memberUserId) {
+      // 2. Clear any prior failed debit transaction for this turn and membership
+      await supabaseAdmin
+        .from("transactions")
+        .delete()
+        .eq("membership_id", txRecord.membership_id)
+        .eq("cycle_turn", authoritativeTurn)
+        .eq("type", "contribution")
+        .eq("status", "failed");
+
+      // 3. Restore credit score penalty (+10) for the authoritative transaction owner only
+      if (authoritativeMemberUserId) {
         const { data: profile } = await supabaseAdmin
           .from("users")
           .select("credit_score")
-          .eq("id", memberUserId)
-          .single();
+          .eq("id", authoritativeMemberUserId)
+          .maybeSingle();
 
         if (profile) {
           await supabaseAdmin
             .from("users")
             .update({ credit_score: Math.min(100, (profile.credit_score ?? 60) + 10) })
-            .eq("id", memberUserId);
+            .eq("id", authoritativeMemberUserId);
         }
 
         // 4. Send in-app notification to member
         await supabaseAdmin.from("notifications").insert({
-          user_id: memberUserId,
+          user_id: authoritativeMemberUserId,
           title: "Manual Transfer Confirmed!",
-          message: `Your manual contribution of ₦${Number(amount || 0).toLocaleString()} for Turn ${currentTurn} was verified and confirmed by the Admin. Trust Score penalty restored!`,
+          message: `Your manual contribution of ₦${authoritativeAmount.toLocaleString()} for Turn ${authoritativeTurn} was verified and confirmed by the Admin. Trust Score penalty restored!`,
           type: "success"
         });
       }
@@ -104,33 +116,28 @@ export async function POST(req: Request) {
     }
 
     if (action === "reject") {
-      // 0. Verify transaction is pending
-      const { data: txData } = await supabaseAdmin
-        .from("transactions")
-        .select("status")
-        .eq("id", transactionId)
-        .single();
-        
-      if (!txData || txData.status !== "pending") {
-         return NextResponse.json({ error: "Transaction is already processed." }, { status: 400 });
-      }
-
-      // 1. Mark transaction as failed
-      const { error: updateError } = await supabaseAdmin
+      // 1. Atomically mark pending transaction as failed
+      const { data: updatedTx, error: updateError } = await supabaseAdmin
         .from("transactions")
         .update({ status: "failed" })
-        .eq("id", transactionId);
+        .eq("id", transactionId)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
 
       if (updateError) {
         throw new Error(updateError.message);
       }
+      if (!updatedTx) {
+        return NextResponse.json({ error: "Transaction was already processed." }, { status: 409 });
+      }
 
-      // 2. Notify member
-      if (memberUserId) {
+      // 2. Notify authoritative member
+      if (authoritativeMemberUserId) {
         await supabaseAdmin.from("notifications").insert({
-          user_id: memberUserId,
+          user_id: authoritativeMemberUserId,
           title: "Transfer Not Received",
-          message: `The Group Admin could not verify your transfer of ₦${Number(amount || 0).toLocaleString()} for Turn ${currentTurn}. Please verify with your bank and retry.`,
+          message: `The Group Admin could not verify your transfer of ₦${authoritativeAmount.toLocaleString()} for Turn ${authoritativeTurn}. Please verify with your bank and retry.`,
           type: "error"
         });
       }
