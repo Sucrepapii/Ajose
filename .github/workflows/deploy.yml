@@ -64,6 +64,6 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 \
             -o ServerAliveInterval=10 -o ServerAliveCountMax=60 -o TCPKeepAlive=yes \
             -o UserKnownHostsFile=$HOME/.ssh/known_hosts_167 -o StrictHostKeyChecking=yes \
-            deploy-ajose@10.30.0.7 deploy
+            -p 2229 deploy-ajose@10.30.0.7 deploy
           rm -f ~/.ssh/deploy_key
           sudo ip link del wgci || true
