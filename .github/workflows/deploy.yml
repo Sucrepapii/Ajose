@@ -60,7 +60,7 @@ jobs:
           sudo ip route add 10.30.0.7/32 dev wgci
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '10.30.0.7 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx0AWKB4JR63YZvoUVYQ/yxrxsatzKM3WAx62gFtTPU\n' > ~/.ssh/known_hosts_167
+          printf '[10.30.0.7]:2229 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx0AWKB4JR63YZvoUVYQ/yxrxsatzKM3WAx62gFtTPU\n' > ~/.ssh/known_hosts_167
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 \
             -o ServerAliveInterval=10 -o ServerAliveCountMax=60 -o TCPKeepAlive=yes \
             -o UserKnownHostsFile=$HOME/.ssh/known_hosts_167 -o StrictHostKeyChecking=yes \
