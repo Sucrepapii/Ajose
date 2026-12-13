@@ -9,6 +9,7 @@ import { MobileDashboardHeader } from "@/components/MobileDashboardHeader";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { AutoLogout } from "@/components/AutoLogout";
 import { OnboardingTour } from "@/components/OnboardingTour";
+import { AjoseConciergeDock } from "@/components/AjoseConciergeDock";
 import { PushNotificationManager } from "@/components/PushNotificationManager";
 import { AliasEnforcementModal } from "@/components/AliasEnforcementModal";
 import { validateAlias } from "@/utils/alias";
@@ -36,12 +37,18 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  // Get user profile details from public.users table with auth metadata fallbacks
-  const { data: profile } = await supabase
-    .from('users')
-    .select('first_name, last_name, nickname, alias_set_at, alias_auto_generated')
-    .eq('id', user.id)
-    .maybeSingle();
+  // Get user profile details & membership count in parallel for Workspace + Ezinne Concierge
+  const [{ data: profile }, { count: membershipsCount }] = await Promise.all([
+    supabase
+      .from('users')
+      .select('first_name, last_name, nickname, alias_set_at, alias_auto_generated, bvn_verified, account_number')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('memberships')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id),
+  ]);
 
   const authProfile = extractUserProfileFromAuthUser(user);
   const email = user.email || authProfile.email || "";
@@ -53,6 +60,17 @@ export default async function DashboardLayout({
     !aliasCheck.valid ||
     Boolean(profile?.alias_auto_generated) ||
     (!profile?.alias_set_at && !user.user_metadata?.alias_set_at && /^Saver_[A-F0-9]{4,}$/i.test(currentAlias));
+
+  const userMeta = user.user_metadata || {};
+  const bvnVerified = Boolean(profile?.bvn_verified || userMeta.bvn_verified);
+  const bankLinked = Boolean(profile?.account_number || userMeta.account_number);
+  const mandateApproved = Boolean(
+    userMeta.mono_mandate_approved === true || userMeta.mono_mandate_status === "approved"
+  );
+  const hasCircle = Number(membershipsCount || 0) > 0;
+  const tourCompleted = Boolean(userMeta.onboarding_tour_v2_completed);
+  const dockDismissed = Boolean(userMeta.concierge_dock_dismissed);
+  const celebrated100 = Boolean(userMeta.concierge_celebrated_100);
   
   const displayName = (firstName || lastName) ? `${firstName} ${lastName}`.trim() : (email || "Member");
   const initials = (firstName && lastName) 
@@ -65,7 +83,21 @@ export default async function DashboardLayout({
   return (
     <div className="h-[100dvh] overflow-hidden bg-[#F3EEE3] flex flex-col md:flex-row font-sans text-[#0B3022] relative">
       <AutoLogout />
-      <OnboardingTour />
+      <OnboardingTour
+        firstName={firstName}
+        needsAliasSetup={needsAliasSetup}
+        initialCompleted={tourCompleted}
+      />
+      <AjoseConciergeDock
+        firstName={firstName}
+        needsAliasSetup={needsAliasSetup}
+        bvnVerified={bvnVerified}
+        bankLinked={bankLinked}
+        mandateApproved={mandateApproved}
+        hasCircle={hasCircle}
+        initialDismissed={dockDismissed}
+        initialCelebrated100={celebrated100}
+      />
       <PushNotificationManager userId={user.id} />
       {needsAliasSetup && (
         <AliasEnforcementModal

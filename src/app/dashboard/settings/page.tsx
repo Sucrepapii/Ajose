@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { ProfileSettingsClient } from "@/components/ProfileSettingsClient";
+import { ReplayEzinneTourButton } from "@/components/EzinneMicroTip";
 import { extractUserProfileFromAuthUser, syncUserDatabaseProfile } from "@/utils/authHelpers";
 import { Target, Lock } from "lucide-react";
 
@@ -118,16 +119,21 @@ export default async function SettingsPage() {
   return (
     <div className="w-full space-y-8 animate-in fade-in pb-20">
       
-      <div className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#0B3022] tracking-tight mb-2">
-          Profile &amp;{" "}
-          <span className="font-editorial italic font-normal underline decoration-[#D4A843] decoration-2 underline-offset-4">
-            Bank Settings.
-          </span>
-        </h1>
-        <p className="text-[#0B3022]/65 text-sm">
-          Update your profile, connect your bank for automated contributions, and view your trust score.
-        </p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#0B3022] tracking-tight mb-2">
+            Profile &amp;{" "}
+            <span className="font-editorial italic font-normal underline decoration-[#D4A843] decoration-2 underline-offset-4">
+              Bank Settings.
+            </span>
+          </h1>
+          <p className="text-[#0B3022]/65 text-sm">
+            Update your profile, connect your bank for automated contributions, and view your trust score.
+          </p>
+        </div>
+        <div className="shrink-0">
+          <ReplayEzinneTourButton />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

@@ -18,6 +18,7 @@ import {
   MessageCircle
 } from "lucide-react";
 import { CopyInviteButton } from "@/components/CopyInviteButton";
+import { EzinneMicroTip } from "@/components/EzinneMicroTip";
 import { OrganizerShareKitModal } from "@/components/OrganizerShareKitModal";
 import { RulesModal } from "@/components/RulesModal";
 import { ProcessPayoutClient } from "@/components/ProcessPayoutClient";
@@ -298,6 +299,13 @@ export default async function GroupDetailPage(props: { params: Promise<{ id: str
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20 w-full">
+
+      <EzinneMicroTip
+        tipId="circle_detail"
+        title="How Turns & Trust Score Work Here"
+        message="Keep your linked account funded before sweep day to earn +5 Trust Score points every turn. Once everyone clears for the active turn, the turn collector receives the pot."
+        pose="/guide/ezinne-celebrate.webp"
+      />
       
       {/* Header with Breadcrumbs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

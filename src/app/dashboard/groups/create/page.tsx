@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { toast } from "sonner";
+import { EzinneMicroTip } from "@/components/EzinneMicroTip";
 
 const COMMON_BANKS = [
   "Guaranty Trust Bank (GTB)",
@@ -215,7 +216,7 @@ export default function CreateGroupPage() {
     <div className="w-full animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
       
       {/* Header */}
-      <div className="flex items-center gap-4 mb-8">
+      <div className="flex items-center gap-4 mb-6">
         <Link href="/dashboard" className="p-2.5 rounded-full bg-white border border-[#0B3022]/15 text-[#0B3022] hover:border-[#D4A843] transition-colors">
           <ArrowLeft className="h-5 w-5" />
         </Link>
@@ -228,6 +229,15 @@ export default function CreateGroupPage() {
           </h1>
           <p className="text-[#0B3022]/65 text-sm">Set up terms, determine your commission percentage, and tender your settlement account.</p>
         </div>
+      </div>
+
+      <div className="mb-6">
+        <EzinneMicroTip
+          tipId="create_circle"
+          title="Pick Your Cycle & Let Auto-Sweep Handle the Rest"
+          message="Choose Daily, Weekly, or Monthly contributions. Once all members are debited for a turn, NIBSS settles funds within 48 hours so payouts go out smoothly — turn by turn, no wahala."
+          pose="/guide/ezinne-bank.webp"
+        />
       </div>
 
       {step < 3 ? (

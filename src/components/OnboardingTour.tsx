@@ -1,133 +1,472 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Joyride, STATUS } from "react-joyride";
-import type { Step, EventData } from "react-joyride";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ArrowRight, Sparkles, X, CheckCircle2 } from "lucide-react";
 
-export function OnboardingTour() {
-  const [run, setRun] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const hasSeenTour = localStorage.getItem("ajose_onboarding_tour");
-    if (!hasSeenTour) {
-      localStorage.setItem("ajose_onboarding_tour", "true");
-      return true;
-    }
-    return false;
-  });
-  const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window !== "undefined") {
-      return window.innerWidth < 768;
-    }
-    return false;
-  });
+interface TourStep {
+  id: string;
+  badge: string;
+  title: string;
+  content: string;
+  pose: string;
+  poseAlt: string;
+  desktopSelector?: string;
+  mobileSelector?: string;
+  ctaLabel?: string;
+}
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const handleResize = () => setIsMobile(window.innerWidth < 768);
-      window.addEventListener("resize", handleResize);
-      return () => window.removeEventListener("resize", handleResize);
-    }
-  }, []);
+interface SpotlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
 
-  const targetPrefix = isMobile ? ".tour-mobile-" : ".tour-desktop-";
+const TOUR_STORAGE_KEY = "ajose_onboarding_tour_v2";
 
-  const steps: Step[] = [
+export interface OnboardingTourProps {
+  firstName?: string;
+  needsAliasSetup?: boolean;
+  initialCompleted?: boolean;
+}
+
+export function triggerEzinneTourReplay() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("ajose:replay-ezinne-tour"));
+  }
+}
+
+export function OnboardingTour({
+  firstName = "",
+  needsAliasSetup = false,
+  initialCompleted = false,
+}: OnboardingTourProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+  const [spotlight, setSpotlight] = useState<SpotlightRect | null>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const hasAutoOpenedRef = useRef(false);
+
+  const greetingName = firstName ? `, ${firstName}` : "";
+
+  const steps: TourStep[] = [
     {
-      target: "body",
-      placement: "center",
-      title: "Welcome to Àjọṣe! 🎉",
-      content: "Let's take a quick tour to show you how to set up your account, verify your identity, and start contributing with your circle.",
-      skipBeacon: true,
+      id: "welcome",
+      badge: "STEP 1 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
+      title: `Welcome to Àjọṣe${greetingName}!`,
+      content:
+        "Hi, I'm Ezinne — your Àjọṣe guide. Turn by turn, no wahala. Let me walk you through getting set up for automated savings and payouts in 30 seconds.",
+      pose: "/guide/ezinne-welcome.webp",
+      poseAlt: "Ezinne welcoming you while holding the Àjọṣe pot",
+      ctaLabel: "Let's Go",
     },
     {
-      target: `${targetPrefix}verify`,
-      title: "Verify Your Identity",
-      content: "Before you can join or create groups, you need to verify your BVN through Mono Open Banking. It's secure and instant.",
-      placement: "bottom",
-      skipBeacon: true,
+      id: "verify",
+      badge: "STEP 2 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
+      title: "Verify Your BVN Once",
+      content:
+        "Quick, encrypted identity verification via Mono Open Banking. Once verified, you earn your Trust Badge, join circles faster, and unlock automated payouts — zero stories.",
+      pose: "/guide/ezinne-bvn.webp",
+      poseAlt: "Ezinne giving a confident thumbs-up beside the BVN verification shield",
+      desktopSelector: ".tour-desktop-verify",
+      mobileSelector: ".tour-mobile-verify",
     },
     {
-      target: `${targetPrefix}link-bank`,
-      title: "Link Your Bank Account",
-      content: "After verifying your identity, link the bank account you want to use for auto-debits and receiving payouts.",
-      placement: "bottom",
-      skipBeacon: true,
+      id: "bank",
+      badge: "STEP 3 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
+      title: "Link Your Bank & Auto-Debit",
+      content:
+        "Connect the bank account you want to contribute from and receive payouts into. Approve your NIBSS Direct Debit mandate once so your circle runs on autopilot.",
+      pose: "/guide/ezinne-bank.webp",
+      poseAlt: "Ezinne gesturing toward the bank link and auto-debit card",
+      desktopSelector: ".tour-desktop-link-bank",
+      mobileSelector: ".tour-mobile-link-bank",
     },
     {
-      target: `${targetPrefix}create-group`,
-      title: "Create or Join a Group",
-      content: "Ready to start? Create your own Ajo circle and invite friends, or join an existing one using an invite link.",
-      placement: "bottom",
-      skipBeacon: true,
+      id: "groups",
+      badge: "STEP 4 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
+      title: "Create or Join a Circle",
+      content:
+        "Start a Daily, Weekly, or Monthly Ajo circle with your trusted squad, or paste an invite link to pick your turn slot and start stacking together.",
+      pose: "/guide/ezinne-welcome.webp",
+      poseAlt: "Ezinne cradling the Àjọṣe pot ready to launch your circle",
+      desktopSelector: ".tour-desktop-create-group",
+      mobileSelector: ".tour-mobile-create-group",
     },
     {
-      target: `${targetPrefix}transactions`,
-      title: "Track Activity",
-      content: "Monitor all your automated contributions and incoming payouts here in real-time.",
-      placement: "top",
-      skipBeacon: true,
-    }
+      id: "transactions",
+      badge: "STEP 5 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
+      title: "Track Every Sweep & Payout",
+      content:
+        "Watch every automated contribution, 48-hour NIBSS clearance, and rotational payout live in your ledger. I'll stay tucked in the bottom corner whenever you need me!",
+      pose: "/guide/ezinne-celebrate.webp",
+      poseAlt: "Ezinne celebrating with the glowing Àjọṣe pot and golden confetti",
+      desktopSelector: ".tour-desktop-transactions",
+      mobileSelector: ".tour-mobile-transactions",
+      ctaLabel: "Finish Tour",
+    },
   ];
 
-  const handleJoyrideCallback = (data: EventData) => {
-    const { status } = data;
-    const finishedStatuses: string[] = [STATUS.FINISHED, STATUS.SKIPPED];
+  // Track viewport breakpoint
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncViewport = () => setIsMobile(window.innerWidth < 768);
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+    return () => window.removeEventListener("resize", syncViewport);
+  }, []);
 
-    if (finishedStatuses.includes(status)) {
-      setRun(false);
+  // Auto-open ONLY once for new users, and NEVER collide with AliasEnforcementModal
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (needsAliasSetup) return;
+    if (hasAutoOpenedRef.current) return;
+
+    const localSeen =
+      localStorage.getItem(TOUR_STORAGE_KEY) === "true" ||
+      localStorage.getItem("ajose_onboarding_tour") === "true";
+
+    if (!initialCompleted && !localSeen) {
+      hasAutoOpenedRef.current = true;
+      const timer = setTimeout(() => {
+        setStepIndex(0);
+        setIsOpen(true);
+      }, 650);
+      return () => clearTimeout(timer);
+    }
+  }, [initialCompleted, needsAliasSetup]);
+
+  // Listen for manual Replay triggers from Concierge Dock or Settings
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onReplay = () => {
+      setStepIndex(0);
+      setIsOpen(true);
+    };
+    window.addEventListener("ajose:replay-ezinne-tour", onReplay);
+    return () => window.removeEventListener("ajose:replay-ezinne-tour", onReplay);
+  }, []);
+
+  const persistCompletion = useCallback(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(TOUR_STORAGE_KEY, "true");
       localStorage.setItem("ajose_onboarding_tour", "true");
     }
+    fetch("/api/user/onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tourCompleted: true }),
+    }).catch(() => {});
+  }, []);
+
+  const closeTour = useCallback(() => {
+    setIsOpen(false);
+    setSpotlight(null);
+    persistCompletion();
+  }, [persistCompletion]);
+
+  const handleNext = useCallback(() => {
+    if (stepIndex < steps.length - 1) {
+      setStepIndex((i) => i + 1);
+    } else {
+      closeTour();
+    }
+  }, [stepIndex, steps.length, closeTour]);
+
+  const handleBack = useCallback(() => {
+    if (stepIndex > 0) {
+      setStepIndex((i) => i - 1);
+    }
+  }, [stepIndex]);
+
+  // Keyboard navigation while tour is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeTour();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        handleNext();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        handleBack();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, closeTour, handleNext, handleBack]);
+
+  // Measure active spotlight target element cleanly
+  const activeStep = steps[stepIndex] || steps[0];
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") {
+      setSpotlight(null);
+      return;
+    }
+
+    const selector = isMobile ? activeStep.mobileSelector : activeStep.desktopSelector;
+    if (!selector) {
+      setSpotlight(null);
+      return;
+    }
+
+    const measure = () => {
+      const el = document.querySelector(selector) as HTMLElement | null;
+      if (!el) {
+        setSpotlight(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) {
+        setSpotlight(null);
+        return;
+      }
+      const pad = 6;
+      setSpotlight({
+        top: Math.max(4, r.top - pad),
+        left: Math.max(4, r.left - pad),
+        width: r.width + pad * 2,
+        height: r.height + pad * 2,
+      });
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
+  }, [isOpen, stepIndex, isMobile, activeStep.desktopSelector, activeStep.mobileSelector]);
+
+  // Compute smart card placement on desktop so it sits cleanly next to sidebar spotlight or centered
+  const getDesktopCardStyle = (): React.CSSProperties => {
+    if (!spotlight || isMobile) {
+      return {};
+    }
+    // Sidebar links sit on the left (~x: 16..240) — place the floating card right beside the highlighted link!
+    const idealLeft = Math.min(spotlight.left + spotlight.width + 28, window.innerWidth - 430);
+    const idealTop = Math.min(
+      Math.max(120, spotlight.top - 56),
+      window.innerHeight - 360
+    );
+    return {
+      position: "fixed",
+      left: `${idealLeft}px`,
+      top: `${idealTop}px`,
+      transform: "none",
+    };
+  };
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isMobile) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ rx: -y * 6, ry: x * 7 });
   };
 
   return (
-    <Joyride
-      steps={steps}
-      run={run}
-      continuous
-      onEvent={handleJoyrideCallback}
-      options={{
-        primaryColor: "#0B3022",
-        textColor: "#1F2937",
-        backgroundColor: "#FDFBF7",
-        arrowColor: "#FDFBF7",
-        width: 320,
-        showProgress: true,
-        buttons: ['back', 'primary', 'skip'],
-      }}
-      styles={{
-        tooltip: {
-          borderRadius: '16px',
-          padding: '24px 16px',
-        },
-        tooltipTitle: {
-          fontWeight: 900,
-          fontSize: '20px',
-          color: '#0B3022',
-        },
-        tooltipContent: {
-          fontWeight: 600,
-          fontSize: '15px',
-          color: '#4B5563',
-          padding: '12px 0',
-        },
-        buttonPrimary: {
-          backgroundColor: "#C5A059",
-          color: "#0B3022",
-          fontWeight: "800",
-          fontSize: '14px',
-          padding: '10px 16px',
-          borderRadius: "8px",
-        },
-        buttonBack: {
-          marginRight: 10,
-          fontWeight: 700,
-          color: "#6B7280"
-        },
-        buttonSkip: {
-          color: "#9CA3AF",
-          fontWeight: 700,
-        },
-      }}
-    />
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-[100] pointer-events-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ezinne Àjọṣe 3D Walkthrough"
+        >
+          {/* Dimmed Emerald Backdrop with Real SVG Spotlight Cutout */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={closeTour}
+            className="fixed inset-0"
+          >
+            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <mask id="ezinne-spotlight-mask">
+                  <rect width="100%" height="100%" fill="white" />
+                  {spotlight && (
+                    <rect
+                      x={spotlight.left}
+                      y={spotlight.top}
+                      width={spotlight.width}
+                      height={spotlight.height}
+                      rx="14"
+                      ry="14"
+                      fill="black"
+                    />
+                  )}
+                </mask>
+              </defs>
+              <rect
+                width="100%"
+                height="100%"
+                fill="rgba(7, 29, 20, 0.72)"
+                mask="url(#ezinne-spotlight-mask)"
+              />
+            </svg>
+          </motion.div>
+
+          {/* Animated Gold Spotlight Halo Ring around Target */}
+          {spotlight && (
+            <motion.div
+              key={`halo-${activeStep.id}`}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "spring", stiffness: 280, damping: 24 }}
+              style={{
+                position: "fixed",
+                top: spotlight.top,
+                left: spotlight.left,
+                width: spotlight.width,
+                height: spotlight.height,
+              }}
+              className="pointer-events-none rounded-[14px] ring-2 ring-[#D4A843] shadow-[0_0_28px_rgba(212,168,67,0.65)]"
+            />
+          )}
+
+          {/* Floating 3D Ezinne Walkthrough Card */}
+          <div
+            className={
+              !spotlight || isMobile
+                ? "fixed inset-0 flex items-end md:items-center justify-center p-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:p-6 pointer-events-none"
+                : "pointer-events-none"
+            }
+          >
+            <motion.div
+              key={activeStep.id}
+              initial={{ opacity: 0, y: 24, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 320, damping: 26 }}
+              style={{
+                ...getDesktopCardStyle(),
+                perspective: 900,
+              }}
+              onPointerMove={handleCardPointerMove}
+              onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
+              className="pointer-events-auto relative w-full max-w-[390px] mt-24 md:mt-0"
+            >
+              {/* Ezinne 3D Character Pop-Out */}
+              <motion.div
+                animate={{
+                  y: [0, -6, 0],
+                  rotateX: tilt.rx,
+                  rotateY: tilt.ry,
+                }}
+                transition={{
+                  y: { duration: 3.4, repeat: Infinity, ease: "easeInOut" },
+                  rotateX: { type: "spring", stiffness: 200, damping: 20 },
+                  rotateY: { type: "spring", stiffness: 200, damping: 20 },
+                }}
+                className="relative z-20 flex justify-center -mb-14 pointer-events-none select-none"
+              >
+                {/* Soft golden back-glow behind Ezinne */}
+                <div className="absolute bottom-8 w-36 h-36 rounded-full bg-[#D4A843]/25 blur-2xl" />
+                <img
+                  src={activeStep.pose}
+                  alt={activeStep.poseAlt}
+                  className="relative h-44 sm:h-48 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+                />
+              </motion.div>
+
+              {/* Luxury Emerald & Gold Glass Card */}
+              <div className="relative z-10 rounded-[24px] bg-gradient-to-b from-[#0E3D2B] to-[#082419] border border-[#D4A843]/60 shadow-[0_24px_60px_rgba(0,0,0,0.55)] pt-16 px-6 pb-5 text-[#F3EEE3]">
+                {/* Close button */}
+                <button
+                  type="button"
+                  onClick={closeTour}
+                  aria-label="Close walkthrough"
+                  className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-[#F3EEE3]/10 hover:bg-[#F3EEE3]/20 flex items-center justify-center text-[#F3EEE3]/70 hover:text-white transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                {/* Step badge */}
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4A843]/15 border border-[#D4A843]/40 text-[#D4A843] text-[10px] font-mono font-bold tracking-wider uppercase mb-3">
+                  <Sparkles className="w-3 h-3" />
+                  <span>{activeStep.badge}</span>
+                </div>
+
+                {/* Title & Copy */}
+                <h2 className="text-xl sm:text-2xl font-bold font-serif text-white tracking-tight leading-snug">
+                  {activeStep.title}
+                </h2>
+                <p className="mt-2 text-sm text-[#F3EEE3]/85 leading-relaxed">
+                  {activeStep.content}
+                </p>
+
+                {/* Step progress dots */}
+                <div className="flex items-center gap-1.5 mt-4">
+                  {steps.map((s, idx) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setStepIndex(idx)}
+                      aria-label={`Go to step ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        idx === stepIndex
+                          ? "w-7 bg-[#D4A843]"
+                          : idx < stepIndex
+                          ? "w-2.5 bg-[#D4A843]/60"
+                          : "w-2 bg-[#F3EEE3]/20"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Controls */}
+                <div className="mt-5 pt-4 border-t border-[#F3EEE3]/10 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={closeTour}
+                    className="text-xs font-semibold text-[#F3EEE3]/55 hover:text-[#F3EEE3] transition-colors px-2 py-1.5"
+                  >
+                    Skip
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {stepIndex > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleBack}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#F3EEE3]/20 text-xs font-bold text-[#F3EEE3] hover:bg-[#F3EEE3]/10 transition-colors"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Back</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#D4A843] to-[#E5BE63] text-[#0B3022] text-xs font-extrabold shadow-[0_6px_18px_rgba(212,168,67,0.35)] hover:brightness-105 active:scale-95 transition-all"
+                    >
+                      <span>
+                        {activeStep.ctaLabel ||
+                          (stepIndex === steps.length - 1 ? "Finish Tour" : "Next Step")}
+                      </span>
+                      {stepIndex === steps.length - 1 ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
