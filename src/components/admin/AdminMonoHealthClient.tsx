@@ -9,8 +9,12 @@ import {
   CheckCircle2,
   Clock,
   KeyRound,
+  Lock,
+  PauseCircle,
+  PlayCircle,
   RefreshCw,
   RotateCcw,
+  Save,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
@@ -18,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
+import type { MonoGuardSnapshot } from "@/utils/monoGuard";
 
 interface MonoHealthData {
   success: boolean;
@@ -27,6 +32,7 @@ interface MonoHealthData {
     connectKeySet: boolean;
     webhookSecretSet: boolean;
   };
+  monoGuard?: MonoGuardSnapshot;
   mandateSummary: {
     approved: number;
     awaiting: number;
@@ -92,6 +98,10 @@ export function AdminMonoHealthClient() {
   const [runningGlobalSweep, setRunningGlobalSweep] = useState(false);
   const [lastSweepSummary, setLastSweepSummary] = useState<any | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [guardSaving, setGuardSaving] = useState(false);
+  const [capInput, setCapInput] = useState("40");
+  const [alertEmailInput, setAlertEmailInput] = useState("hello@ajose.ng");
+  const [showRecentCalls, setShowRecentCalls] = useState(false);
 
   const loadHealth = useCallback(async () => {
     setLoading(true);
@@ -100,12 +110,41 @@ export function AdminMonoHealthClient() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to load Mono health");
       setData(json);
+      if (json.monoGuard?.config) {
+        setCapInput(String(json.monoGuard.config.dailyCallCap));
+        setAlertEmailInput(json.monoGuard.config.alertEmail || "hello@ajose.ng");
+      }
     } catch (err: any) {
       toast.error(err.message || "Failed to fetch Mono health status.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const updateGuard = async (payload: Record<string, any>, loadingMsg: string) => {
+    if (!canMutate) return;
+    setGuardSaving(true);
+    const tid = toast.loading(loadingMsg);
+    try {
+      const res = await fetch("/api/admin/mono-guard", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to update Mono Wallet Guard.");
+      if (json.monoGuard) {
+        setData((prev) => (prev ? { ...prev, monoGuard: json.monoGuard } : prev));
+        setCapInput(String(json.monoGuard.config.dailyCallCap));
+        setAlertEmailInput(json.monoGuard.config.alertEmail || "hello@ajose.ng");
+      }
+      toast.success(json.message || "Mono Wallet Guard updated.", { id: tid });
+    } catch (err: any) {
+      toast.error(err.message || "Update failed.", { id: tid });
+    } finally {
+      setGuardSaving(false);
+    }
+  };
 
   useEffect(() => {
     loadHealth();
@@ -256,6 +295,289 @@ export function AdminMonoHealthClient() {
           </button>
         </div>
       )}
+
+      {/* Mono Wallet Protection: Emergency Kill Switch, Daily Circuit Breaker & Anti-Bot Gate */}
+      {data?.monoGuard && (() => {
+        const mg = data.monoGuard;
+        const pct = Math.min(100, Math.round((mg.usage.totalCalls / Math.max(1, mg.config.dailyCallCap)) * 100));
+        return (
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 shadow-xs space-y-4 ${
+              mg.effectivePaused
+                ? "bg-red-50/80 border-red-300"
+                : mg.breakerTripped
+                ? "bg-amber-50/80 border-amber-300"
+                : "bg-white border-[#0B3022]/15"
+            }`}
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                    mg.effectivePaused
+                      ? "bg-red-600 text-white"
+                      : mg.breakerTripped
+                      ? "bg-amber-600 text-white"
+                      : "bg-[#0B3022] text-[#D4A843]"
+                  }`}
+                >
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-extrabold text-[#0B3022]">
+                      Mono Wallet Guard &amp; Kill Switch
+                    </h2>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-extrabold uppercase ${
+                        mg.effectivePaused
+                          ? "bg-red-600 text-white"
+                          : mg.breakerTripped
+                          ? "bg-amber-600 text-white"
+                          : "bg-emerald-100 text-emerald-900"
+                      }`}
+                    >
+                      {mg.effectivePaused
+                        ? "Frozen (Kill Switch Active)"
+                        : mg.breakerTripped
+                        ? "Daily Breaker Tripped"
+                        : "Protected & Live"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#0B3022]/70 mt-0.5">
+                    DB-backed global spend breaker, instant API freeze, and verified-email anti-bot shield across all paid Mono endpoints.
+                  </p>
+                  {mg.envPaused && (
+                    <p className="text-[11px] font-mono font-bold text-red-700 mt-1">
+                      ENV OVERRIDE ACTIVE: MONO_API_PAUSED=true is set on the server.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {canMutate && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={guardSaving}
+                    onClick={() =>
+                      updateGuard(
+                        {
+                          paused: !mg.config.paused,
+                          pauseReason: !mg.config.paused
+                            ? "Banking & identity verification is temporarily paused by an administrator for wallet protection."
+                            : "",
+                        },
+                        !mg.config.paused
+                          ? "Activating Emergency Mono Kill Switch..."
+                          : "Resuming Mono Banking APIs..."
+                      )
+                    }
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition disabled:opacity-50 cursor-pointer shadow-xs ${
+                      mg.config.paused
+                        ? "bg-emerald-700 hover:bg-emerald-800 text-white"
+                        : "bg-red-600 hover:bg-red-700 text-white"
+                    }`}
+                  >
+                    {mg.config.paused ? (
+                      <>
+                        <PlayCircle className="w-4 h-4" />
+                        Resume Paid Mono APIs
+                      </>
+                    ) : (
+                      <>
+                        <PauseCircle className="w-4 h-4" />
+                        Freeze Paid Mono APIs
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Daily Circuit Breaker Meter + Settings Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 pt-2 border-t border-[#0B3022]/10">
+              {/* Meter */}
+              <div className="rounded-xl bg-[#FAF7F0] border border-[#0B3022]/10 p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono font-bold uppercase text-[#0B3022]/70">
+                  <span>Daily Circuit Breaker ({mg.usage.dateKey})</span>
+                  <span className={mg.breakerTripped ? "text-red-700" : "text-[#0B3022]"}>
+                    {mg.usage.totalCalls} / {mg.config.dailyCallCap} calls
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-[#0B3022]/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-amber-500" : "bg-emerald-600"
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#0B3022]/70">
+                  <span>
+                    Est. spend today:{" "}
+                    <strong className="font-mono text-[#0B3022]">
+                      ₦{Math.round(mg.usage.estimatedCostNgn).toLocaleString("en-NG")}
+                    </strong>
+                  </span>
+                  {canMutate && mg.usage.totalCalls > 0 && (
+                    <button
+                      type="button"
+                      disabled={guardSaving}
+                      onClick={() =>
+                        updateGuard(
+                          { action: "reset_daily_counter" },
+                          "Resetting today's Mono circuit breaker counter..."
+                        )
+                      }
+                      className="font-mono font-bold text-[#0B3022] hover:text-red-700 underline cursor-pointer disabled:opacity-50"
+                    >
+                      Reset Today
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Anti-Bot Gate Toggle */}
+              <div className="rounded-xl bg-[#FAF7F0] border border-[#0B3022]/10 p-3.5 flex flex-col justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-mono font-bold uppercase text-[#0B3022]/70">
+                    Strict Anti-Bot Gate
+                  </p>
+                  <p className="text-xs text-[#0B3022]/75 mt-1">
+                    Require verified email &amp; block disposable email domains on paid Mono routes.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span
+                    className={`text-xs font-extrabold ${
+                      mg.config.requireVerifiedEmail ? "text-emerald-700" : "text-amber-700"
+                    }`}
+                  >
+                    {mg.config.requireVerifiedEmail ? "ENABLED" : "DISABLED"}
+                  </span>
+                  {canMutate && (
+                    <button
+                      type="button"
+                      disabled={guardSaving}
+                      onClick={() =>
+                        updateGuard(
+                          { requireVerifiedEmail: !mg.config.requireVerifiedEmail },
+                          "Updating anti-bot verified email gate..."
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-lg bg-white border border-[#0B3022]/20 hover:border-[#0B3022] text-[11px] font-bold text-[#0B3022] cursor-pointer disabled:opacity-50"
+                    >
+                      {mg.config.requireVerifiedEmail ? "Turn Off" : "Turn On"}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Cap & Alert Email Config */}
+              <div className="rounded-xl bg-[#FAF7F0] border border-[#0B3022]/10 p-3.5 space-y-2">
+                <p className="text-[11px] font-mono font-bold uppercase text-[#0B3022]/70">
+                  Cap &amp; Alert Destination
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="number"
+                    min={5}
+                    max={500}
+                    value={capInput}
+                    onChange={(e) => setCapInput(e.target.value)}
+                    disabled={!canMutate || guardSaving}
+                    aria-label="Daily Mono API Call Cap"
+                    className="col-span-1 rounded-lg bg-white border border-[#0B3022]/20 px-2.5 py-1.5 text-xs font-mono font-bold text-[#0B3022]"
+                  />
+                  <input
+                    type="email"
+                    value={alertEmailInput}
+                    onChange={(e) => setAlertEmailInput(e.target.value)}
+                    disabled={!canMutate || guardSaving}
+                    placeholder="Alert email"
+                    aria-label="Circuit Breaker Alert Email"
+                    className="col-span-2 rounded-lg bg-white border border-[#0B3022]/20 px-2.5 py-1.5 text-xs text-[#0B3022]"
+                  />
+                </div>
+                {canMutate && (
+                  <button
+                    type="button"
+                    disabled={guardSaving}
+                    onClick={() =>
+                      updateGuard(
+                        {
+                          dailyCallCap: Number(capInput),
+                          alertEmail: alertEmailInput.trim(),
+                        },
+                        "Saving daily cap & alert email..."
+                      )
+                    }
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    Save Cap &amp; Alert Email
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Forensic Recent Paid Calls Feed */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowRecentCalls((v) => !v)}
+                className="text-xs font-mono font-bold text-[#0B3022]/80 hover:text-[#0B3022] underline cursor-pointer"
+              >
+                {showRecentCalls
+                  ? "Hide Today's Paid Mono API Log"
+                  : `View Today's Paid Mono API Log (${mg.usage.recentEvents.length} recent calls)`}
+              </button>
+
+              {showRecentCalls && (
+                <div className="mt-2.5 overflow-x-auto rounded-xl border border-[#0B3022]/10 bg-white">
+                  {mg.usage.recentEvents.length === 0 ? (
+                    <p className="p-4 text-xs text-[#0B3022]/60 text-center">
+                      Zero billable Mono API calls recorded today ({mg.usage.dateKey}).
+                    </p>
+                  ) : (
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-[#FAF7F0] text-[#0B3022]/65 font-mono uppercase text-[10px] border-b border-[#0B3022]/10">
+                          <th className="px-3.5 py-2">Time</th>
+                          <th className="px-3.5 py-2">Endpoint</th>
+                          <th className="px-3.5 py-2">Actor</th>
+                          <th className="px-3.5 py-2">IP</th>
+                          <th className="px-3.5 py-2 text-right">Est. Cost</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#0B3022]/8">
+                        {mg.usage.recentEvents.map((ev, idx) => (
+                          <tr key={`${ev.at}-${idx}`}>
+                            <td className="px-3.5 py-2 font-mono text-[11px] text-[#0B3022]/70">
+                              {new Date(ev.at).toLocaleTimeString("en-NG")}
+                            </td>
+                            <td className="px-3.5 py-2 font-mono font-bold text-[#0B3022]">
+                              {ev.endpoint}
+                            </td>
+                            <td className="px-3.5 py-2 text-[#0B3022]/85">{ev.actor}</td>
+                            <td className="px-3.5 py-2 font-mono text-[11px] text-[#0B3022]/70">
+                              {ev.ip}
+                            </td>
+                            <td className="px-3.5 py-2 text-right font-mono font-bold text-[#0B3022]">
+                              ₦{ev.costNgn.toFixed(2)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Mono Key Readiness Strip (Booleans Only — Never Exposes Secrets) */}
       <div className="bg-white rounded-2xl border border-[#0B3022]/10 p-4 sm:p-5 shadow-xs">

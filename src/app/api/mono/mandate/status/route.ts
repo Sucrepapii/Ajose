@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { getClientIp } from "@/utils/rateLimit";
+import { enforceMonoGuard } from "@/utils/monoGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +21,29 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const mandateId = req.nextUrl.searchParams.get("mandateId") || user.user_metadata?.mono_mandate_id;
+    const ownMandateId = user.user_metadata?.mono_mandate_id;
+    const requestedMandateId = req.nextUrl.searchParams.get("mandateId");
+    if (requestedMandateId && (!ownMandateId || requestedMandateId !== ownMandateId)) {
+      return NextResponse.json(
+        { error: "Forbidden. You can only query your own Direct Debit mandate status." },
+        { status: 403 }
+      );
+    }
+    const mandateId = ownMandateId;
 
     if (!mandateId) {
       return NextResponse.json({ error: "Mandate ID required" }, { status: 400 });
+    }
+
+    const guard = await enforceMonoGuard({
+      endpoint: "mandate_status",
+      estimatedCostNgn: 0,
+      ip: getClientIp(req),
+      user,
+      billable: false,
+    });
+    if (!guard.allowed) {
+      return guard.errorResponse!;
     }
 
     const monoSecretKey = process.env.MONO_PAYMENTS_SECRET_KEY || process.env.MONO_SECRET_KEY;
@@ -34,7 +55,8 @@ export async function GET(req: NextRequest) {
       headers: {
         "mono-sec-key": monoSecretKey,
         "accept": "application/json"
-      }
+      },
+      signal: AbortSignal.timeout(15000),
     });
 
     const data = await monoRes.json();

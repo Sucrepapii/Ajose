@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { initiateMonoAccountReauth } from "@/utils/mono";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
+import { getClientIp } from "@/utils/rateLimit";
+import { enforceMonoGuard } from "@/utils/monoGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,15 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}));
-    const accountId = body.accountId || user.user_metadata?.mono_account_id;
+    // Strictly lock re-auth to the caller's own linked Mono Account ID (blocks IDOR)
+    const ownAccountId = user.user_metadata?.mono_account_id;
+    if (body.accountId && ownAccountId && body.accountId !== ownAccountId) {
+      return NextResponse.json(
+        { error: "Forbidden. You can only re-authorize your own linked bank account." },
+        { status: 403 }
+      );
+    }
+    const accountId = ownAccountId;
 
     if (!accountId) {
       return NextResponse.json(
@@ -36,6 +46,17 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 }
       );
+    }
+
+    const guard = await enforceMonoGuard({
+      endpoint: "reauth",
+      estimatedCostNgn: 32.25,
+      ip: getClientIp(req),
+      user,
+      billable: true,
+    });
+    if (!guard.allowed) {
+      return guard.errorResponse!;
     }
 
     const origin = req.nextUrl.origin || "https://ajose.ng";

@@ -4,6 +4,7 @@ import { getClientIp } from "@/utils/rateLimit";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
 import { verifyCaptchaToken, createCaptchaErrorResponse } from "@/utils/captcha";
 import { fetchMonoLookup, getMonoLookupCandidateKeys } from "@/utils/mono";
+import { enforceMonoGuard } from "@/utils/monoGuard";
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,6 +47,17 @@ export async function POST(req: NextRequest) {
 
     if (getMonoLookupCandidateKeys().length === 0) {
       return NextResponse.json({ error: "Mono configuration error." }, { status: 500 });
+    }
+
+    const guard = await enforceMonoGuard({
+      endpoint: "bvn_verify",
+      estimatedCostNgn: 10,
+      ip: clientIp,
+      user: authUser,
+      billable: true,
+    });
+    if (!guard.allowed) {
+      return guard.errorResponse!;
     }
 
     const payload: any = { method };

@@ -1,8 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { verifyIdentityWithMono } from "@/utils/mono";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
+import { getClientIp } from "@/utils/rateLimit";
+import { enforceMonoGuard } from "@/utils/monoGuard";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     const { createClient } = await import("@/utils/supabase/server");
     const supabaseServer = await createClient();
@@ -44,6 +46,17 @@ export async function POST(req: Request) {
     const quotaResult = consumeQuota("BVN_LOOKUP", `user:${user.id}`);
     if (!quotaResult.allowed) {
       return createQuotaExceededResponse(quotaResult);
+    }
+
+    const guard = await enforceMonoGuard({
+      endpoint: "verify_identity",
+      estimatedCostNgn: 53.75,
+      ip: getClientIp(req),
+      user,
+      billable: true,
+    });
+    if (!guard.allowed) {
+      return guard.errorResponse!;
     }
 
     let firstName = profile?.first_name || bodyFirst;

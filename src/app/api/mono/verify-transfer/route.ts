@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { verifyTransferWithMono } from "@/utils/mono";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
+import { getClientIp } from "@/utils/rateLimit";
+import { enforceMonoGuard } from "@/utils/monoGuard";
 
 export async function POST(req: NextRequest) {
   try {
@@ -34,6 +36,17 @@ export async function POST(req: NextRequest) {
     const quota = consumeQuota("MONO_VERIFY_TRANSFER", `user:${user.id}`);
     if (!quota.allowed) {
       return createQuotaExceededResponse(quota);
+    }
+
+    const guard = await enforceMonoGuard({
+      endpoint: "verify_transfer",
+      estimatedCostNgn: 32.25,
+      ip: getClientIp(req),
+      user,
+      billable: true,
+    });
+    if (!guard.allowed) {
+      return guard.errorResponse!;
     }
 
     // Fetch the admin of this group

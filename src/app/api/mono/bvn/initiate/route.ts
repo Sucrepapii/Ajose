@@ -5,6 +5,7 @@ import { getClientIp } from "@/utils/rateLimit";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
 import { verifyCaptchaToken, createCaptchaErrorResponse } from "@/utils/captcha";
 import { fetchMonoLookup, getMonoLookupCandidateKeys } from "@/utils/mono";
+import { enforceMonoGuard } from "@/utils/monoGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,18 @@ export async function POST(req: NextRequest) {
 
     if (getMonoLookupCandidateKeys().length === 0) {
       return NextResponse.json({ error: "Mono configuration error." }, { status: 500 });
+    }
+
+    // 4.5. Global Kill Switch, Verified-Email Anti-Bot Gate & DB-Backed Daily Circuit Breaker
+    const guard = await enforceMonoGuard({
+      endpoint: "bvn_initiate",
+      estimatedCostNgn: 53.75,
+      ip: clientIp,
+      user: authUser,
+      billable: true,
+    });
+    if (!guard.allowed) {
+      return guard.errorResponse!;
     }
 
     // 5. Call Live Mono v2 Identity Lookup API (auto-retries across all configured Lookup keys)

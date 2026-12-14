@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSuperAdminSession } from "@/utils/adminAuth";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { getMonoGuardSnapshot } from "@/utils/monoGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export async function GET() {
 
     const supabase = createAdminClient();
 
-    const [authUsersRes, dbUsersRes, failedTxsRes, pendingTxsRes] = await Promise.all([
+    const [authUsersRes, dbUsersRes, failedTxsRes, pendingTxsRes, monoGuard] = await Promise.all([
       supabase.auth.admin.listUsers({ page: 1, perPage: 1000 }),
       supabase
         .from("users")
@@ -51,6 +52,7 @@ export async function GET() {
         .eq("status", "pending")
         .order("created_at", { ascending: false })
         .limit(50),
+      getMonoGuardSnapshot(),
     ]);
 
     const dbUserMap = new Map((dbUsersRes.data || []).map((u: any) => [u.id, u]));
@@ -152,6 +154,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       envStatus,
+      monoGuard,
       mandateSummary,
       reauthList,
       awaitingList,

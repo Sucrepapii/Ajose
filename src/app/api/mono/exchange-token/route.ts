@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
+import { getClientIp } from "@/utils/rateLimit";
+import { enforceMonoGuard } from "@/utils/monoGuard";
 
 const usedExchangeCodes = new Set<string>();
 
@@ -28,6 +30,18 @@ export async function POST(req: NextRequest) {
     if (!quota.allowed) {
       return createQuotaExceededResponse(quota);
     }
+
+    const guard = await enforceMonoGuard({
+      endpoint: "exchange_token",
+      estimatedCostNgn: 32.25,
+      ip: getClientIp(req),
+      user,
+      billable: true,
+    });
+    if (!guard.allowed) {
+      return guard.errorResponse!;
+    }
+
     usedExchangeCodes.add(cleanCode);
     if (usedExchangeCodes.size > 500) usedExchangeCodes.clear();
 
