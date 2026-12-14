@@ -30,29 +30,30 @@ interface NavItem {
   exact?: boolean;
   badgeKey?: "activeGroups" | "monoAlerts" | "pendingPayouts" | "openReports";
   badgeTone?: "gold" | "red" | "amber";
+  tourClass?: string;
 }
 
 const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Overview",
     items: [
-      { href: "/admin", label: "Command Center", icon: LayoutDashboard, exact: true },
+      { href: "/admin", label: "Command Center", icon: LayoutDashboard, exact: true, tourClass: "admin-tour-overview" },
     ],
   },
   {
     label: "Money & Circles",
     items: [
       { href: "/admin/groups", label: "Circles Monitor", icon: Users, badgeKey: "activeGroups", badgeTone: "gold" },
-      { href: "/admin/mono", label: "Mono & Sweep Health", icon: Activity, badgeKey: "monoAlerts", badgeTone: "red" },
-      { href: "/admin/transactions", label: "Transactions & Payouts", icon: ArrowRightLeft, badgeKey: "pendingPayouts", badgeTone: "amber" },
+      { href: "/admin/mono", label: "Mono & Sweep Health", icon: Activity, badgeKey: "monoAlerts", badgeTone: "red", tourClass: "admin-tour-mono" },
+      { href: "/admin/transactions", label: "Transactions & Payouts", icon: ArrowRightLeft, badgeKey: "pendingPayouts", badgeTone: "amber", tourClass: "admin-tour-transactions" },
       { href: "/admin/defaults", label: "Risk & 15% Fines", icon: ShieldAlert },
-      { href: "/admin/table-funds", label: "Table Funds & Events", icon: PartyPopper },
+      { href: "/admin/table-funds", label: "Table Funds & Events", icon: PartyPopper, tourClass: "admin-tour-table-funds" },
     ],
   },
   {
     label: "Trust & Community",
     items: [
-      { href: "/admin/users", label: "User KYC & @Aliases", icon: UserCheck },
+      { href: "/admin/users", label: "User KYC & @Aliases", icon: UserCheck, tourClass: "admin-tour-users" },
       { href: "/admin/moderation", label: "Chat Moderation", icon: MessageSquareWarning, badgeKey: "openReports", badgeTone: "red" },
       { href: "/admin/feedback", label: "Feedback & Support", icon: HeartHandshake },
     ],
@@ -61,7 +62,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     label: "Governance",
     items: [
       { href: "/admin/team", label: "Admin Team & RBAC", icon: ShieldCheck },
-      { href: "/admin/audit", label: "Immutable Audit Log", icon: FileClock },
+      { href: "/admin/audit", label: "Immutable Audit Log", icon: FileClock, tourClass: "admin-tour-audit" },
     ],
   },
 ];
@@ -86,7 +87,7 @@ export function AdminSidebarNav({
     ? [
         {
           label: "Partner Event Desk",
-          items: [{ href: "/admin/table-funds", label: "Table Funds & Events", icon: PartyPopper }],
+          items: [{ href: "/admin/table-funds", label: "Table Funds & Events", icon: PartyPopper, tourClass: "admin-tour-table-funds" }],
         },
       ]
     : NAV_GROUPS;
@@ -128,7 +129,7 @@ export function AdminSidebarNav({
                 href={item.href}
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-150 ${
+                className={`${item.tourClass || ""} flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-150 ${
                   isActive
                     ? "bg-[#D4A843]/16 text-[#F3EEE3] border border-[#D4A843]/40 font-bold shadow-xs"
                     : "text-[#F3EEE3]/75 hover:text-[#F3EEE3] hover:bg-[#F3EEE3]/[0.07] font-medium border border-transparent"

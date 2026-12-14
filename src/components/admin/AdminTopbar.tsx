@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Search, Zap, RefreshCw } from "lucide-react";
 import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
+import { triggerAdminEzinneTourReplay } from "@/components/admin/AdminEzinneWalkthrough";
 
 export function AdminTopbar({ displayRole }: { displayRole: string }) {
   const { openOmnisearch, sweepSuccessRate, refreshBadges } = useAdminWorkspace();
@@ -47,7 +48,7 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
         <button
           type="button"
           onClick={openOmnisearch}
-          className="flex-1 max-w-3xl flex items-center justify-between gap-3 h-10 px-3.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/15 hover:border-[#0B3022]/40 text-xs sm:text-sm text-[#0B3022]/55 transition text-left cursor-pointer"
+          className="admin-tour-omnisearch flex-1 max-w-3xl flex items-center justify-between gap-3 h-10 px-3.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/15 hover:border-[#0B3022]/40 text-xs sm:text-sm text-[#0B3022]/55 transition text-left cursor-pointer"
         >
           <span className="flex items-center gap-2 truncate">
             <Search className="w-4 h-4 text-[#0B3022]/55 shrink-0" />
@@ -86,6 +87,20 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
             )}
           </>
         )}
+
+        <button
+          type="button"
+          onClick={triggerAdminEzinneTourReplay}
+          title="Replay Ezinne's 3D Admin Orientation"
+          className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-[#FAF7F0] hover:bg-[#F3EEE3] border border-[#0B3022]/15 hover:border-[#D4A843] text-[#0B3022] text-xs font-bold transition cursor-pointer"
+        >
+          <img
+            src="/guide/ezinne-avatar.webp"
+            alt="Ezinne"
+            className="w-6 h-6 rounded-full object-cover ring-1 ring-[#D4A843]"
+          />
+          <span className="hidden sm:inline">Ezinne Guide</span>
+        </button>
 
         <span className="text-[10px] sm:text-xs font-mono text-[#0B3022] bg-[#D4A843]/20 border border-[#D4A843]/40 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
           {displayRole === "Event Partner" ? "Event Partner" : displayRole}

@@ -30,6 +30,15 @@ export async function POST(req: NextRequest) {
       updates.concierge_celebrated_100 = body.celebrated100;
     }
 
+    if (typeof body.adminTourCompleted === "boolean") {
+      updates.admin_onboarding_tour_v1_completed = body.adminTourCompleted;
+      updates.admin_onboarding_tour_v1_updated_at = new Date().toISOString();
+    }
+
+    if (typeof body.adminDockDismissed === "boolean") {
+      updates.admin_concierge_dock_dismissed = body.adminDockDismissed;
+    }
+
     if (typeof body.seenTip === "string" && /^[a-z0-9_-]{2,40}$/i.test(body.seenTip)) {
       const prevTips = Array.isArray(existingMeta.ezinne_seen_tips)
         ? (existingMeta.ezinne_seen_tips as string[])

@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
 import { getSuperAdminSession } from "@/utils/adminAuth";
+import { createClient } from "@/utils/supabase/server";
 import { AdminSidebarNav } from "@/components/admin/AdminSidebarNav";
 import { AdminAutoLogout } from "@/components/admin/AdminAutoLogout";
 import { AdminWorkspaceProvider } from "@/components/admin/AdminWorkspaceContext";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
+import { AdminEzinneWalkthrough } from "@/components/admin/AdminEzinneWalkthrough";
+import { AdminEzinneDock } from "@/components/admin/AdminEzinneDock";
 import { ShieldAlert, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
@@ -52,10 +55,30 @@ export default async function AdminDashboardLayout({
   const adminName = profile?.first_name || user.email?.split("@")[0] || "Operations Admin";
   const displayRole = role || (isSuperAdmin ? "Super Admin" : "Staff");
 
+  // Load cross-device Ezinne admin orientation state from Supabase Auth user_metadata
+  let adminTourCompleted = false;
+  let adminDockDismissed = false;
+  try {
+    const supabase = await createClient();
+    const { data: authData } = await supabase.auth.getUser();
+    const meta = authData?.user?.user_metadata || {};
+    adminTourCompleted = Boolean(meta.admin_onboarding_tour_v1_completed);
+    adminDockDismissed = Boolean(meta.admin_concierge_dock_dismissed);
+  } catch {}
+
   return (
     <AdminWorkspaceProvider adminRole={displayRole} isSuperAdmin={isSuperAdmin}>
       <div className="min-h-screen w-full lg:h-screen lg:overflow-hidden bg-[#F4F0E8] flex flex-col lg:flex-row font-sans text-[#0B3022]">
         <AdminAutoLogout />
+        <AdminEzinneWalkthrough
+          adminName={adminName}
+          adminRole={displayRole}
+          initialCompleted={adminTourCompleted}
+        />
+        <AdminEzinneDock
+          adminRole={displayRole}
+          initialDismissed={adminDockDismissed}
+        />
         <AdminSidebarNav
           adminEmail={user.email || ""}
           adminName={adminName}
