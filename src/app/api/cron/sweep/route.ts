@@ -379,8 +379,18 @@ async function handleSweep(req: NextRequest) {
             let isPendingConfirmation = false;
             let debitMessage = "";
 
-            // Resolve member mandate ID: check database record, then Supabase Auth user_metadata
-            const mandateId = (member as any).mono_mandate_id || (userProfile as any)?.mono_mandate_id || memberAuthUser?.user_metadata?.mono_mandate_id;
+            // Resolve member mandate ID: skip cancelled/revoked/expired mandates so we never debit a dead mandate
+            const storedMandateStatus = String(memberAuthUser?.user_metadata?.mono_mandate_status || "").toLowerCase();
+            const isMandateCancelled =
+              storedMandateStatus === "cancelled" ||
+              storedMandateStatus === "canceled" ||
+              storedMandateStatus === "revoked" ||
+              storedMandateStatus === "expired" ||
+              storedMandateStatus === "rejected";
+
+            const mandateId = isMandateCancelled
+              ? null
+              : ((member as any).mono_mandate_id || (userProfile as any)?.mono_mandate_id || memberAuthUser?.user_metadata?.mono_mandate_id);
 
             // PRE-DEBIT ATOMIC LOCK: Reserve an in-flight transaction row BEFORE calling Mono
             // Prevents overlapping cron runs or double-clicks from double-debiting a member!

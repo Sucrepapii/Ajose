@@ -423,6 +423,77 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true, status: "mandate_approved" });
     }
 
+    // 3b. Safeguard 2: Handle Mandate Cancellation / Revocation / Expiry
+    if (
+      event === "mandate.cancelled" ||
+      event === "mandate.canceled" ||
+      event === "mandate.revoked" ||
+      event === "mandate.expired" ||
+      event === "mandate.rejected" ||
+      event === "mono.events.mandate.cancelled" ||
+      event === "mono.events.mandate.canceled" ||
+      event === "mono.events.mandate.revoked" ||
+      event === "mono.events.mandate.expired"
+    ) {
+      const mandateId = data.id || data.mandate_id;
+      const ref = data.reference;
+      const email = data.customer?.email || data.email;
+      const accountNumber = data.account_number || data.account?.account_number;
+      const normalizedStatus = event.includes("revoked")
+        ? "revoked"
+        : event.includes("expired")
+        ? "expired"
+        : event.includes("rejected")
+        ? "rejected"
+        : "cancelled";
+
+      try {
+        const matchedUser = await findUserByMonoIdentity(supabase, {
+          mandateId,
+          reference: ref,
+          email,
+          accountNumber,
+        });
+
+        if (matchedUser) {
+          const currentStoredMandateId = matchedUser.user_metadata?.mono_mandate_id;
+          // Only mark cancelled if this event is for the user's CURRENT stored mandate
+          // (never let an old/probe mandate cancellation wipe out a newer active mandate!)
+          const matchesActiveMandate =
+            !currentStoredMandateId || !mandateId || currentStoredMandateId === mandateId;
+
+          if (matchesActiveMandate) {
+            const alreadyInactive = matchedUser.user_metadata?.mono_mandate_status === normalizedStatus &&
+              matchedUser.user_metadata?.mono_mandate_approved === false;
+
+            await supabase.auth.admin.updateUserById(matchedUser.id, {
+              user_metadata: {
+                ...matchedUser.user_metadata,
+                mono_mandate_status: normalizedStatus,
+                mono_mandate_approved: false,
+                mono_mandate_ready_to_debit: false,
+                mono_mandate_url: null,
+                mono_mandate_cancelled_at: new Date().toISOString(),
+              },
+            });
+
+            if (!alreadyInactive) {
+              await supabase.from("notifications").insert({
+                user_id: matchedUser.id,
+                title: "⚠️ Direct Debit Mandate Cancelled",
+                message: `Your NIBSS Direct Debit Mandate was ${normalizedStatus}. Please re-authorize your mandate in Profile & Bank Settings before your next circle turn to avoid missed contributions.`,
+                type: "warning",
+              });
+            }
+          }
+        }
+      } catch (cancelErr) {
+        console.error("[Mono Webhook] Error handling mandate cancellation:", cancelErr);
+      }
+
+      return NextResponse.json({ received: true, status: `mandate_${normalizedStatus}` });
+    }
+
     // 4. Handle Account Updated & Re-authorisation Requirements (scales beyond 100 users!)
     if (
       event === "account_updated" ||

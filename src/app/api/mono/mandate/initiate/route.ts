@@ -64,13 +64,30 @@ export async function POST(req: NextRequest) {
     }
 
     const forceFresh = body.force === true || req.nextUrl.searchParams.get("force") === "true";
+    const replaceExisting = body.replaceExisting === true;
 
-    // Cost Control: Check for existing unexpired mandate created in the last 30 minutes (unless force is requested)
+    // Safeguard 1: Block accidental duplicate mandate creation when user already has an approved mandate
     const existingMandateId = targetUser.user_metadata?.mono_mandate_id;
     const existingMandateUrl = targetUser.user_metadata?.mono_mandate_url;
     const existingStatus = targetUser.user_metadata?.mono_mandate_status;
+    const existingApproved =
+      existingStatus === "approved" ||
+      existingStatus === "active" ||
+      targetUser.user_metadata?.mono_mandate_approved === true;
     const existingUpdatedAt = targetUser.user_metadata?.mono_mandate_updated_at;
 
+    if (!replaceExisting && existingMandateId && existingApproved) {
+      return NextResponse.json({
+        success: true,
+        alreadyApproved: true,
+        mandateId: existingMandateId,
+        status: "approved",
+        message:
+          "Your bank already has an active approved Direct Debit mandate on Àjọṣe. No duplicate mandate was created.",
+      });
+    }
+
+    // Cost Control: Check for existing unexpired mandate created in the last 30 minutes (unless force is requested)
     if (
       !forceFresh &&
       existingMandateId &&

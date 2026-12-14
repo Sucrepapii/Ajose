@@ -74,6 +74,14 @@ export function AuthorizeGroupMandateClient({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to initiate mandate");
 
+      if (data.alreadyApproved) {
+        setMandateId(data.mandateId || mandateId);
+        setMandateStatus("approved");
+        toast.success(data.message || "Your Direct Debit mandate is already approved!", { id: toastId });
+        router.refresh();
+        return;
+      }
+
       setMandateId(data.mandateId);
       setMandateUrl(data.monoUrl);
       setMandateStatus("awaiting_authorization");
