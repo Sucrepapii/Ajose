@@ -9,6 +9,19 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  // 1b. Public marketing & feedback pages never need a blocking remote Supabase Auth round-trip
+  const requiresAuthCheck =
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/admin") ||
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname.startsWith("/invite") ||
+    pathname.startsWith("/auth");
+
+  if (!requiresAuthCheck) {
+    return NextResponse.next({ request });
+  }
+
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = allCookies.some(
     (c) => c.name.startsWith("sb-") || c.name.includes("auth-token")

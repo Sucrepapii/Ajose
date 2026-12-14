@@ -39,11 +39,14 @@ export default function FeedbackPage() {
     if (!category || !message) return;
 
     setIsSubmitting(true);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     
     try {
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ 
           category, 
           message,
@@ -54,7 +57,7 @@ export default function FeedbackPage() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
         toast.success(data.message || "Thank you! Your feedback has been submitted successfully.");
@@ -63,9 +66,17 @@ export default function FeedbackPage() {
       } else {
         throw new Error(data.error || "Failed to submit feedback");
       }
-    } catch (error: any) {
-      toast.error(error.message || "Something went wrong. Please try again later.");
+    } catch (error: unknown) {
+      const isAbort = error instanceof Error && error.name === "AbortError";
+      toast.error(
+        isAbort
+          ? "Request timed out. Please check your connection and try again."
+          : error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again later."
+      );
     } finally {
+      clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };

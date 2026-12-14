@@ -19,8 +19,12 @@ export default async function AdminFeedbackPage() {
   const supabase = createAdminClient();
   const { data: dbItems, error } = await supabase
     .from("feedback")
-    .select("*")
-    .order("created_at", { ascending: false });
+    .select(
+      "id, name, email, category, message, rating, source_url, is_featured, featured_quote, featured_author, featured_role, country_code, location, created_at"
+    )
+    .not("category", "in", '("owambe_table","Newsletter Dispatch Log","Newsletter Subscription")')
+    .order("created_at", { ascending: false })
+    .limit(200);
 
   if (error) {
     console.error("Failed to load feedback from Supabase:", error);

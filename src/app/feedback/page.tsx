@@ -1,7 +1,7 @@
 "use client";
 
 import { getSecurityProofToken } from "@/components/SecurityCaptcha";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { toast } from "sonner";
@@ -30,6 +30,18 @@ export default function FeedbackPage() {
   const [location, setLocation] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const preloadedTokenRef = useRef<string>("");
+
+  // Pre-fetch anti-bot security proof token on mount so Submit has zero extra round-trip
+  useEffect(() => {
+    let active = true;
+    getSecurityProofToken().then((t) => {
+      if (active && t) preloadedTokenRef.current = t;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeCategoryObj = CATEGORIES.find(c => c.id === selectedCategory) || CATEGORIES[0];
 
@@ -41,15 +53,20 @@ export default function FeedbackPage() {
     }
 
     setIsSubmitting(true);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
-      const captchaToken = await getSecurityProofToken();
+      const captchaToken = preloadedTokenRef.current || (await getSecurityProofToken());
+      preloadedTokenRef.current = "";
+
       const res = await fetch("/api/feedback", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          "x-captcha-token": captchaToken
+          "x-captcha-token": captchaToken,
         },
+        signal: controller.signal,
         body: JSON.stringify({
           category: selectedCategory,
           rating,
@@ -62,17 +79,33 @@ export default function FeedbackPage() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
         setIsSuccess(true);
         toast.success(data.message || "Feedback submitted successfully.");
+        // Warm a fresh token for any follow-up note
+        getSecurityProofToken().then((t) => {
+          if (t) preloadedTokenRef.current = t;
+        });
       } else {
+        // Refresh token if expired/rejected so user can retry immediately
+        getSecurityProofToken().then((t) => {
+          if (t) preloadedTokenRef.current = t;
+        });
         throw new Error(data.error || "Failed to submit feedback.");
       }
-    } catch (err: any) {
-      toast.error(err.message || "An unexpected error occurred. Please try again.");
+    } catch (err: unknown) {
+      const isAbort = err instanceof Error && err.name === "AbortError";
+      toast.error(
+        isAbort
+          ? "Request timed out. Please check your connection and try again."
+          : err instanceof Error
+          ? err.message
+          : "An unexpected error occurred. Please try again."
+      );
     } finally {
+      clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };
