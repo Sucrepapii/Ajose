@@ -19,6 +19,7 @@ import {
   MessageSquareWarning,
   FileClock,
   Search,
+  BookOpen,
 } from "lucide-react";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
@@ -55,6 +56,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { href: "/admin/users", label: "User KYC & @Aliases", icon: UserCheck, tourClass: "admin-tour-users" },
       { href: "/admin/moderation", label: "Chat Moderation", icon: MessageSquareWarning, badgeKey: "openReports", badgeTone: "red" },
+      { href: "/admin/blog", label: "Blog & Newsletter", icon: BookOpen },
       { href: "/admin/feedback", label: "Feedback & Support", icon: HeartHandshake },
     ],
   },

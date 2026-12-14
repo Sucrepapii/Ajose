@@ -10,7 +10,7 @@ import { assertSuperAdminAccess } from "@/utils/security/idorGuard";
 export const dynamic = "force-dynamic";
 
 const INTERNAL_FEEDBACK_CATEGORIES =
-  '("owambe_table","Newsletter Dispatch Log","Newsletter Subscription")';
+  '("owambe_table","Newsletter Dispatch Log","Newsletter Subscription","blog_post")';
 
 function escapeHtml(value: string): string {
   return String(value || "")

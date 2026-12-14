@@ -22,7 +22,7 @@ export default async function AdminFeedbackPage() {
     .select(
       "id, name, email, category, message, rating, source_url, is_featured, featured_quote, featured_author, featured_role, country_code, location, created_at"
     )
-    .not("category", "in", '("owambe_table","Newsletter Dispatch Log","Newsletter Subscription")')
+    .not("category", "in", '("owambe_table","Newsletter Dispatch Log","Newsletter Subscription","blog_post")')
     .order("created_at", { ascending: false })
     .limit(200);
 
