@@ -302,32 +302,46 @@ export function AdminEzinneWalkthrough({
   }, [isOpen, stepIndex, activeStep.selector]);
 
   const getDesktopCardStyle = (): React.CSSProperties => {
-    if (!spotlight || isCompact) return {};
+    if (!spotlight || isCompact || typeof window === "undefined") return {};
 
-    // If spotlight is in the topbar (like Ctrl+K omnisearch), anchor right below it
+    const cardWidth = Math.min(404, window.innerWidth - 32);
+    const estTotalHeight = 445; // Ezinne pop-out + card body
+    const safeMargin = 16;
+
+    // If spotlight is in the topbar (like Ctrl+K omnisearch), anchor cleanly below it without clipping bottom
     if (spotlight.top < 90 && spotlight.left > 240) {
-      const idealLeft = Math.min(
-        Math.max(296, spotlight.left + 20),
-        window.innerWidth - 430
+      const idealLeft = Math.max(
+        safeMargin,
+        Math.min(Math.max(288, spotlight.left + 12), window.innerWidth - cardWidth - safeMargin)
       );
-      const idealTop = Math.min(spotlight.top + spotlight.height + 92, window.innerHeight - 360);
+      const idealTop = Math.max(
+        safeMargin,
+        Math.min(spotlight.top + spotlight.height + 16, window.innerHeight - estTotalHeight - safeMargin)
+      );
       return {
         position: "fixed",
         left: `${idealLeft}px`,
         top: `${idealTop}px`,
+        width: `${cardWidth}px`,
+        maxHeight: `calc(100dvh - ${safeMargin * 2}px)`,
       };
     }
 
-    // Otherwise spotlight is in the left admin sidebar -> anchor cleanly to its right
-    const idealLeft = Math.min(spotlight.left + spotlight.width + 28, window.innerWidth - 430);
-    const idealTop = Math.min(
-      Math.max(120, spotlight.top - 52),
-      window.innerHeight - 360
+    // Otherwise spotlight is in the left admin sidebar -> anchor cleanly to its right, clamped within viewport
+    const idealLeft = Math.max(
+      safeMargin,
+      Math.min(spotlight.left + spotlight.width + 24, window.innerWidth - cardWidth - safeMargin)
+    );
+    const idealTop = Math.max(
+      safeMargin,
+      Math.min(spotlight.top - 96, window.innerHeight - estTotalHeight - safeMargin)
     );
     return {
       position: "fixed",
       left: `${idealLeft}px`,
       top: `${idealTop}px`,
+      width: `${cardWidth}px`,
+      maxHeight: `calc(100dvh - ${safeMargin * 2}px)`,
     };
   };
 
@@ -343,7 +357,7 @@ export function AdminEzinneWalkthrough({
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-[110] pointer-events-auto"
+          className="fixed inset-0 z-[120] pointer-events-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Ezinne Admin Ops v2 3D Orientation"
@@ -406,15 +420,15 @@ export function AdminEzinneWalkthrough({
           <div
             className={
               !spotlight || isCompact
-                ? "fixed inset-0 flex items-end lg:items-center justify-center p-4 pb-6 lg:p-6 pointer-events-none"
+                ? "fixed inset-0 flex items-center justify-center p-3 sm:p-6 overflow-y-auto pointer-events-none"
                 : "pointer-events-none"
             }
           >
             <motion.div
               key={activeStep.id}
-              initial={{ opacity: 0, y: 24, scale: 0.94 }}
+              initial={{ opacity: 0, y: 20, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.95 }}
+              exit={{ opacity: 0, y: 14, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 320, damping: 26 }}
               style={{
                 ...getDesktopCardStyle(),
@@ -422,12 +436,12 @@ export function AdminEzinneWalkthrough({
               }}
               onPointerMove={handleCardPointerMove}
               onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
-              className="pointer-events-auto relative w-full max-w-[404px] mt-24 lg:mt-0"
+              className="pointer-events-auto relative w-full max-w-[404px] my-auto overflow-y-auto no-scrollbar"
             >
-              {/* Ezinne 3D Pop-Out */}
+              {/* Ezinne 3D Pop-Out (sized so Gele + card always fit inside viewport cleanly) */}
               <motion.div
                 animate={{
-                  y: [0, -6, 0],
+                  y: [0, -5, 0],
                   rotateX: tilt.rx,
                   rotateY: tilt.ry,
                 }}
@@ -436,18 +450,18 @@ export function AdminEzinneWalkthrough({
                   rotateX: { type: "spring", stiffness: 200, damping: 20 },
                   rotateY: { type: "spring", stiffness: 200, damping: 20 },
                 }}
-                className="relative z-20 flex justify-center -mb-14 pointer-events-none select-none"
+                className="relative z-20 flex justify-center -mb-11 sm:-mb-12 pt-1 pointer-events-none select-none"
               >
-                <div className="absolute bottom-8 w-36 h-36 rounded-full bg-[#D4A843]/25 blur-2xl" />
+                <div className="absolute bottom-6 w-32 h-32 rounded-full bg-[#D4A843]/25 blur-2xl" />
                 <img
                   src={activeStep.pose}
                   alt={activeStep.poseAlt}
-                  className="relative h-44 sm:h-48 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+                  className="relative h-32 sm:h-40 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
                 />
               </motion.div>
 
               {/* Emerald & Gold Control Plane Card */}
-              <div className="relative z-10 rounded-[24px] bg-gradient-to-b from-[#0E3D2B] to-[#082419] border border-[#D4A843]/60 shadow-[0_24px_60px_rgba(0,0,0,0.55)] pt-16 px-6 pb-5 text-[#F3EEE3]">
+              <div className="relative z-10 rounded-[24px] bg-gradient-to-b from-[#0E3D2B] to-[#082419] border border-[#D4A843]/60 shadow-[0_24px_60px_rgba(0,0,0,0.55)] pt-13 sm:pt-14 px-5 sm:px-6 pb-4 sm:pb-5 text-[#F3EEE3]">
                 <button
                   type="button"
                   onClick={closeTour}

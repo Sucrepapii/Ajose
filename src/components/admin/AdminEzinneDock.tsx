@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -18,8 +18,6 @@ import {
 } from "lucide-react";
 import { triggerAdminEzinneTourReplay } from "@/components/admin/AdminEzinneWalkthrough";
 import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
-
-const ADMIN_DOCK_DISMISSED_KEY = "ajose_admin_ezinne_dock_dismissed";
 
 const ROLE_SUMMARIES: Record<string, string> = {
   "Super Admin":
@@ -41,35 +39,11 @@ export interface AdminEzinneDockProps {
 
 export function AdminEzinneDock({
   adminRole,
-  initialDismissed = false,
 }: AdminEzinneDockProps) {
   const [expanded, setExpanded] = useState(false);
-  const [dismissed, setDismissed] = useState(initialDismissed);
   const { openOmnisearch } = useAdminWorkspace();
 
   const isEventPartner = adminRole === "Event Partner";
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (localStorage.getItem(ADMIN_DOCK_DISMISSED_KEY) === "true") {
-      setDismissed(true);
-    }
-  }, []);
-
-  const handleHideDock = () => {
-    setExpanded(false);
-    setDismissed(true);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(ADMIN_DOCK_DISMISSED_KEY, "true");
-    }
-    fetch("/api/user/onboarding", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ adminDockDismissed: true }),
-    }).catch(() => {});
-  };
-
-  if (dismissed) return null;
 
   const roleSummary =
     ROLE_SUMMARIES[adminRole] ||
@@ -117,7 +91,7 @@ export function AdminEzinneDock({
       ];
 
   return (
-    <div className="fixed right-4 bottom-4 lg:right-6 lg:bottom-6 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
+    <div className="fixed right-3 bottom-4 lg:right-6 lg:bottom-6 z-[60] flex flex-col items-end gap-2.5 max-w-[calc(100vw-1.5rem)] pointer-events-none">
       <AnimatePresence>
         {expanded && (
           <motion.div
@@ -125,7 +99,7 @@ export function AdminEzinneDock({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 340, damping: 28 }}
-            className="pointer-events-auto w-[320px] sm:w-[348px] rounded-2xl bg-[#FAF7F0] border border-[#0B3022]/15 shadow-[0_20px_50px_rgba(11,48,34,0.28)] overflow-hidden"
+            className="pointer-events-auto w-[min(348px,calc(100vw-1.5rem))] max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl bg-[#FAF7F0] border border-[#0B3022]/15 shadow-[0_20px_50px_rgba(11,48,34,0.28)]"
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-[#0B3022] to-[#114531] px-4 py-3.5 flex items-center justify-between gap-3 border-b border-[#D4A843]/40">
@@ -229,14 +203,6 @@ export function AdminEzinneDock({
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Replay Admin 3D Tour</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleHideDock}
-                className="px-3 py-2 rounded-xl border border-[#0B3022]/15 text-[#0B3022]/70 hover:text-[#0B3022] hover:bg-[#0B3022]/5 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                Hide
               </button>
             </div>
           </motion.div>

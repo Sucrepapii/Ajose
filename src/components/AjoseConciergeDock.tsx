@@ -25,7 +25,6 @@ export interface EzinneConciergeProps {
   initialCelebrated100?: boolean;
 }
 
-const DOCK_DISMISSED_KEY = "ajose_ezinne_dock_dismissed";
 const CELEBRATED_KEY = "ajose_ezinne_celebrated_100";
 
 export function AjoseConciergeDock({
@@ -35,11 +34,9 @@ export function AjoseConciergeDock({
   bankLinked,
   mandateApproved,
   hasCircle,
-  initialDismissed = false,
   initialCelebrated100 = false,
 }: EzinneConciergeProps) {
   const [expanded, setExpanded] = useState(false);
-  const [dismissed, setDismissed] = useState(initialDismissed);
   const [showConfetti, setShowConfetti] = useState(false);
 
   const milestones = useMemo(
@@ -81,14 +78,6 @@ export function AjoseConciergeDock({
   const allComplete = completedCount === totalCount;
   const progressPct = Math.round((completedCount / totalCount) * 100);
 
-  // Sync local dismissal fallback on mount (only hide if allComplete AND dismissed)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (allComplete && localStorage.getItem(DOCK_DISMISSED_KEY) === "true") {
-      setDismissed(true);
-    }
-  }, [allComplete]);
-
   // One-time 100% Setup Celebration with Ezinne!
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -112,31 +101,13 @@ export function AjoseConciergeDock({
     return () => clearTimeout(t);
   }, [allComplete, initialCelebrated100, firstName]);
 
-  const handleDismissDock = () => {
-    setExpanded(false);
-    setDismissed(true);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(DOCK_DISMISSED_KEY, "true");
-    }
-    fetch("/api/user/onboarding", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dockDismissed: true }),
-    }).catch(() => {});
-  };
-
-  // Never overlap AliasEnforcementModal
-  if (needsAliasSetup) return null;
-  // Once 100% complete and explicitly dismissed, stay tucked away cleanly
-  if (allComplete && dismissed) return null;
-
   // SVG progress ring geometry
   const radius = 14;
   const circumference = 2 * Math.PI * radius;
   const strokeOffset = circumference * (1 - progressPct / 100);
 
   return (
-    <div className="fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-6 md:bottom-6 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
+    <div className="fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-6 md:bottom-6 z-[60] flex flex-col items-end gap-2.5 max-w-[calc(100vw-1.5rem)] pointer-events-none">
       {/* Subtle 100% Gold Confetti Particles */}
       <AnimatePresence>
         {showConfetti && (
@@ -184,7 +155,7 @@ export function AjoseConciergeDock({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 340, damping: 28 }}
-            className="pointer-events-auto w-[310px] sm:w-[332px] rounded-2xl bg-[#FAF7F0] border border-[#0B3022]/15 shadow-[0_20px_50px_rgba(11,48,34,0.28)] overflow-hidden"
+            className="pointer-events-auto w-[min(332px,calc(100vw-1.5rem))] max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-2xl bg-[#FAF7F0] border border-[#0B3022]/15 shadow-[0_20px_50px_rgba(11,48,34,0.28)]"
           >
             {/* Header with Ezinne */}
             <div className="bg-gradient-to-r from-[#0B3022] to-[#114531] px-4 py-3.5 flex items-center justify-between gap-3 border-b border-[#D4A843]/40">
@@ -275,16 +246,6 @@ export function AjoseConciergeDock({
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Replay 3D Tour</span>
               </button>
-
-              {allComplete && (
-                <button
-                  type="button"
-                  onClick={handleDismissDock}
-                  className="px-3 py-2 rounded-xl border border-[#0B3022]/15 text-[#0B3022]/70 hover:text-[#0B3022] hover:bg-[#0B3022]/5 text-xs font-semibold transition-colors"
-                >
-                  Hide
-                </button>
-              )}
             </div>
           </motion.div>
         )}

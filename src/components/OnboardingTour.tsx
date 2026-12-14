@@ -243,21 +243,30 @@ export function OnboardingTour({
     };
   }, [isOpen, stepIndex, isMobile, activeStep.desktopSelector, activeStep.mobileSelector]);
 
-  // Compute smart card placement on desktop so it sits cleanly next to sidebar spotlight or centered
+  // Compute smart viewport-clamped card placement on desktop so Ezinne's Gele & buttons NEVER clip
   const getDesktopCardStyle = (): React.CSSProperties => {
-    if (!spotlight || isMobile) {
+    if (!spotlight || isMobile || typeof window === "undefined") {
       return {};
     }
-    // Sidebar links sit on the left (~x: 16..240) — place the floating card right beside the highlighted link!
-    const idealLeft = Math.min(spotlight.left + spotlight.width + 28, window.innerWidth - 430);
-    const idealTop = Math.min(
-      Math.max(120, spotlight.top - 56),
-      window.innerHeight - 360
+    const cardWidth = Math.min(390, window.innerWidth - 32);
+    const estTotalHeight = 435; // Ezinne pop-out + card body
+    const safeMargin = 16;
+
+    const idealLeft = Math.max(
+      safeMargin,
+      Math.min(spotlight.left + spotlight.width + 24, window.innerWidth - cardWidth - safeMargin)
     );
+    const idealTop = Math.max(
+      safeMargin,
+      Math.min(spotlight.top - 96, window.innerHeight - estTotalHeight - safeMargin)
+    );
+
     return {
       position: "fixed",
       left: `${idealLeft}px`,
       top: `${idealTop}px`,
+      width: `${cardWidth}px`,
+      maxHeight: `calc(100dvh - ${safeMargin * 2}px)`,
       transform: "none",
     };
   };
@@ -274,7 +283,7 @@ export function OnboardingTour({
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-[100] pointer-events-auto"
+          className="fixed inset-0 z-[120] pointer-events-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Ezinne Àjọṣe 3D Walkthrough"
@@ -337,15 +346,15 @@ export function OnboardingTour({
           <div
             className={
               !spotlight || isMobile
-                ? "fixed inset-0 flex items-end md:items-center justify-center p-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:p-6 pointer-events-none"
+                ? "fixed inset-0 flex items-center justify-center p-3 sm:p-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6 overflow-y-auto pointer-events-none"
                 : "pointer-events-none"
             }
           >
             <motion.div
               key={activeStep.id}
-              initial={{ opacity: 0, y: 24, scale: 0.94 }}
+              initial={{ opacity: 0, y: 20, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.95 }}
+              exit={{ opacity: 0, y: 14, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 320, damping: 26 }}
               style={{
                 ...getDesktopCardStyle(),
@@ -353,12 +362,12 @@ export function OnboardingTour({
               }}
               onPointerMove={handleCardPointerMove}
               onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
-              className="pointer-events-auto relative w-full max-w-[390px] mt-24 md:mt-0"
+              className="pointer-events-auto relative w-full max-w-[390px] my-auto overflow-y-auto no-scrollbar"
             >
-              {/* Ezinne 3D Character Pop-Out */}
+              {/* Ezinne 3D Character Pop-Out (sized to always fit within short laptop & mobile viewports) */}
               <motion.div
                 animate={{
-                  y: [0, -6, 0],
+                  y: [0, -5, 0],
                   rotateX: tilt.rx,
                   rotateY: tilt.ry,
                 }}
@@ -367,19 +376,19 @@ export function OnboardingTour({
                   rotateX: { type: "spring", stiffness: 200, damping: 20 },
                   rotateY: { type: "spring", stiffness: 200, damping: 20 },
                 }}
-                className="relative z-20 flex justify-center -mb-14 pointer-events-none select-none"
+                className="relative z-20 flex justify-center -mb-11 sm:-mb-12 pt-1 pointer-events-none select-none"
               >
                 {/* Soft golden back-glow behind Ezinne */}
-                <div className="absolute bottom-8 w-36 h-36 rounded-full bg-[#D4A843]/25 blur-2xl" />
+                <div className="absolute bottom-6 w-32 h-32 rounded-full bg-[#D4A843]/25 blur-2xl" />
                 <img
                   src={activeStep.pose}
                   alt={activeStep.poseAlt}
-                  className="relative h-44 sm:h-48 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+                  className="relative h-32 sm:h-40 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
                 />
               </motion.div>
 
               {/* Luxury Emerald & Gold Glass Card */}
-              <div className="relative z-10 rounded-[24px] bg-gradient-to-b from-[#0E3D2B] to-[#082419] border border-[#D4A843]/60 shadow-[0_24px_60px_rgba(0,0,0,0.55)] pt-16 px-6 pb-5 text-[#F3EEE3]">
+              <div className="relative z-10 rounded-[24px] bg-gradient-to-b from-[#0E3D2B] to-[#082419] border border-[#D4A843]/60 shadow-[0_24px_60px_rgba(0,0,0,0.55)] pt-13 sm:pt-14 px-5 sm:px-6 pb-4 sm:pb-5 text-[#F3EEE3]">
                 {/* Close button */}
                 <button
                   type="button"
