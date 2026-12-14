@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { initiateMonoAccountReauth } from "@/utils/mono";
+import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,11 @@ export async function POST(req: NextRequest) {
 
     if (authErr || !user) {
       return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
+    }
+
+    const quota = consumeQuota("MONO_ACCOUNT_API", `reauth:${user.id}`);
+    if (!quota.allowed) {
+      return createQuotaExceededResponse(quota);
     }
 
     const body = await req.json().catch(() => ({}));

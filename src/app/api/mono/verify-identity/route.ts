@@ -1,42 +1,59 @@
 import { NextResponse } from "next/server";
 import { verifyIdentityWithMono } from "@/utils/mono";
+import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
 
 export async function POST(req: Request) {
   try {
-    const { bvn, nin, phone, firstName: bodyFirst, lastName: bodyLast } = await req.json();
-
-    if (!bvn) {
-      return NextResponse.json(
-        { error: "BVN is required for identity verification." },
-        { status: 400 }
-      );
-    }
-
     const { createClient } = await import("@/utils/supabase/server");
     const supabaseServer = await createClient();
     const { data: { user } } = await supabaseServer.auth.getUser();
 
-    let firstName = bodyFirst;
-    let lastName = bodyLast;
+    // STRICT: Never allow unauthenticated callers to trigger billable Mono Lookup calls!
+    if (!user) {
+      return NextResponse.json(
+        { error: "Unauthorized. Please log in to verify your identity." },
+        { status: 401 }
+      );
+    }
 
-    if (user) {
-      const { data: profile } = await supabaseServer
-        .from('users')
-        .select('first_name, last_name')
-        .eq('id', user.id)
-        .maybeSingle();
+    const { bvn, nin, phone, firstName: bodyFirst, lastName: bodyLast } = await req.json().catch(() => ({}));
 
-      if (profile) {
-        firstName = profile.first_name || firstName;
-        lastName = profile.last_name || lastName;
-      }
+    if (!bvn || !/^\d{11}$/.test(String(bvn).trim())) {
+      return NextResponse.json(
+        { error: "A valid 11-digit BVN is required for identity verification." },
+        { status: 400 }
+      );
+    }
 
-      // Fallback to user_metadata (e.g. Google OAuth metadata) if names are still missing
-      if (!firstName || !lastName) {
-        const meta = user.user_metadata || {};
-        firstName = firstName || meta.first_name || meta.given_name || (meta.full_name ? meta.full_name.split(' ')[0] : "");
-        lastName = lastName || meta.last_name || meta.family_name || (meta.full_name ? meta.full_name.split(' ').slice(1).join(' ') : "");
-      }
+    const { data: profile } = await supabaseServer
+      .from("users")
+      .select("first_name, last_name, bvn_verified")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    // Prevent redundant billable Mono calls if already verified
+    if (profile?.bvn_verified) {
+      return NextResponse.json({
+        success: true,
+        alreadyVerified: true,
+        message: "Your identity is already verified on Àjọṣe.",
+      });
+    }
+
+    // Strict daily quota per authenticated user to stop wallet drain
+    const quotaResult = consumeQuota("BVN_LOOKUP", `user:${user.id}`);
+    if (!quotaResult.allowed) {
+      return createQuotaExceededResponse(quotaResult);
+    }
+
+    let firstName = profile?.first_name || bodyFirst;
+    let lastName = profile?.last_name || bodyLast;
+
+    // Fallback to user_metadata (e.g. Google OAuth metadata) if names are still missing
+    if (!firstName || !lastName) {
+      const meta = user.user_metadata || {};
+      firstName = firstName || meta.first_name || meta.given_name || (meta.full_name ? meta.full_name.split(" ")[0] : "");
+      lastName = lastName || meta.last_name || meta.family_name || (meta.full_name ? meta.full_name.split(" ").slice(1).join(" ") : "");
     }
 
     const verificationResult = await verifyIdentityWithMono({

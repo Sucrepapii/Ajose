@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { verifyTransferWithMono } from "@/utils/mono";
+import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,6 +17,23 @@ export async function POST(req: NextRequest) {
 
     if (!groupId || !amount || !narrationCode) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    // Verify caller belongs to this circle before spending a billable Mono Accounts API call
+    const { data: callerMembership } = await supabase
+      .from("memberships")
+      .select("id")
+      .eq("group_id", groupId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!callerMembership) {
+      return NextResponse.json({ error: "Forbidden. You are not a member of this circle." }, { status: 403 });
+    }
+
+    const quota = consumeQuota("MONO_VERIFY_TRANSFER", `user:${user.id}`);
+    if (!quota.allowed) {
+      return createQuotaExceededResponse(quota);
     }
 
     // Fetch the admin of this group

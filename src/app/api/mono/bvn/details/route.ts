@@ -1,14 +1,46 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { fetchMonoLookup, getMonoLookupCandidateKeys } from "@/utils/mono";
+import { getClientIp } from "@/utils/rateLimit";
+import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
+import { verifyCaptchaToken, createCaptchaErrorResponse } from "@/utils/captcha";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const { sessionId, otp, bvn, phone } = await req.json();
+    const clientIp = getClientIp(req);
+    const body = await req.json().catch(() => ({}));
+    const { sessionId, otp, bvn, phone, captchaToken } = body;
 
-    if (!sessionId || !otp) {
-      return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
+    let authUser: any = null;
+    try {
+      const supabaseServer = await createClient();
+      const { data: { user } } = await supabaseServer.auth.getUser();
+      if (user) authUser = user;
+    } catch {}
+
+    if (!authUser) {
+      const token = captchaToken || req.headers.get("x-captcha-token");
+      const captchaCheck = verifyCaptchaToken(token, clientIp);
+      if (!captchaCheck.valid) {
+        return createCaptchaErrorResponse(captchaCheck.reason);
+      }
+    }
+
+    if (
+      !sessionId ||
+      !otp ||
+      typeof sessionId !== "string" ||
+      !/^[a-zA-Z0-9_-]{8,120}$/.test(sessionId) ||
+      !/^\d{4,8}$/.test(String(otp).trim())
+    ) {
+      return NextResponse.json({ error: "Missing or invalid OTP verification fields." }, { status: 400 });
+    }
+
+    const quotaKey = authUser?.id ? `user:${authUser.id}` : `ip:${clientIp}`;
+    const quotaResult = consumeQuota("BVN_LOOKUP", quotaKey);
+    if (!quotaResult.allowed) {
+      return createQuotaExceededResponse(quotaResult);
     }
 
     let bvnRecord: any = null;

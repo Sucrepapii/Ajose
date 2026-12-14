@@ -17,7 +17,9 @@ export type QuotaAction =
   | "MANDATE_INITIATION"
   | "GROUP_CREATION"
   | "PUBLIC_LEAD_SUBMISSION"
-  | "UNDERWRITING_CHECK";
+  | "UNDERWRITING_CHECK"
+  | "MONO_ACCOUNT_API"
+  | "MONO_VERIFY_TRANSFER";
 
 export interface QuotaDefinition {
   limit: number;             // Maximum allowed operations in window
@@ -55,6 +57,16 @@ export const QUOTA_DEFINITIONS: Record<QuotaAction, QuotaDefinition> = {
     limit: 10,
     windowSeconds: 86400, // 24 hours per user
     description: "Daily underwriting scoring quota",
+  },
+  MONO_ACCOUNT_API: {
+    limit: 3,
+    windowSeconds: 86400, // 24 hours per user
+    description: "Daily Mono bank account link / re-authorization quota",
+  },
+  MONO_VERIFY_TRANSFER: {
+    limit: 5,
+    windowSeconds: 86400, // 24 hours per user
+    description: "Daily Mono transfer verification quota",
   },
 };
 

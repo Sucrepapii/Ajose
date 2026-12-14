@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
+
+const usedExchangeCodes = new Set<string>();
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,10 +14,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { code } = await req.json();
-    if (!code) {
-      return NextResponse.json({ error: "Authorization code is required" }, { status: 400 });
+    const { code } = await req.json().catch(() => ({}));
+    if (!code || typeof code !== "string" || !/^[a-zA-Z0-9_-]{4,180}$/.test(code.trim())) {
+      return NextResponse.json({ error: "Valid authorization code is required" }, { status: 400 });
     }
+    const cleanCode = code.trim();
+    if (usedExchangeCodes.has(cleanCode)) {
+      return NextResponse.json({ error: "Authorization code has already been processed." }, { status: 409 });
+    }
+
+    // Strict daily wallet-protection quota (max 3 account links per user / 24h)
+    const quota = consumeQuota("MONO_ACCOUNT_API", `exchange:${user.id}`);
+    if (!quota.allowed) {
+      return createQuotaExceededResponse(quota);
+    }
+    usedExchangeCodes.add(cleanCode);
+    if (usedExchangeCodes.size > 500) usedExchangeCodes.clear();
 
     const rawKeys = [
       process.env.MONO_CONNECT_SECRET_KEY,
@@ -51,7 +66,8 @@ export async function POST(req: NextRequest) {
             "Content-Type": "application/json",
             "accept": "application/json"
           },
-          body: JSON.stringify({ code })
+          body: JSON.stringify({ code: cleanCode }),
+          signal: AbortSignal.timeout(15000),
         });
 
         const data = await authRes.json().catch(() => null);
