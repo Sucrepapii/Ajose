@@ -67,12 +67,25 @@ export async function GET() {
 
     const reauthList: any[] = [];
     const awaitingList: any[] = [];
+    const bvnLockedList: any[] = [];
 
     for (const u of authUsers) {
       const meta = u.user_metadata || {};
       const dbU = dbUserMap.get(u.id);
       const name = `${dbU?.first_name || meta.first_name || ""} ${dbU?.last_name || meta.last_name || ""}`.trim() || u.email;
       const alias = dbU?.nickname ? (dbU.nickname.startsWith("@") ? dbU.nickname : `@${dbU.nickname}`) : null;
+
+      if (!dbU?.bvn_verified && (meta.bvn_locked_at || Number(meta.bvn_failed_attempts || 0) >= 2)) {
+        bvnLockedList.push({
+          userId: u.id,
+          name,
+          alias,
+          email: u.email,
+          failedAttempts: Number(meta.bvn_failed_attempts || 0),
+          lastReason: meta.bvn_last_failed_reason || "failed_verification",
+          lockedAt: meta.bvn_locked_at || meta.bvn_last_failed_at || u.updated_at,
+        });
+      }
 
       if (meta.mono_reauth_required === true || meta.mono_sync_status === "REAUTHORISATION_REQUIRED") {
         mandateSummary.reauthRequired++;
@@ -158,6 +171,7 @@ export async function GET() {
       mandateSummary,
       reauthList,
       awaitingList,
+      bvnLockedList,
       failedDebits,
       pendingQueue,
     });

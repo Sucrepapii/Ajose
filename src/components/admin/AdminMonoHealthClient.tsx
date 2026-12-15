@@ -17,6 +17,7 @@ import {
   Save,
   ShieldAlert,
   ShieldCheck,
+  Unlock,
   UserCheck,
   XCircle,
   Zap,
@@ -56,6 +57,15 @@ interface MonoHealthData {
     bankName: string;
     updatedAt: string;
   }>;
+  bvnLockedList?: Array<{
+    userId: string;
+    name: string;
+    alias: string | null;
+    email: string;
+    failedAttempts: number;
+    lastReason: string;
+    lockedAt: string;
+  }>;
   failedDebits: Array<{
     id: string;
     reference: string;
@@ -86,7 +96,7 @@ interface MonoHealthData {
   }>;
 }
 
-type QueueTab = "failed" | "reauth" | "awaiting" | "pending";
+type QueueTab = "failed" | "bvn_locked" | "reauth" | "awaiting" | "pending";
 
 export function AdminMonoHealthClient() {
   const { openUserInspector, refreshBadges, adminRole } = useAdminWorkspace();
@@ -209,6 +219,30 @@ export function AdminMonoHealthClient() {
       await loadHealth();
     } catch (err: any) {
       toast.error(err.message || "Failed to send alert.", { id: tid });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleUnlockBvn = async (userId: string, name: string) => {
+    if (!canMutate) return;
+    setBusyKey(`unlock-bvn-${userId}`);
+    const tid = toast.loading(`Unlocking BVN verification for ${name}...`);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/360`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "unlock_bvn_lockout",
+          reason: "Unlocked from Mono & Auto-Sweep Control Plane",
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to unlock BVN verification.");
+      toast.success(json.message || `BVN verification unlocked for ${name}.`, { id: tid });
+      await loadHealth();
+    } catch (err: any) {
+      toast.error(err.message || "Unlock failed.", { id: tid });
     } finally {
       setBusyKey(null);
     }
@@ -667,6 +701,12 @@ export function AdminMonoHealthClient() {
                 badgeTone: "bg-red-100 text-red-800",
               },
               {
+                id: "bvn_locked",
+                label: "BVN Locked",
+                count: data?.bvnLockedList?.length ?? 0,
+                badgeTone: "bg-rose-100 text-rose-900",
+              },
+              {
                 id: "reauth",
                 label: "Re-Auth Required",
                 count: data?.reauthList.length ?? 0,
@@ -768,6 +808,76 @@ export function AdminMonoHealthClient() {
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               Retry Sweep
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* Tab 1.5: BVN Locked Accounts */}
+        {activeTab === "bvn_locked" && (
+          <div className="overflow-x-auto">
+            {!data?.bvnLockedList?.length ? (
+              <div className="p-14 text-center text-sm text-[#0B3022]/60 flex flex-col items-center gap-2">
+                <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+                <p className="font-bold text-[#0B3022]">No BVN-locked accounts right now.</p>
+                <p className="text-xs">Members who hit 2 failed BVN attempts appear here for manual unlock.</p>
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-[#FAF7F0] text-[#0B3022]/65 font-mono uppercase text-[11px] border-b border-[#0B3022]/10">
+                    <th className="px-5 py-3">Member</th>
+                    <th className="px-4 py-3">Strikes &amp; Reason</th>
+                    <th className="px-4 py-3">Locked At</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#0B3022]/8">
+                  {data.bvnLockedList.map((u) => (
+                    <tr key={u.userId} className="hover:bg-[#FAF7F0]/60">
+                      <td className="px-5 py-3.5">
+                        <p className="font-bold text-[#0B3022]">
+                          {u.name}{" "}
+                          {u.alias && (
+                            <span className="text-[#B58927] font-mono text-xs">{u.alias}</span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[#0B3022]/55">{u.email}</p>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-900 font-mono text-[11px] font-bold">
+                          <Lock className="w-3 h-3" />
+                          {u.failedAttempts}/2 • {u.lastReason.replace(/_/g, " ")}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs font-mono text-[#0B3022]/65">
+                        {u.lockedAt ? new Date(u.lockedAt).toLocaleString("en-NG") : "—"}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openUserInspector(u.userId)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#FAF7F0] border border-[#0B3022]/15 text-xs font-bold text-[#0B3022] cursor-pointer"
+                          >
+                            Inspect 360°
+                          </button>
+                          {canMutate && (
+                            <button
+                              type="button"
+                              disabled={busyKey === `unlock-bvn-${u.userId}`}
+                              onClick={() => handleUnlockBvn(u.userId, u.name)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-xs font-bold disabled:opacity-50 cursor-pointer"
+                            >
+                              <Unlock className="w-3.5 h-3.5" />
+                              {busyKey === `unlock-bvn-${u.userId}` ? "Unlocking..." : "Unlock BVN"}
                             </button>
                           )}
                         </div>

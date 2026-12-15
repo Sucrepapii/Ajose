@@ -91,6 +91,15 @@ export async function GET(
         email: profile?.email || authUser?.email || "",
         phone: profile?.phone || meta.phone || "",
         bvnVerified: Boolean(profile?.bvn_verified),
+        bvnSecurity: {
+          failedAttempts: Number(meta.bvn_failed_attempts || 0),
+          locked: Boolean(meta.bvn_locked_at || Number(meta.bvn_failed_attempts || 0) >= 2),
+          lockedAt: meta.bvn_locked_at || null,
+          lastFailedReason: meta.bvn_last_failed_reason || null,
+          distinctProbesToday: Array.isArray(meta.bvn_distinct_hashes_today)
+            ? meta.bvn_distinct_hashes_today.length
+            : 0,
+        },
         creditScore: profile?.credit_score ?? 60,
         status: profile?.status || "active",
         bankName: profile?.bank_name || null,
@@ -190,6 +199,49 @@ export async function POST(
         reason: reason || "Cleared failed login lockout from 360° Inspector",
       });
       return NextResponse.json({ success: true, message: "Account login lockout cleared." });
+    }
+
+    if (action === "unlock_bvn_lockout") {
+      const existingMeta = authUser?.user_metadata || {};
+      await supabase.auth.admin.updateUserById(id, {
+        user_metadata: {
+          ...existingMeta,
+          bvn_failed_attempts: 0,
+          bvn_locked_at: null,
+          bvn_last_failed_reason: null,
+          bvn_last_failed_at: null,
+          bvn_distinct_hashes_today: [],
+          bvn_attempts_date: null,
+          bvn_active_session_id: null,
+          bvn_active_session_hash: null,
+          bvn_unlocked_by: session.user?.email || "admin@ajose.ng",
+          bvn_unlocked_at: new Date().toISOString(),
+        },
+      });
+
+      try {
+        await supabase.from("notifications").insert({
+          user_id: id,
+          title: "BVN Verification Unlocked",
+          message:
+            "Àjọṣe Operations has unlocked BVN verification on your account. Please log in and complete your BVN OTP check using your own 11-digit BVN.",
+          type: "info",
+        });
+      } catch {}
+
+      await logAdminAction({
+        session,
+        action: "user.unlock_bvn_lockout",
+        targetType: "user",
+        targetId: id,
+        targetLabel,
+        reason: reason || "Unlocked 2-strike BVN verification lockout",
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: "BVN verification lockout cleared — member can now retry with 2 fresh attempts.",
+      });
     }
 
     if (action === "send_reauth_alert") {
