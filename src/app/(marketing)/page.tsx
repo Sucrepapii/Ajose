@@ -26,6 +26,7 @@ import {
 import { CountryFlag } from "@/components/CountryFlag";
 import { InteractiveRevenueCalculator } from "@/components/InteractiveRevenueCalculator";
 import { MobileAppShowcase } from "@/components/MobileAppShowcase";
+import { MeetEzinneShowcase } from "@/components/MeetEzinneShowcase";
 import { FAQSection } from "@/components/FAQSection";
 
 const fadeIn: Variants = {
@@ -1440,6 +1441,9 @@ export default function Home() {
 
       {/* Mobile App Showcase Section */}
       <MobileAppShowcase />
+
+      {/* Meet Ezinne — 3D In-App Guide Showcase */}
+      <MeetEzinneShowcase />
 
       {/* Frequently Asked Questions */}
       <FAQSection />

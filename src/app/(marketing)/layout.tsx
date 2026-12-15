@@ -1,6 +1,6 @@
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
-// import { WhatsAppSupportButton } from "@/components/WhatsAppSupportButton";
+import { HomepageEzinneConcierge } from "@/components/HomepageEzinneConcierge";
 
 export default function MarketingLayout({
   children,
@@ -12,7 +12,7 @@ export default function MarketingLayout({
       <MarketingHeader />
       {children}
       <MarketingFooter />
-      {/* <WhatsAppSupportButton /> */}
+      <HomepageEzinneConcierge />
     </div>
   );
 }
