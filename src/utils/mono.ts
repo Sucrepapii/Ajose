@@ -384,37 +384,50 @@ export async function verifyIdentityWithMono({
       if (bvnRes.ok) {
         const bvnRecord = bvnData.data || bvnData;
 
-        const returnedFirst = (bvnRecord?.first_name || bvnRecord?.firstName || "").toLowerCase().trim();
-        const returnedLast = (bvnRecord?.last_name || bvnRecord?.lastName || "").toLowerCase().trim();
-        const returnedMiddle = (bvnRecord?.middle_name || bvnRecord?.middleName || "").toLowerCase().trim();
-        const returnedFull = (bvnRecord?.full_name || bvnRecord?.name || "").toLowerCase().trim();
+        const normalizeToken = (val: string) =>
+          String(val || "")
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z]/g, "")
+            .trim();
 
-        const allReturnedString = `${returnedFirst} ${returnedLast} ${returnedMiddle} ${returnedFull}`.trim();
-        const returnedTokens = allReturnedString.split(/\s+/).filter(Boolean);
+        const returnedFirst = String(bvnRecord?.first_name || bvnRecord?.firstName || "").trim();
+        const returnedLast = String(bvnRecord?.last_name || bvnRecord?.lastName || "").trim();
+        const returnedMiddle = String(bvnRecord?.middle_name || bvnRecord?.middleName || "").trim();
+        const returnedFull = String(bvnRecord?.full_name || bvnRecord?.name || "").trim();
 
-        const providedFirst = (firstName || "").toLowerCase().trim();
-        const providedLast = (lastName || "").toLowerCase().trim();
-        const providedTokens = `${providedFirst} ${providedLast}`.split(/\s+/).filter(Boolean);
+        const returnedTokens = `${returnedFirst} ${returnedMiddle} ${returnedLast} ${returnedFull}`
+          .split(/\s+/)
+          .map(normalizeToken)
+          .filter((t) => t.length >= 2);
 
-        let nameMatch = true;
+        const pFirst = normalizeToken(firstName || "");
+        const pLast = normalizeToken(lastName || "");
 
-        if (providedTokens.length > 0 && returnedTokens.length > 0) {
-          // Check if at least one provided name token matches any returned BVN name token
-          const tokenMatches = providedTokens.filter(pToken => 
-            returnedTokens.some(rToken => rToken.includes(pToken) || pToken.includes(rToken))
+        // Require BOTH first name AND last name to match (blocks single-token BVN guessing)
+        const matchesToken = (target: string) =>
+          returnedTokens.some(
+            (r) =>
+              r === target ||
+              (target.length >= 3 && r.length >= 3 && (r.startsWith(target) || target.startsWith(r)))
           );
 
-          nameMatch = tokenMatches.length > 0;
-        }
+        const nameMatch =
+          Boolean(pFirst && pLast) &&
+          returnedTokens.length > 0 &&
+          matchesToken(pFirst) &&
+          matchesToken(pLast);
 
-        if (!nameMatch && providedFirst && providedLast) {
-          const displayName = [bvnRecord?.first_name || bvnRecord?.firstName, bvnRecord?.last_name || bvnRecord?.lastName].filter(Boolean).join(" ") || "NIBSS Record";
+        if (!nameMatch) {
+          // CRITICAL PRIVACY: Never leak Mono's returned BVN name, phone, or DOB on mismatch!
           return {
             verified: false,
             bvnValid: true,
             ninValid: true,
             nameMatch: false,
-            message: `BVN name mismatch. The name on your BVN (${displayName}) does not match your registered name (${firstName} ${lastName}).`,
+            message:
+              "BVN verification failed. The BVN details do not match your registered profile name.",
           };
         }
 
@@ -424,13 +437,10 @@ export async function verifyIdentityWithMono({
           ninValid: true,
           nameMatch: true,
           details: {
-            firstName: bvnRecord?.first_name || bvnRecord?.firstName || firstName,
-            lastName: bvnRecord?.last_name || bvnRecord?.lastName || lastName,
-            bvn,
-            nin,
-            phone: bvnRecord?.phone || bvnRecord?.phoneNumber || phone,
+            firstName: returnedFirst || firstName,
+            lastName: returnedLast || lastName,
           },
-          message: "BVN identity verified successfully via live Mono API.",
+          message: "BVN identity verified successfully.",
         };
       } else {
         const errData = bvnData || { message: `Mono API HTTP ${bvnRes.status}` };

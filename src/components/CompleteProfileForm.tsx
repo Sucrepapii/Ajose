@@ -9,9 +9,7 @@ import {
   Mail, 
   CheckCircle2, 
   RefreshCw,
-  Sparkles
 } from "lucide-react";
-import { getSecurityProofToken } from "@/components/SecurityCaptcha";
 
 type VerificationStep = "INITIATE" | "SELECT_METHOD" | "VERIFY_OTP";
 
@@ -31,7 +29,6 @@ export function CompleteProfileForm({
     otp: "" 
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isNameMatching, setIsNameMatching] = useState(false);
   const [step, setStep] = useState<VerificationStep>("INITIATE");
   const [sessionId, setSessionId] = useState("");
   const [methods, setMethods] = useState<{method: string, hint: string}[]>([]);
@@ -72,14 +69,12 @@ export function CompleteProfileForm({
     const toastId = toast.loading("Verifying BVN details...");
 
     try {
-      const captchaToken = await getSecurityProofToken();
       const res = await fetch("/api/mono/bvn/initiate", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "x-captcha-token": captchaToken 
         },
-        body: JSON.stringify({ bvn: rawBvn, captchaToken })
+        body: JSON.stringify({ bvn: rawBvn })
       });
       
       const result = await res.json();
@@ -186,44 +181,6 @@ export function CompleteProfileForm({
     }
   };
 
-  // 4. Instant Fallback: BVN Name Match (Bypasses telecom SMS network delays)
-  const handleDirectNameMatch = async () => {
-    const rawBvn = formData.bvn.replace(/\D/g, "");
-    if (rawBvn.length !== 11) {
-      toast.error("Please enter your 11-digit BVN first.");
-      return;
-    }
-
-    setIsNameMatching(true);
-    const toastId = toast.loading("Matching your name directly with BVN records...");
-
-    try {
-      const res = await fetch("/api/mono/verify-identity", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bvn: rawBvn,
-          phone: formData.phone
-        })
-      });
-
-      const result = await res.json();
-
-      if (!res.ok || !result.verified) {
-        throw new Error(result.error || "Name match verification failed. Please try with OTP.");
-      }
-
-      toast.success("Identity verified instantly via BVN record match!", { id: toastId });
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
-    } catch (err: any) {
-      toast.error(err.message || "Name match failed. Please proceed with OTP verification.", { id: toastId });
-    } finally {
-      setIsNameMatching(false);
-    }
-  };
-
   return (
     <div className="bg-white border border-[#0B3022]/20 rounded-2xl p-6 sm:p-8 space-y-6 shadow-md animate-in fade-in max-w-xl mx-auto">
       <div className="text-center space-y-2">
@@ -265,28 +222,13 @@ export function CompleteProfileForm({
           </div>
           <button 
             type="submit"
-            disabled={isSubmitting || isNameMatching}
+            disabled={isSubmitting}
             className="w-full py-4 bg-[#0B3022] hover:bg-[#072117] text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-70 mt-4 cursor-pointer"
           >
             {isSubmitting ? "Checking BVN..." : (
-              <>Initiate Verification <ArrowRight className="w-4 h-4" /></>
+              <>Initiate OTP Verification <ArrowRight className="w-4 h-4" /></>
             )}
           </button>
-
-          {/* Instant Name Match Alternative */}
-          {formData.bvn.length === 11 && (
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                onClick={handleDirectNameMatch}
-                disabled={isSubmitting || isNameMatching}
-                className="inline-flex items-center gap-1.5 text-xs text-[#0B3022] hover:text-[#C5A059] font-bold hover:underline cursor-pointer disabled:opacity-50"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
-                <span>{isNameMatching ? "Verifying Name Match..." : "Or verify instantly with BVN Name Match (No OTP)"}</span>
-              </button>
-            </div>
-          )}
         </form>
       )}
 
@@ -311,18 +253,7 @@ export function CompleteProfileForm({
             </button>
           ))}
 
-          {/* Fallback to instant name match */}
           <div className="pt-3 border-t border-gray-100 flex flex-col items-center gap-3">
-            <button
-              type="button"
-              onClick={handleDirectNameMatch}
-              disabled={isSubmitting || isNameMatching}
-              className="inline-flex items-center gap-1.5 text-xs text-[#0B3022] hover:text-[#C5A059] font-bold hover:underline cursor-pointer disabled:opacity-50"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
-              <span>{isNameMatching ? "Matching name..." : "Skip OTP & verify with BVN Name Match"}</span>
-            </button>
-
             <button 
               type="button" 
               onClick={() => setStep("INITIATE")}
@@ -372,17 +303,6 @@ export function CompleteProfileForm({
                 <span>{resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : "Didn't receive OTP? Resend"}</span>
               </button>
             )}
-
-            {/* Instant name match fallback */}
-            <button
-              type="button"
-              onClick={handleDirectNameMatch}
-              disabled={isSubmitting || isNameMatching}
-              className="inline-flex items-center gap-1.5 text-xs text-[#0B3022] hover:text-[#C5A059] font-bold hover:underline cursor-pointer disabled:opacity-50"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
-              <span>{isNameMatching ? "Matching name..." : "Or verify instantly via Bank Name Match"}</span>
-            </button>
 
             <button 
               type="button" 

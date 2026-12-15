@@ -12,6 +12,7 @@ import { OnboardingTour } from "@/components/OnboardingTour";
 import { AjoseConciergeDock } from "@/components/AjoseConciergeDock";
 import { PushNotificationManager } from "@/components/PushNotificationManager";
 import { AliasEnforcementModal } from "@/components/AliasEnforcementModal";
+import { MandatoryBvnModal } from "@/components/MandatoryBvnModal";
 import { validateAlias } from "@/utils/alias";
 import { getWrappedAvailability } from "@/utils/wrappedWindow";
 import Image from "next/image";
@@ -41,7 +42,7 @@ export default async function DashboardLayout({
   const [{ data: profile }, { count: membershipsCount }] = await Promise.all([
     supabase
       .from('users')
-      .select('first_name, last_name, nickname, alias_set_at, alias_auto_generated, bvn_verified, account_number')
+      .select('first_name, last_name, nickname, phone, alias_set_at, alias_auto_generated, bvn_verified, account_number')
       .eq('id', user.id)
       .maybeSingle(),
     supabase
@@ -63,6 +64,8 @@ export default async function DashboardLayout({
 
   const userMeta = user.user_metadata || {};
   const bvnVerified = Boolean(profile?.bvn_verified || userMeta.bvn_verified);
+  const bvnFailedAttempts = Number(userMeta.bvn_failed_attempts || 0);
+  const bvnLocked = Boolean(userMeta.bvn_locked_at || bvnFailedAttempts >= 2);
   const bankLinked = Boolean(profile?.account_number || userMeta.account_number);
   const mandateApproved = Boolean(
     userMeta.mono_mandate_approved === true || userMeta.mono_mandate_status === "approved"
@@ -85,12 +88,12 @@ export default async function DashboardLayout({
       <AutoLogout />
       <OnboardingTour
         firstName={firstName}
-        needsAliasSetup={needsAliasSetup}
+        needsAliasSetup={needsAliasSetup || !bvnVerified}
         initialCompleted={tourCompleted}
       />
       <AjoseConciergeDock
         firstName={firstName}
-        needsAliasSetup={needsAliasSetup}
+        needsAliasSetup={needsAliasSetup || !bvnVerified}
         bvnVerified={bvnVerified}
         bankLinked={bankLinked}
         mandateApproved={mandateApproved}
@@ -104,6 +107,15 @@ export default async function DashboardLayout({
           currentAlias={currentAlias}
           firstName={firstName}
           lastName={lastName}
+        />
+      )}
+      {!needsAliasSetup && !bvnVerified && (
+        <MandatoryBvnModal
+          firstName={firstName}
+          lastName={lastName}
+          initialPhone={profile?.phone || userMeta.phone || ""}
+          initialLocked={bvnLocked}
+          failedAttempts={bvnFailedAttempts}
         />
       )}
       {/* Sidebar for Desktop */}

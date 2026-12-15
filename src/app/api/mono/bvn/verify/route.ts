@@ -2,47 +2,66 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { getClientIp } from "@/utils/rateLimit";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
-import { verifyCaptchaToken, createCaptchaErrorResponse } from "@/utils/captcha";
 import { fetchMonoLookup, getMonoLookupCandidateKeys } from "@/utils/mono";
 import { enforceMonoGuard } from "@/utils/monoGuard";
+import { MAX_BVN_FAILED_ATTEMPTS, verifyBvnSessionOwnership } from "@/utils/bvnSecurity";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
     const clientIp = getClientIp(req);
     const body = await req.json().catch(() => ({}));
-    const { sessionId, method, phone_number, captchaToken } = body;
+    const { sessionId, method, phone_number } = body;
 
-    // Require EITHER authenticated session OR valid anti-bot CAPTCHA proof token
-    let authUser: any = null;
-    try {
-      const supabase = await createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) authUser = user;
-    } catch {}
+    // 1. STRICT AUTH: Must be logged in
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    if (!authUser) {
-      const token = captchaToken || req.headers.get("x-captcha-token");
-      const captchaCheck = verifyCaptchaToken(token, clientIp);
-      if (!captchaCheck.valid) {
-        return createCaptchaErrorResponse(captchaCheck.reason);
-      }
+    if (!user) {
+      return NextResponse.json(
+        { error: "Please log in to your Àjọṣe account to continue." },
+        { status: 401 }
+      );
     }
 
-    if (!sessionId || !method || typeof sessionId !== "string" || !/^[a-zA-Z0-9_-]{8,120}$/.test(sessionId)) {
+    // 2. Check 2-strike lockout
+    const meta = user.user_metadata || {};
+    if (meta.bvn_locked_at || Number(meta.bvn_failed_attempts || 0) >= MAX_BVN_FAILED_ATTEMPTS) {
+      return NextResponse.json(
+        {
+          error:
+            "BVN verification is locked on this account after 2 failed attempts. Please contact Àjọṣe Support to unlock.",
+          code: "BVN_ACCOUNT_LOCKED",
+          locked: true,
+        },
+        { status: 423 }
+      );
+    }
+
+    if (
+      !sessionId ||
+      !method ||
+      typeof sessionId !== "string" ||
+      !/^[a-zA-Z0-9_-]{8,120}$/.test(sessionId)
+    ) {
       return NextResponse.json({ error: "Missing or invalid BVN verification session." }, { status: 400 });
     }
 
-    const quotaKey = authUser?.id ? `user:${authUser.id}` : `ip:${clientIp}`;
-    const quotaResult = consumeQuota("BVN_LOOKUP", quotaKey);
-    if (!quotaResult.allowed) {
-      return createQuotaExceededResponse(quotaResult);
+    // 3. Verify this sessionId belongs to THIS exact logged-in user
+    const ownership = verifyBvnSessionOwnership(sessionId, user);
+    if (!ownership.valid) {
+      return NextResponse.json(
+        { error: "Your BVN verification session has expired or is invalid. Please restart verification." },
+        { status: 403 }
+      );
     }
 
-    if (sessionId.startsWith("ses_sim_") && process.env.NODE_ENV !== "production") {
-      return NextResponse.json({
-        success: true,
-        message: "OTP sent successfully! (Use Test OTP: 123456)"
-      });
+    const quotaResult = consumeQuota("BVN_LOOKUP", `user:${user.id}`);
+    if (!quotaResult.allowed) {
+      return createQuotaExceededResponse(quotaResult);
     }
 
     if (getMonoLookupCandidateKeys().length === 0) {
@@ -53,7 +72,7 @@ export async function POST(req: NextRequest) {
       endpoint: "bvn_verify",
       estimatedCostNgn: 10,
       ip: clientIp,
-      user: authUser,
+      user,
       billable: true,
     });
     if (!guard.allowed) {
@@ -94,7 +113,8 @@ export async function POST(req: NextRequest) {
         method === "alternate_phone" &&
         (errorMsg.toLowerCase().includes("alternate") || errorMsg.toLowerCase().includes("not available"))
       ) {
-        errorMsg = "Alternate phone number not available on this BVN. Please select SMS to Primary Phone or verify instantly with BVN Name Match.";
+        errorMsg =
+          "Alternate phone number is not registered on this BVN. Please choose SMS to Primary Phone or Email.";
       }
 
       return NextResponse.json(
@@ -105,11 +125,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: data.message
+      message: data.message || "OTP sent successfully.",
     });
-
   } catch (err: any) {
     console.error("BVN Verify Error:", err);
-    return NextResponse.json({ error: err.message || "Internal server error." }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error." }, { status: 500 });
   }
 }

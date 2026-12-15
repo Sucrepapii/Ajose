@@ -1,7 +1,5 @@
 "use client";
 
-import { getSecurityProofToken } from "@/components/SecurityCaptcha";
-
 import { trackEvent } from "@/components/Analytics";
 
 import { useState, useEffect } from "react";
@@ -17,12 +15,7 @@ import {
   ShieldCheck,
   Lock,
   Users,
-  Mail,
-  Phone,
   Loader2,
-  Copy,
-  Check,
-  Lightbulb,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
@@ -43,7 +36,6 @@ export default function SignupPage() {
 
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [requestingMethod, setRequestingMethod] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);
   const [isNavigatingLogin, setIsNavigatingLogin] = useState(false);
@@ -51,33 +43,10 @@ export default function SignupPage() {
   const [verifiedGroup, setVerifiedGroup] = useState<VerifiedGroupInfo | null>(
     null,
   );
-
-  // BVN OTP Flow States
-  const [bvnStep, setBvnStep] = useState<
-    "INITIATE" | "SELECT_METHOD" | "VERIFY_OTP"
-  >("INITIATE");
-  const [sessionId, setSessionId] = useState("");
-  const [methods, setMethods] = useState<{ method: string; hint: string }[]>(
-    [],
-  );
-  const [selectedMethod, setSelectedMethod] = useState("");
-  const [otp, setOtp] = useState("");
-  const [alternatePhone, setAlternatePhone] = useState("");
-  const [countdown, setCountdown] = useState(0);
   const [existingProviderPrompt, setExistingProviderPrompt] = useState<{
     email: string;
     provider: "google" | "apple";
   } | null>(null);
-  const [copiedUssd, setCopiedUssd] = useState(false);
-
-  const handleCopyUssd = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText("*565*0#");
-      setCopiedUssd(true);
-      toast.success("USSD code *565*0# copied to clipboard!");
-      setTimeout(() => setCopiedUssd(false), 2500);
-    }
-  };
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -86,8 +55,7 @@ export default function SignupPage() {
     email: "",
     phone: "",
     password: "",
-    bvn: "",
-    nin: "",
+    confirmPassword: "",
     inviteCode: "",
   });
 
@@ -156,14 +124,6 @@ export default function SignupPage() {
       clearTimeout(timer);
     };
   }, [formData.inviteCode]);
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (countdown > 0) {
-      timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
-    }
-    return () => clearTimeout(timer);
-  }, [countdown]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -351,221 +311,38 @@ export default function SignupPage() {
         setIsSubmitting(false);
       }
     } else if (step === 2) {
-      if (bvnStep === "INITIATE") {
-        if (!formData.password || !formData.bvn) {
-          toast.error("Password and BVN are required.");
-          return;
-        }
-
-        if (formData.password.length < 6) {
-          toast.error("Password must be at least 6 characters.");
-          return;
-        }
-
-        if (formData.bvn.length !== 11) {
-          toast.error("BVN must be exactly 11 numeric digits.");
-          return;
-        }
-
-        setIsSubmitting(true);
-        const monoToastId = toast.loading("Checking identity uniqueness...");
-
-        try {
-          // 1. Pre-flight duplicate check for Phone, Email, and BVN
-          const dupRes = await fetch("/api/auth/check-duplicates", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: formData.email,
-              phone: formData.phone,
-              bvn: formData.bvn,
-              ...(formData.nin ? { nin: formData.nin } : {}),
-            }),
-          });
-
-          const dupData = await dupRes.json();
-          if (!dupRes.ok || dupData.exists) {
-            if (dupData.provider === "google") {
-              setExistingProviderPrompt({
-                email: formData.email,
-                provider: "google",
-              });
-              toast.error(
-                dupData.error || "This email was registered using Google.",
-                {
-                  id: monoToastId,
-                  description:
-                    "You already have an account! Click below to sign in with Google.",
-                  action: {
-                    label: "Sign in with Google",
-                    onClick: () => handleGoogleSignup(),
-                  },
-                  duration: 12000,
-                },
-              );
-              setIsSubmitting(false);
-              return;
-            }
-
-            if (dupData.provider === "apple") {
-              setExistingProviderPrompt({
-                email: formData.email,
-                provider: "apple",
-              });
-              toast.error(
-                dupData.error || "This email was registered using Apple.",
-                {
-                  id: monoToastId,
-                  description:
-                    "You already have an account! Click below to sign in with Apple.",
-                  action: {
-                    label: "Sign in with Apple",
-                    onClick: () => handleAppleSignup(),
-                  },
-                  duration: 12000,
-                },
-              );
-              setIsSubmitting(false);
-              return;
-            }
-
-            toast.error(
-              dupData.error ||
-                "An account with these identity details already exists.",
-              { id: monoToastId },
-            );
-            setIsSubmitting(false);
-            return;
-          }
-
-          toast.loading("Initiating BVN verification via Mono...", {
-            id: monoToastId,
-          });
-
-          // 2. Initiate BVN lookup via Mono API with anti-bot security token
-          const captchaToken = await getSecurityProofToken();
-          const initRes = await fetch("/api/mono/bvn/initiate", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-captcha-token": captchaToken,
-            },
-            body: JSON.stringify({ bvn: formData.bvn, captchaToken }),
-          });
-
-          const initData = await initRes.json();
-          if (!initRes.ok || !initData.success) {
-            throw new Error(
-              initData.error || "Failed to initiate BVN verification.",
-            );
-          }
-
-          setSessionId(initData.sessionId);
-          const rawMethods =
-            initData.methods && initData.methods.length > 0
-              ? initData.methods
-              : [
-                  {
-                    method: "phone",
-                    hint: formData.phone || "BVN registered line",
-                  },
-                ];
-
-          const deliveryMethods = [...rawMethods];
-          if (
-            !deliveryMethods.some((m: any) => m.method === "alternate_phone")
-          ) {
-            deliveryMethods.push({
-              method: "alternate_phone",
-              hint: "Bank-registered alternate phone",
-            });
-          }
-          setMethods(deliveryMethods);
-          setAlternatePhone(""); // Keep clean and empty so user explicitly types their alternate line
-          setBvnStep("SELECT_METHOD");
-          toast.success("BVN found! Choose where to receive your OTP.", {
-            id: monoToastId,
-          });
-        } catch (err: any) {
-          toast.error(
-            err.message ||
-              "Failed to initiate BVN verification. Please check your BVN and try again.",
-            { id: monoToastId },
-          );
-        } finally {
-          setIsSubmitting(false);
-        }
-      }
-    }
-  };
-
-  const handleRequestOtp = async (method: string, customPhone?: string) => {
-    setIsSubmitting(true);
-    setRequestingMethod(method);
-    const toastId = toast.loading(
-      `Sending OTP via ${method.replace("_", " ")}...`,
-    );
-    setSelectedMethod(method);
-
-    try {
-      const payload: {
-        sessionId: string;
-        method: string;
-        phone_number?: string;
-      } = {
-        sessionId,
-        method,
-      };
-
-      if (method === "alternate_phone") {
-        const phoneToSend = (customPhone || alternatePhone || "").trim();
-        if (!phoneToSend || phoneToSend.length < 10) {
-          toast.error(
-            "Please enter the alternate phone number registered on your BVN.",
-            { id: toastId },
-          );
-          setIsSubmitting(false);
-          setRequestingMethod(null);
-          return;
-        }
-        payload.phone_number = phoneToSend;
+      if (!formData.password) {
+        toast.error("Please create a password to secure your account.");
+        return;
       }
 
-      const captchaToken = await getSecurityProofToken().catch(() => undefined);
-      const res = await fetch("/api/mono/bvn/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, captchaToken }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        throw new Error(result.error || "Failed to send OTP.");
+      if (formData.password.length < 8) {
+        toast.error("Password must be at least 8 characters.");
+        return;
       }
 
-      setBvnStep("VERIFY_OTP");
-      setCountdown(60);
-      toast.success(result.message || "OTP sent successfully!", {
-        id: toastId,
-      });
-    } catch (err: any) {
-      const msg = err.message || "Failed to send OTP.";
-      if (
-        msg.toLowerCase().includes("alternate") &&
-        (msg.toLowerCase().includes("not available") ||
-          msg.toLowerCase().includes("not found"))
-      ) {
-        toast.error(
-          "This BVN has no alternate phone registered with the bank. Please select SMS to Primary Phone or verify instantly with BVN Name Match (no SMS needed).",
-          { id: toastId, duration: 6000 },
+      if (formData.password !== formData.confirmPassword) {
+        toast.error("Passwords do not match. Please check and try again.");
+        return;
+      }
+
+      setIsSubmitting(true);
+      const toastId = toast.loading("Creating your Àjọṣe account...");
+
+      try {
+        await completeAccountRegistration(
+          formData.firstName.trim(),
+          formData.lastName.trim(),
+          toastId,
         );
-      } else {
-        toast.error(msg, { id: toastId });
+      } catch (err: any) {
+        toast.error(
+          err.message || "Could not create your account. Please try again.",
+          { id: toastId },
+        );
+      } finally {
+        setIsSubmitting(false);
       }
-    } finally {
-      setIsSubmitting(false);
-      setRequestingMethod(null);
     }
   };
 
@@ -584,6 +361,7 @@ export default function SignupPage() {
           last_name: verifiedLast,
           nickname: cleanedAlias,
           phone: formData.phone,
+          bvn_verified: false,
         },
       },
     });
@@ -598,9 +376,9 @@ export default function SignupPage() {
         last_name: verifiedLast,
         nickname: cleanedAlias,
         phone: formData.phone,
-        bvn_verified: true,
-        nin_verified: true,
-        credit_score: 30, // Starts at 0, +30 points awarded for completing verified BVN check
+        bvn_verified: false,
+        nin_verified: false,
+        credit_score: 0,
         auto_sweep_enabled: true,
       };
 
@@ -706,109 +484,26 @@ export default function SignupPage() {
       }
     }
 
-    trackEvent("CompleteRegistration", { method: "bvn_verified" });
-    setStep(3); // Success Screen
+    trackEvent("CompleteRegistration", { method: "email_password" });
+
+    // If session is immediately active (e.g. email auto-confirm), enter dashboard directly
+    // where the mandatory BVN OTP verification popup will appear immediately.
+    if (authData?.session) {
+      toast.success("Account created! Entering your dashboard for BVN verification...", {
+        id: toastId,
+      });
+      router.push("/dashboard");
+      return;
+    }
+
+    setStep(3); // Email confirmation screen
     toast.success(
-      "Account created! Please check your email for confirmation.",
+      "Account created! Please check your email to verify, then complete BVN check inside your dashboard.",
       { id: toastId },
     );
   };
 
-  const handleVerifyOtpAndRegister = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!otp) {
-      toast.error("Please enter the OTP.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    const toastId = toast.loading("Verifying identity and creating account...");
-
-    try {
-      // 1. Verify OTP with Mono
-      const res = await fetch("/api/mono/bvn/details", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId,
-          otp,
-          bvn: formData.bvn,
-          phone: formData.phone,
-        }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        throw new Error(result.error || "Failed to verify OTP.");
-      }
-
-      const bvnDetails = result.details;
-      const verifiedFirst =
-        bvnDetails?.first_name || bvnDetails?.firstName || formData.firstName;
-      const verifiedLast =
-        bvnDetails?.last_name || bvnDetails?.lastName || formData.lastName;
-
-      await completeAccountRegistration(verifiedFirst, verifiedLast, toastId);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to verify OTP.", { id: toastId });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleDirectNameMatchVerify = async () => {
-    setIsSubmitting(true);
-    setRequestingMethod("name_match");
-    const toastId = toast.loading("Verifying identity via BVN bank records...");
-
-    try {
-      const res = await fetch("/api/mono/verify-identity", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bvn: formData.bvn,
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          phone: formData.phone,
-        }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        throw new Error(
-          result.error ||
-            "Direct BVN verification failed. Please try with OTP.",
-        );
-      }
-
-      const verifiedDetails = result.details;
-      const verifiedFirst = verifiedDetails?.firstName || formData.firstName;
-      const verifiedLast = verifiedDetails?.lastName || formData.lastName;
-
-      await completeAccountRegistration(verifiedFirst, verifiedLast, toastId);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to verify identity via BVN.", {
-        id: toastId,
-      });
-    } finally {
-      setIsSubmitting(false);
-      setRequestingMethod(null);
-    }
-  };
-
   const handleBack = () => {
-    if (step === 2) {
-      if (bvnStep === "VERIFY_OTP") {
-        setBvnStep("SELECT_METHOD");
-        return;
-      }
-      if (bvnStep === "SELECT_METHOD") {
-        setBvnStep("INITIATE");
-        return;
-      }
-    }
     if (step > 1) setStep(step - 1);
   };
 
@@ -955,13 +650,7 @@ export default function SignupPage() {
                 <span className="w-2 h-2 rounded-full bg-[#D4A843]" />
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#0B3022]">
                   Step {step} of 2:{" "}
-                  {step === 1
-                    ? "Profile Setup"
-                    : bvnStep === "INITIATE"
-                    ? "Security & Identity"
-                    : bvnStep === "SELECT_METHOD"
-                    ? "Select OTP Method"
-                    : "Verify OTP"}
+                  {step === 1 ? "Profile Setup" : "Account Security"}
                 </span>
               </div>
             </div>
@@ -1256,156 +945,94 @@ export default function SignupPage() {
 
             {step === 2 && (
               <div className="space-y-6">
-                {/* SUB-STEP 1: INITIATE (Password & BVN) */}
-                {bvnStep === "INITIATE" && (
-                  <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="text-center mb-6">
-                      <h2 className="text-2xl sm:text-3xl font-bold text-[#0B3022] mb-1.5 tracking-tight">
-                        Security &amp;{" "}
-                        <span className="font-editorial italic font-normal">
-                          identity.
+                <div className="space-y-6 animate-in fade-in duration-300">
+                  <div className="text-center mb-6">
+                    <h2 className="text-2xl sm:text-3xl font-bold text-[#0B3022] mb-1.5 tracking-tight">
+                      Secure your{" "}
+                      <span className="font-editorial italic font-normal">
+                        account.
+                      </span>
+                    </h2>
+                    <p className="text-sm text-[#0B3022]/65">
+                      Choose a strong password to finish creating your profile.
+                    </p>
+                  </div>
+
+                  {/* Next-step Mandatory BVN Notice */}
+                  <div className="p-4 rounded-2xl bg-[#F3EEE3] border border-[#0B3022]/10 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[#0B3022] flex items-center justify-center text-[#D4A843] shrink-0">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div className="text-left flex-1">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="text-[11px] font-mono font-bold text-[#0B3022] uppercase tracking-wider">
+                          Quick BVN Check Next
                         </span>
-                      </h2>
-                      <p className="text-sm text-[#0B3022]/65">
-                        Create your password and provide your 11-digit BVN.
+                        <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-[#D4A843] text-[#0B3022] rounded-full">
+                          IN DASHBOARD
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#0B3022]/70 leading-snug">
+                        For your privacy, BVN OTP verification runs strictly inside your logged-in dashboard right after you sign in — unlocking your +30 Trust Score and circles.
                       </p>
                     </div>
+                  </div>
 
-                    {/* Mono Identity Verification Banner */}
-                    <div className="p-4 rounded-2xl bg-[#F3EEE3] border border-[#0B3022]/10 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-[#0B3022] flex items-center justify-center text-[#D4A843] shrink-0">
-                        <ShieldCheck className="w-5 h-5" />
-                      </div>
-                      <div className="text-left flex-1">
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <span className="text-[11px] font-mono font-bold text-[#0B3022] uppercase tracking-wider">
-                            Mono Bank Verification
-                          </span>
-                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-[#D4A843] text-[#0B3022] rounded-full">
-                            OTP SECURED
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#0B3022]/70 leading-snug">
-                          A secure One-Time Password (OTP) will be dispatched to
-                          your BVN-registered phone line or email to verify your
-                          identity.
-                        </p>
+                  <form
+                    className="space-y-5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleNext();
+                    }}
+                  >
+                    <div>
+                      <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]/75 mb-1.5">
+                        Create Password (min. 8 characters)
+                      </label>
+                      <div className="relative">
+                        <input
+                          name="password"
+                          value={formData.password}
+                          onChange={handleChange}
+                          type={showPassword ? "text" : "password"}
+                          placeholder="••••••••"
+                          minLength={8}
+                          required
+                          className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors pr-10 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#0B3022]/45 hover:text-[#0B3022] cursor-pointer"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
                       </div>
                     </div>
 
-                    <form
-                      className="space-y-5"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        handleNext();
-                      }}
-                    >
-                      <div>
-                        <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]/75 mb-1.5">
-                          Create Password
-                        </label>
-                        <div className="relative">
-                          <input
-                            name="password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            type={showPassword ? "text" : "password"}
-                            placeholder="••••••••"
-                            className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors pr-10 text-sm"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#0B3022]/45 hover:text-[#0B3022] cursor-pointer"
-                          >
-                            {showPassword ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="flex justify-between items-center mb-1.5">
-                          <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]/75">
-                            Bank Verification Number (BVN)
-                          </label>
-                          {formData.bvn.length === 11 && (
-                            <span className="text-[11px] font-mono font-bold text-[#0B3022] flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#D4A843]" />{" "}
-                              11 Digits Ready
-                            </span>
-                          )}
-                        </div>
-                        <input
-                          name="bvn"
-                          value={formData.bvn}
-                          onChange={handleChange}
-                          type="text"
-                          placeholder="Enter your 11-digit BVN"
-                          maxLength={11}
-                          className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors font-mono text-sm"
-                        />
-                        {/* High-visibility BVN Retrieval Callout */}
-                        <div className="mt-3 p-3.5 bg-[#F3EEE3] border border-[#D4A843]/40 rounded-2xl">
-                          <div className="flex items-start gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-[#D4A843]/20 border border-[#D4A843]/40 text-[#0B3022] flex items-center justify-center shrink-0 mt-0.5">
-                              <Lightbulb className="w-4 h-4 text-[#0B3022]" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
-                                <span className="text-xs font-bold text-[#0B3022] flex items-center gap-1.5">
-                                  Don&apos;t know your BVN?
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={handleCopyUssd}
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B3022] bg-white px-2.5 py-0.5 rounded-full border border-[#0B3022]/15 transition-colors cursor-pointer"
-                                  title="Copy USSD code"
-                                >
-                                  {copiedUssd ? (
-                                    <>
-                                      <Check className="w-3 h-3 text-[#0B3022]" />
-                                      <span>Copied!</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="w-3 h-3 text-[#0B3022]/60" />
-                                      <span>Copy Code</span>
-                                    </>
-                                  )}
-                                </button>
-                              </div>
-                              <p className="text-xs text-[#0B3022]/75 leading-relaxed mb-1.5">
-                                Dial{" "}
-                                <a
-                                  href="tel:*565*0%23"
-                                  onClick={handleCopyUssd}
-                                  className="inline-flex items-center gap-1 font-mono font-bold text-xs px-2.5 py-0.5 bg-[#0B3022] text-[#D4A843] rounded-md"
-                                  title="Tap to dial or copy *565*0#"
-                                >
-                                  <Phone className="w-2.5 h-2.5 text-[#D4A843]" />
-                                  *565*0#
-                                </a>{" "}
-                                on your registered bank phone line to retrieve
-                                it instantly.
-                              </p>
-                              <div className="flex items-center gap-2 text-[10px] text-[#0B3022]/55 font-medium">
-                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
-                                <span>
-                                  Works on MTN, Airtel, Glo &amp; 9mobile
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </form>
+                    <div>
+                      <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]/75 mb-1.5">
+                        Confirm Password
+                      </label>
+                      <input
+                        name="confirmPassword"
+                        value={formData.confirmPassword}
+                        onChange={handleChange}
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Re-enter your password"
+                        minLength={8}
+                        required
+                        className="w-full px-4 py-3 bg-[#F3EEE3]/60 border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-colors text-sm"
+                      />
+                    </div>
 
                     <div className="flex gap-3 pt-2">
                       <button
+                        type="button"
                         onClick={handleBack}
                         disabled={isSubmitting}
                         className="px-4 py-3.5 border border-[#0B3022]/20 rounded-full bg-[#F3EEE3] text-[#0B3022] hover:bg-[#0B3022]/10 transition-colors cursor-pointer"
@@ -1413,315 +1040,29 @@ export default function SignupPage() {
                         <ArrowLeft className="h-4 w-4" />
                       </button>
                       <button
-                        onClick={handleNext}
-                        disabled={isSubmitting || formData.bvn.length !== 11}
+                        type="submit"
+                        disabled={
+                          isSubmitting ||
+                          formData.password.length < 8 ||
+                          formData.password !== formData.confirmPassword
+                        }
                         className="flex-1 py-3.5 px-4 bg-[#D4A843] hover:bg-[#dfba59] text-[#0B3022] font-bold text-sm rounded-full transition-colors disabled:opacity-70 flex justify-center items-center gap-2 cursor-pointer shadow-md"
                       >
                         {isSubmitting ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin text-[#0B3022]" />
-                            <span>Checking BVN with Mono...</span>
+                            <span>Creating Account...</span>
                           </>
                         ) : (
-                          "Verify BVN & Get OTP"
+                          <>
+                            <Lock className="w-4 h-4" />
+                            <span>Create Account &amp; Continue</span>
+                          </>
                         )}
                       </button>
                     </div>
-                  </div>
-                )}
-
-                {/* SUB-STEP 2: SELECT OTP METHOD */}
-                {bvnStep === "SELECT_METHOD" && (
-                  <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="text-center mb-6">
-                      <div className="w-12 h-12 bg-[#0B3022] text-[#D4A843] rounded-2xl flex items-center justify-center mx-auto mb-3">
-                        <ShieldCheck className="w-6 h-6" />
-                      </div>
-                      <h2 className="text-2xl font-bold text-[#0B3022] mb-1.5 tracking-tight">
-                        Select OTP Delivery Method
-                      </h2>
-                      <p className="text-[#0B3022]/65 text-sm">
-                        Where should Mono send your verification code?
-                      </p>
-                    </div>
-
-                    <div className="space-y-3">
-                      {methods.map((m, idx) => {
-                        const isAlternate = m.method === "alternate_phone";
-                        if (isAlternate) {
-                          return (
-                            <div
-                              key={idx}
-                              className="p-4 border border-[#0B3022]/15 bg-[#F3EEE3]/70 rounded-2xl space-y-3.5"
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-[#0B3022] text-[#D4A843] flex items-center justify-center shrink-0">
-                                  <Phone className="w-5 h-5" />
-                                </div>
-                                <div className="flex-1">
-                                  <p className="font-bold text-[#0B3022] text-sm">
-                                    Send to Alternate Phone Number
-                                  </p>
-                                  <p className="text-xs text-[#0B3022]/60">
-                                    Must be a secondary phone linked to this BVN
-                                    with your bank
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="space-y-2">
-                                <div className="flex gap-2">
-                                  <input
-                                    type="tel"
-                                    value={alternatePhone}
-                                    onChange={(e) =>
-                                      setAlternatePhone(e.target.value)
-                                    }
-                                    placeholder="Enter bank-registered alternate phone"
-                                    className="flex-1 px-3.5 py-2.5 text-sm bg-white border border-[#0B3022]/15 rounded-xl text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843]"
-                                  />
-                                  <button
-                                    type="button"
-                                    disabled={isSubmitting || !alternatePhone}
-                                    onClick={() =>
-                                      handleRequestOtp(
-                                        "alternate_phone",
-                                        alternatePhone,
-                                      )
-                                    }
-                                    className="px-4 py-2.5 bg-[#0B3022] hover:bg-[#124532] text-[#F3EEE3] text-xs font-bold rounded-full transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap flex items-center gap-1.5"
-                                  >
-                                    {isSubmitting &&
-                                    requestingMethod === "alternate_phone" ? (
-                                      <>
-                                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4A843]" />
-                                        <span>Sending...</span>
-                                      </>
-                                    ) : (
-                                      <span>Send OTP →</span>
-                                    )}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => handleRequestOtp(m.method)}
-                            className="w-full p-4 border border-[#0B3022]/15 hover:border-[#D4A843] bg-[#F3EEE3]/50 hover:bg-[#F3EEE3] rounded-2xl transition-all text-left flex items-center justify-between group cursor-pointer disabled:opacity-50"
-                          >
-                            <div className="flex items-center gap-3.5">
-                              <div className="w-10 h-10 rounded-xl bg-[#0B3022] text-[#D4A843] flex items-center justify-center">
-                                {m.method.includes("email") ? (
-                                  <Mail className="w-5 h-5" />
-                                ) : (
-                                  <Phone className="w-5 h-5" />
-                                )}
-                              </div>
-                              <div>
-                                <p className="font-bold text-[#0B3022] text-sm capitalize">
-                                  {m.method === "phone"
-                                    ? "SMS to Primary BVN Phone"
-                                    : m.method === "email"
-                                    ? "Email Address"
-                                    : m.method.replace("_", " ")}
-                                </p>
-                                <p className="text-xs text-[#0B3022]/60 mt-0.5 font-mono">
-                                  {m.hint}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="text-xs font-bold text-[#0B3022] bg-[#D4A843] px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
-                              {isSubmitting && requestingMethod === m.method ? (
-                                <>
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0B3022]" />
-                                  <span>Sending...</span>
-                                </>
-                              ) : (
-                                <span>Send OTP →</span>
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Fallback Option */}
-                    <div className="mt-4 p-4 rounded-2xl bg-[#0B3022] text-[#F3EEE3] text-left">
-                      <div className="flex items-start gap-2.5">
-                        <ShieldCheck className="w-5 h-5 text-[#D4A843] shrink-0 mt-0.5" />
-                        <div className="flex-1">
-                          <p className="text-xs font-bold text-[#F3EEE3] mb-1">
-                            SMS Delayed or Network Issues?
-                          </p>
-                          <p className="text-xs text-[#F3EEE3]/75 leading-relaxed mb-3">
-                            Nigerian telcos often delay financial SMS due to
-                            network congestion or active Do-Not-Disturb (DND).
-                            You can verify instantly with your BVN name record
-                            without waiting for an OTP.
-                          </p>
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={handleDirectNameMatchVerify}
-                            className="w-full py-2.5 px-3 bg-[#D4A843] hover:bg-[#dfba59] text-[#0B3022] text-xs font-bold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                          >
-                            {isSubmitting &&
-                            requestingMethod === "name_match" ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin text-[#0B3022]" />
-                                <span>Verifying BVN Bank Records...</span>
-                              </>
-                            ) : (
-                              <>
-                                <ShieldCheck className="w-4 h-4" />
-                                <span>
-                                  Verify Instantly with BVN Name Match (No SMS)
-                                </span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setBvnStep("INITIATE")}
-                        disabled={isSubmitting}
-                        className="w-full py-3 text-xs font-bold text-[#0B3022]/65 hover:text-[#0B3022] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <ArrowLeft className="w-4 h-4" /> Change BVN or Password
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* SUB-STEP 3: VERIFY OTP */}
-                {bvnStep === "VERIFY_OTP" && (
-                  <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="text-center mb-6">
-                      <div className="w-12 h-12 bg-[#0B3022] text-[#D4A843] rounded-2xl flex items-center justify-center mx-auto mb-3">
-                        <Lock className="w-6 h-6" />
-                      </div>
-                      <h2 className="text-2xl font-bold text-[#0B3022] mb-1.5 tracking-tight">
-                        Enter Verification Code
-                      </h2>
-                      <p className="text-[#0B3022]/65 text-sm">
-                        Enter the OTP sent via{" "}
-                        <strong className="text-[#0B3022]">
-                          {selectedMethod === "phone"
-                            ? "SMS"
-                            : selectedMethod.replace("_", " ")}
-                        </strong>
-                        .
-                      </p>
-                    </div>
-
-                    <form
-                      onSubmit={handleVerifyOtpAndRegister}
-                      className="space-y-5"
-                    >
-                      <div>
-                        <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[#0B3022]/75 text-center mb-2">
-                          6-Digit One-Time Password
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          maxLength={6}
-                          placeholder="••••••"
-                          value={otp}
-                          onChange={(e) =>
-                            setOtp(e.target.value.replace(/\D/g, ""))
-                          }
-                          className="w-full py-3.5 px-4 text-center text-3xl tracking-[0.4em] font-mono font-bold bg-[#F3EEE3]/60 border border-[#0B3022]/20 focus:border-[#D4A843] focus:ring-2 focus:ring-[#D4A843] rounded-xl text-[#0B3022] focus:outline-none transition-colors"
-                        />
-                      </div>
-
-                      <div className="flex gap-3 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => setBvnStep("SELECT_METHOD")}
-                          disabled={isSubmitting}
-                          className="px-4 py-3.5 border border-[#0B3022]/20 rounded-full bg-[#F3EEE3] text-[#0B3022] hover:bg-[#0B3022]/10 transition-colors cursor-pointer"
-                        >
-                          <ArrowLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={isSubmitting || otp.length < 4}
-                          className="flex-1 py-3.5 px-4 bg-[#D4A843] hover:bg-[#dfba59] text-[#0B3022] font-bold text-sm rounded-full transition-colors disabled:opacity-70 flex justify-center items-center gap-2 cursor-pointer shadow-md"
-                        >
-                          {isSubmitting && requestingMethod !== "name_match" ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin text-[#0B3022]" />
-                              <span>Verifying &amp; Registering...</span>
-                            </>
-                          ) : (
-                            "Verify & Complete Sign Up"
-                          )}
-                        </button>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-2 text-xs">
-                        {countdown > 0 ? (
-                          <span className="text-[#0B3022]/50 font-mono">
-                            Resend Code in {countdown}s
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleRequestOtp(selectedMethod)}
-                            disabled={isSubmitting}
-                            className="text-[#0B3022] font-bold underline decoration-[#D4A843] cursor-pointer"
-                          >
-                            Resend Code
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setBvnStep("SELECT_METHOD")}
-                          disabled={isSubmitting}
-                          className="text-[#0B3022]/65 hover:text-[#0B3022] cursor-pointer"
-                        >
-                          Choose different method
-                        </button>
-                      </div>
-
-                      {/* Fallback button directly on VERIFY_OTP */}
-                      <div className="pt-2 border-t border-[#0B3022]/10">
-                        <button
-                          type="button"
-                          disabled={isSubmitting}
-                          onClick={handleDirectNameMatchVerify}
-                          className="w-full py-2.5 px-3 bg-[#F3EEE3] hover:bg-[#D4A843]/25 text-[#0B3022] border border-[#0B3022]/15 text-xs font-bold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        >
-                          {isSubmitting && requestingMethod === "name_match" ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0B3022]" />
-                              <span>Verifying Bank Name Match...</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShieldCheck className="w-3.5 h-3.5 text-[#D4A843]" />
-                              <span>
-                                OTP not arriving? Verify instantly with Bank
-                                Name Match
-                              </span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                )}
+                  </form>
+                </div>
 
                 <p className="mt-4 text-center text-xs text-[#0B3022]/55">
                   By signing up, you agree to our{" "}

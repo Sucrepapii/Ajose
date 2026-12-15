@@ -10,7 +10,7 @@ import { assertSuperAdminAccess } from "@/utils/security/idorGuard";
 export const dynamic = "force-dynamic";
 
 const INTERNAL_FEEDBACK_CATEGORIES =
-  '("owambe_table","Newsletter Dispatch Log","Newsletter Subscription","blog_post","mono_guard_config","mono_guard_usage")';
+  '("owambe_table","Newsletter Dispatch Log","Newsletter Subscription","blog_post","mono_guard_config","mono_guard_usage","bvn_hash_registry")';
 
 function escapeHtml(value: string): string {
   return String(value || "")

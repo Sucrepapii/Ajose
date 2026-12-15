@@ -1,16 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyIdentityWithMono } from "@/utils/mono";
+import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
 import { getClientIp } from "@/utils/rateLimit";
 import { enforceMonoGuard } from "@/utils/monoGuard";
+import {
+  checkBvnAttemptGuards,
+  checkBvnHashUniqueness,
+  hashBvn,
+  recordBvnFailedAttempt,
+  recordDistinctBvnProbe,
+  registerVerifiedBvnHash,
+} from "@/utils/bvnSecurity";
 
+export const dynamic = "force-dynamic";
+
+/**
+ * POST /api/mono/verify-identity
+ * Hardened blind BVN name-match fallback (strictly authenticated, 2-strike lockout,
+ * requires BOTH first & last name match, never returns Mono BVN PII to browser).
+ */
 export async function POST(req: NextRequest) {
   try {
-    const { createClient } = await import("@/utils/supabase/server");
+    const clientIp = getClientIp(req);
     const supabaseServer = await createClient();
-    const { data: { user } } = await supabaseServer.auth.getUser();
+    const {
+      data: { user },
+    } = await supabaseServer.auth.getUser();
 
-    // STRICT: Never allow unauthenticated callers to trigger billable Mono Lookup calls!
     if (!user) {
       return NextResponse.json(
         { error: "Unauthorized. Please log in to verify your identity." },
@@ -18,40 +36,80 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { bvn, nin, phone, firstName: bodyFirst, lastName: bodyLast } = await req.json().catch(() => ({}));
+    const { bvn, nin, phone } = await req.json().catch(() => ({}));
+    const cleanBvn = String(bvn || "").replace(/\D/g, "");
 
-    if (!bvn || !/^\d{11}$/.test(String(bvn).trim())) {
+    if (!/^\d{11}$/.test(cleanBvn)) {
       return NextResponse.json(
         { error: "A valid 11-digit BVN is required for identity verification." },
         { status: 400 }
       );
     }
 
-    const { data: profile } = await supabaseServer
+    const adminClient = createAdminClient();
+    const { data: profile } = await adminClient
       .from("users")
-      .select("first_name, last_name, bvn_verified")
+      .select("first_name, last_name, bvn_verified, credit_score")
       .eq("id", user.id)
       .maybeSingle();
 
     // Prevent redundant billable Mono calls if already verified
-    if (profile?.bvn_verified) {
+    if (profile?.bvn_verified || user.user_metadata?.bvn_verified === true) {
       return NextResponse.json({
         success: true,
+        verified: true,
         alreadyVerified: true,
         message: "Your identity is already verified on Àjọṣe.",
       });
     }
 
-    // Strict daily quota per authenticated user to stop wallet drain
+    // Anti-snooping: 2-strike lockout + max 2 distinct BVNs per user & per IP per day
+    const bvnHash = hashBvn(cleanBvn);
+    const attemptGuard = checkBvnAttemptGuards({ user, bvnHash, ip: clientIp });
+    if (!attemptGuard.allowed) {
+      return attemptGuard.errorResponse!;
+    }
+
+    // Salted BVN hash uniqueness check BEFORE calling Mono (₦0 cost)
+    const uniqueCheck = await checkBvnHashUniqueness(bvnHash, user.id);
+    if (!uniqueCheck.available) {
+      return uniqueCheck.errorResponse!;
+    }
+
+    // Strictly use REGISTERED profile names (never trust arbitrary body firstName/lastName guessing!)
+    const meta = user.user_metadata || {};
+    const firstName =
+      profile?.first_name ||
+      meta.first_name ||
+      meta.given_name ||
+      (meta.full_name ? String(meta.full_name).split(" ")[0] : "");
+    const lastName =
+      profile?.last_name ||
+      meta.last_name ||
+      meta.family_name ||
+      (meta.full_name ? String(meta.full_name).split(" ").slice(1).join(" ") : "");
+
+    if (!firstName || !lastName) {
+      return NextResponse.json(
+        {
+          error:
+            "Please complete your verification using Mono OTP (your profile needs both first and last name for direct match).",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Per-user daily quota
     const quotaResult = consumeQuota("BVN_LOOKUP", `user:${user.id}`);
     if (!quotaResult.allowed) {
       return createQuotaExceededResponse(quotaResult);
     }
 
+    // Global Kill Switch, Verified-Email Anti-Bot Gate & DB-Backed Daily Circuit Breaker
     const guard = await enforceMonoGuard({
       endpoint: "verify_identity",
       estimatedCostNgn: 53.75,
-      ip: getClientIp(req),
+      ip: clientIp,
       user,
       billable: true,
     });
@@ -59,83 +117,75 @@ export async function POST(req: NextRequest) {
       return guard.errorResponse!;
     }
 
-    let firstName = profile?.first_name || bodyFirst;
-    let lastName = profile?.last_name || bodyLast;
-
-    // Fallback to user_metadata (e.g. Google OAuth metadata) if names are still missing
-    if (!firstName || !lastName) {
-      const meta = user.user_metadata || {};
-      firstName = firstName || meta.first_name || meta.given_name || (meta.full_name ? meta.full_name.split(" ")[0] : "");
-      lastName = lastName || meta.last_name || meta.family_name || (meta.full_name ? meta.full_name.split(" ").slice(1).join(" ") : "");
-    }
+    await recordDistinctBvnProbe({ user, bvnHash, ip: clientIp });
 
     const verificationResult = await verifyIdentityWithMono({
-      bvn,
+      bvn: cleanBvn,
       nin,
       firstName,
       lastName,
       phone,
     });
 
-    if (!verificationResult.verified) {
+    if (!verificationResult.verified || !verificationResult.nameMatch) {
+      const strike = await recordBvnFailedAttempt(user, "direct_name_mismatch");
+      // CRITICAL PRIVACY: Blind error message — never reveals Mono's BVN name/phone/DOB
       return NextResponse.json(
-        { error: verificationResult.message },
-        { status: 422 }
+        {
+          error: strike.locked
+            ? "BVN verification failed. Your account verification is now locked after 2 failed attempts — please contact Àjọṣe Support."
+            : `BVN verification failed: details do not match your registered profile name. ${strike.remaining} attempt remaining before security lockout.`,
+          locked: strike.locked,
+          remainingAttempts: strike.remaining,
+        },
+        { status: strike.locked ? 423 : 422 }
       );
     }
 
-    // Strictly check if nameMatch is true
-    if (!verificationResult.nameMatch) {
-      return NextResponse.json(
-        { error: "BVN validation failed: The name associated with this BVN does not match your registered profile." },
-        { status: 422 }
-      );
+    const currentScore = profile?.credit_score ?? 0;
+    const newScore = Math.max(30, currentScore === 0 ? 30 : currentScore);
+
+    const updateData: Record<string, any> = {
+      bvn_verified: true,
+      credit_score: newScore,
+    };
+    if (phone && typeof phone === "string" && phone.trim().length >= 10) {
+      updateData.phone = phone.trim().slice(0, 24);
     }
 
-    if (user) {
-      const { data: existingUser } = await supabaseServer
-        .from('users')
-        .select('credit_score')
-        .eq('id', user.id)
-        .maybeSingle();
+    const { error: dbErr } = await adminClient
+      .from("users")
+      .update(updateData)
+      .eq("id", user.id);
 
-      const currentScore = existingUser?.credit_score ?? 0;
-      const newScore = Math.max(30, currentScore === 0 ? 30 : currentScore);
+    if (dbErr) {
+      console.error("Failed to update user profile upon BVN verification:", dbErr);
+      throw new Error("Identity verified, but failed to update profile.");
+    }
 
-      const updateData: Record<string, any> = {
+    await registerVerifiedBvnHash(bvnHash, user.id, user.email || "");
+
+    await adminClient.auth.admin.updateUserById(user.id, {
+      user_metadata: {
+        ...meta,
         bvn_verified: true,
-        credit_score: newScore,
-      };
+        bvn_verified_at: new Date().toISOString(),
+        bvn_hash: bvnHash,
+        bvn_failed_attempts: 0,
+        bvn_locked_at: null,
+      },
+    });
 
-      if (phone) updateData.phone = phone;
-
-      if (verificationResult.details?.firstName) {
-        updateData.first_name = verificationResult.details.firstName;
-      }
-      if (verificationResult.details?.lastName) {
-        updateData.last_name = verificationResult.details.lastName;
-      }
-
-      const { error: dbErr } = await supabaseServer
-        .from('users')
-        .update(updateData)
-        .eq('id', user.id);
-
-      if (dbErr) {
-        console.error("Failed to update user profile upon BVN verification:", dbErr);
-        throw new Error("Identity verified, but failed to update profile. Details: " + dbErr.message);
-      }
-    }
-
+    // BLIND RESPONSE: Never return raw Mono BVN details back to the client
     return NextResponse.json({
       success: true,
-      message: verificationResult.message,
-      details: verificationResult.details,
+      verified: true,
+      message: "Identity verified successfully.",
     });
   } catch (error: any) {
     console.error("Mono Identity Verification API Error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to verify identity via Mono API" },
+      { error: "Failed to verify identity via Mono API." },
       { status: 500 }
     );
   }
