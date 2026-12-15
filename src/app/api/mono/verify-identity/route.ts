@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!verificationResult.verified || !verificationResult.nameMatch) {
-      const strike = await recordBvnFailedAttempt(user, "direct_name_mismatch");
+      const strike = await recordBvnFailedAttempt(user, "direct_name_mismatch", clientIp);
       // CRITICAL PRIVACY: Blind error message — never reveals Mono's BVN name/phone/DOB
       return NextResponse.json(
         {

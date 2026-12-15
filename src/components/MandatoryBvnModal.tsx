@@ -15,6 +15,7 @@ import {
   Copy,
   Check,
   AlertTriangle,
+  Bell,
   LogOut,
   ArrowRight,
   ArrowLeft,
@@ -67,6 +68,33 @@ export function MandatoryBvnModal({
   );
   const [isVerified, setIsVerified] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [nudgeNote, setNudgeNote] = useState("");
+  const [sendingNudge, setSendingNudge] = useState(false);
+  const [nudgeSent, setNudgeSent] = useState(false);
+
+  const handleSendNudge = async () => {
+    setSendingNudge(true);
+    const tid = toast.loading("Alerting Àjọṣe Admin to unlock your BVN check...");
+    try {
+      const res = await fetch("/api/mono/bvn/nudge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: nudgeNote.trim() || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not send unlock nudge.");
+      }
+      setNudgeSent(true);
+      toast.success(data.message || "Admin alerted! They'll unlock your account shortly.", {
+        id: tid,
+      });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send nudge.", { id: tid });
+    } finally {
+      setSendingNudge(false);
+    }
+  };
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -300,18 +328,57 @@ export function MandatoryBvnModal({
                 <p className="font-bold">BVN Verification Temporarily Locked</p>
                 <p className="leading-relaxed">
                   For your security and NDPR protection, BVN checks are locked
-                  after 2 failed attempts. Please contact Àjọṣe Support so our
-                  compliance team can verify your account and unlock access.
+                  after 2 failed attempts. Tap below to nudge our compliance
+                  team for a fast unlock.
                 </p>
               </div>
             </div>
 
+            {nudgeSent ? (
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-950 flex items-center gap-2.5">
+                <CheckCircle2 className="w-4.5 h-4.5 text-emerald-700 shrink-0" />
+                <span>
+                  <strong>Unlock nudge sent!</strong> Àjọṣe Operations has been
+                  notified by email &amp; push alert. Refresh once unlocked.
+                </span>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <textarea
+                  rows={2}
+                  maxLength={240}
+                  value={nudgeNote}
+                  onChange={(e) => setNudgeNote(e.target.value)}
+                  placeholder="Optional note for support (e.g. maiden name on BVN, delayed OTP)..."
+                  className="w-full rounded-xl bg-white border border-[#0B3022]/20 px-3.5 py-2.5 text-xs text-[#0B3022] placeholder-[#0B3022]/40 focus:outline-none focus:ring-2 focus:ring-[#D4A843] resize-none"
+                />
+                <button
+                  type="button"
+                  disabled={sendingNudge}
+                  onClick={handleSendNudge}
+                  className="w-full py-3 px-4 rounded-full bg-[#D4A843] hover:bg-[#dfba59] text-[#0B3022] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer shadow-sm"
+                >
+                  {sendingNudge ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Sending Unlock Nudge...
+                    </>
+                  ) : (
+                    <>
+                      <Bell className="w-4 h-4" />
+                      Nudge Support to Unlock
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
             <a
               href="mailto:hello@ajose.ng?subject=Unlock%20BVN%20Verification"
-              className="w-full py-3 px-4 rounded-full bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+              className="w-full py-2.5 px-4 rounded-full bg-[#0B3022] hover:bg-[#134733] text-[#FAF7F0] font-bold text-xs flex items-center justify-center gap-2 transition"
             >
-              <Mail className="w-4 h-4" />
-              Contact Àjọṣe Support (hello@ajose.ng)
+              <Mail className="w-3.5 h-3.5 text-[#D4A843]" />
+              Or Email Support (hello@ajose.ng)
             </a>
           </div>
         ) : (

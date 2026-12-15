@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (!response.ok || data.status !== "successful") {
-      const strike = await recordBvnFailedAttempt(user, "invalid_otp");
+      const strike = await recordBvnFailedAttempt(user, "invalid_otp", clientIp);
       return NextResponse.json(
         {
           error: strike.locked
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
 
     const nameCheck = verifyStrictBvnNameMatch(bvnRecord, registeredFirst, registeredLast);
     if (!nameCheck.matched) {
-      const strike = await recordBvnFailedAttempt(user, "otp_name_mismatch");
+      const strike = await recordBvnFailedAttempt(user, "otp_name_mismatch", clientIp);
       // BLIND RESPONSE: Never leak Mono's returned BVN name, phone, or DOB!
       return NextResponse.json(
         {
