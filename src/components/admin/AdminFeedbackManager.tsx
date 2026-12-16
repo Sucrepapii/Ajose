@@ -21,9 +21,11 @@ import {
   MessageCircle,
   Lightbulb,
   Bug,
-  Briefcase
+  Briefcase,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 export interface FeedbackItem {
   id: string;
   name?: string;
@@ -66,6 +68,7 @@ export function AdminFeedbackManager({
   const [activeTab, setActiveTab] = useState<"all" | "featured" | "ideas" | "general" | "bugs">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<FeedbackItem | null>(null);
 
   // Modal State for Feature/Edit in "Loved by Communities"
   const [modalItem, setModalItem] = useState<FeedbackItem | null>(null);
@@ -194,9 +197,10 @@ export function AdminFeedbackManager({
     }
   };
 
-  // Delete Feedback item
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this feedback item?")) return;
+  // Delete Feedback item (invoked via Hold-to-Confirm modal)
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    const id = pendingDelete.id;
 
     setLoadingId(id);
     try {
@@ -206,6 +210,7 @@ export function AdminFeedbackManager({
 
       if (res.ok) {
         setFeedbackList((prev) => prev.filter((f) => f.id !== id));
+        setPendingDelete(null);
         toast.success("Feedback deleted.");
       } else {
         throw new Error("Failed to delete");
@@ -514,7 +519,7 @@ export function AdminFeedbackManager({
 
                   <div className="flex items-center gap-3">
                     <button
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => setPendingDelete(item)}
                       disabled={isLoading}
                       className="text-[#0B3022]/40 hover:text-red-600 transition-colors p-1.5 rounded-lg hover:bg-red-500/10 cursor-pointer"
                       title="Delete Feedback"
@@ -856,6 +861,66 @@ export function AdminFeedbackManager({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Hold-to-Confirm Delete Feedback Modal */}
+      {pendingDelete && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white border border-rose-200 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-6 bg-rose-50 border-b border-rose-200 flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-rose-950">Delete Feedback Item?</h3>
+                <p className="text-xs text-rose-800/80 mt-0.5">
+                  This permanently removes the submission{pendingDelete.isFeaturedInCommunity ? " and takes it off the homepage" : ""}.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loadingId === pendingDelete.id}
+                onClick={() => setPendingDelete(null)}
+                className="p-1.5 rounded-lg text-rose-900/50 hover:text-rose-900 hover:bg-rose-100 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="p-3.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/10 space-y-1">
+                <p className="text-xs font-bold text-[#0B3022]">
+                  {pendingDelete.name || "Anonymous User"}
+                </p>
+                <p className="text-xs text-[#0B3022]/75 line-clamp-3">
+                  &ldquo;{pendingDelete.message}&rdquo;
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={loadingId === pendingDelete.id}
+                  onClick={() => setPendingDelete(null)}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <HoldToConfirmButton
+                  label="Delete Feedback"
+                  holdingLabel="Deleting..."
+                  loadingLabel="Deleting..."
+                  durationMs={1500}
+                  variant="danger"
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                  onConfirm={handleConfirmDelete}
+                  loading={loadingId === pendingDelete.id}
+                  className="px-4 py-2.5 text-xs"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}

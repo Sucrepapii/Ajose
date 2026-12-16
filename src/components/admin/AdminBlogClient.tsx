@@ -17,9 +17,11 @@ import {
   FileText,
   Eye,
   EyeOff,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { BlogPost, NewsletterDispatchEntry } from "@/utils/blogStore";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 const BLOG_CATEGORIES = [
   "Ajo Strategy",
@@ -63,6 +65,11 @@ export function AdminBlogClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [sendingTest, setSendingTest] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{
+    id: string;
+    kind: "post" | "log";
+    title: string;
+  } | null>(null);
 
   const isReadOnly = adminRole === "Support Auditor";
   const latestRecipients = dispatchLogs[0]?.recipientsCount || 0;
@@ -144,8 +151,9 @@ export function AdminBlogClient({
     }
   };
 
-  const handleDeleteEntry = async (id: string, kind: "post" | "log") => {
-    if (!confirm(`Delete this ${kind === "post" ? "blog article" : "dispatch log"}?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    const { id, kind } = pendingDelete;
     setBusyId(id);
     try {
       const res = await fetch(`/api/admin/blog?id=${encodeURIComponent(id)}`, {
@@ -157,7 +165,8 @@ export function AdminBlogClient({
       } else {
         setDispatchLogs((prev) => prev.filter((l) => l.id !== id));
       }
-      toast.success("Entry deleted.");
+      setPendingDelete(null);
+      toast.success(kind === "post" ? "Blog article deleted." : "Dispatch log deleted.");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Delete failed.");
     } finally {
@@ -339,7 +348,13 @@ export function AdminBlogClient({
                   <button
                     type="button"
                     disabled={busyId === log.id}
-                    onClick={() => handleDeleteEntry(log.id, "log")}
+                    onClick={() =>
+                      setPendingDelete({
+                        id: log.id,
+                        kind: "log",
+                        title: log.title || "Newsletter Dispatch Log",
+                      })
+                    }
                     className="self-start sm:self-center p-2 rounded-xl text-[#0B3022]/40 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
                     title="Delete log entry"
                   >
@@ -433,7 +448,13 @@ export function AdminBlogClient({
                       <button
                         type="button"
                         disabled={busyId === post.id}
-                        onClick={() => handleDeleteEntry(post.id, "post")}
+                        onClick={() =>
+                          setPendingDelete({
+                            id: post.id,
+                            kind: "post",
+                            title: post.title || "Blog Article",
+                          })
+                        }
                         className="p-2 rounded-xl text-[#0B3022]/40 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                         title="Delete post"
                       >
@@ -618,6 +639,71 @@ export function AdminBlogClient({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Hold-to-Confirm Delete Modal */}
+      {pendingDelete && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white border border-rose-200 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-6 bg-rose-50 border-b border-rose-200 flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-rose-950">
+                  Delete {pendingDelete.kind === "post" ? "Blog Article" : "Dispatch Log"}?
+                </h3>
+                <p className="text-xs text-rose-800/80 mt-0.5">
+                  This action permanently removes the entry and cannot be undone.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busyId === pendingDelete.id}
+                onClick={() => setPendingDelete(null)}
+                className="p-1.5 rounded-lg text-rose-900/50 hover:text-rose-900 hover:bg-rose-100 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="p-3.5 rounded-xl bg-[#FAF7F0] border border-[#0B3022]/10">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-[#0B3022]/55 font-bold mb-1">
+                  {pendingDelete.kind === "post" ? "Article Headline" : "Dispatch Entry"}
+                </p>
+                <p className="text-sm font-bold text-[#0B3022] break-words">
+                  {pendingDelete.title}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={busyId === pendingDelete.id}
+                  onClick={() => setPendingDelete(null)}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <HoldToConfirmButton
+                  label={
+                    pendingDelete.kind === "post"
+                      ? "Delete Article"
+                      : "Delete Dispatch Log"
+                  }
+                  holdingLabel="Deleting..."
+                  loadingLabel="Deleting..."
+                  durationMs={pendingDelete.kind === "post" ? 2000 : 1500}
+                  variant="danger"
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                  onConfirm={handleConfirmDelete}
+                  loading={busyId === pendingDelete.id}
+                  className="px-4 py-2.5 text-xs"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}

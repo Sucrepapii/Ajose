@@ -49,6 +49,7 @@ export function ProcessPayoutClient({
   const [isConnectingSource, setIsConnectingSource] = useState(false);
   const [sourceAccount, setSourceAccount] = useState<any>(null);
   const [loadingSource, setLoadingSource] = useState(false);
+  const [pendingSettlementBypass, setPendingSettlementBypass] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -149,14 +150,12 @@ export function ProcessPayoutClient({
   // Execute Payout (either automated via Mono or manual direct bank transfer by admin)
   const handleProcessPayout = async (method: "mono" | "manual_bank_transfer" = "mono", forceBypass: boolean = false) => {
     if (method === "mono" && !isSettlementCleared && !forceBypass) {
-      const confirmBypass = window.confirm(
-        `⏳ Interbank Clearing in Progress (~${settlementRemainingHours}h remaining of 48-hour settlement window).\n\nIn accordance with NIBSS settlement cycles, funds take up to 48 hours to clear into your account.\n\nIf you have already pre-funded your disbursement account, click OK to execute now. Otherwise, click Cancel to wait for clearance or transfer directly via your bank app.`
-      );
-      if (!confirmBypass) return;
-      forceBypass = true;
+      setPendingSettlementBypass(true);
+      return;
     }
 
     setIsProcessing(true);
+    setPendingSettlementBypass(false);
 
     try {
       const res = await fetch("/api/groups/payout", {
@@ -419,6 +418,42 @@ export function ProcessPayoutClient({
 
             {/* Modal Actions */}
             <div className="p-4 bg-gray-50 border-t border-gray-100 flex flex-col gap-2.5">
+              {pendingSettlementBypass && (
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-3 animate-in fade-in duration-150">
+                  <div className="flex items-start gap-2.5">
+                    <Clock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                    <div className="text-xs text-amber-950 space-y-1">
+                      <p className="font-bold">
+                        Interbank Clearing in Progress (~{settlementRemainingHours}h remaining)
+                      </p>
+                      <p className="text-amber-900/85 leading-relaxed">
+                        NIBSS settlement cycles take up to 48 hours to clear into your account. Only bypass if your disbursement account is already pre-funded.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={isProcessing}
+                      onClick={() => setPendingSettlementBypass(false)}
+                      className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-xs font-bold text-amber-950 transition-colors cursor-pointer"
+                    >
+                      Wait for Clearance
+                    </button>
+                    <HoldToConfirmButton
+                      label="Bypass & Execute Now"
+                      holdingLabel="Authorizing bypass..."
+                      loadingLabel="Processing..."
+                      durationMs={2000}
+                      variant="danger"
+                      icon={<Zap className="h-3.5 w-3.5" />}
+                      onConfirm={() => handleProcessPayout("mono", true)}
+                      loading={isProcessing}
+                      className="px-4 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              )}
               
               {/* Daily Ajo Admin Transfer Options */}
               {isDaily ? (

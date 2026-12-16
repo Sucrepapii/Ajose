@@ -2,16 +2,19 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Search, Zap, RefreshCw } from "lucide-react";
+import { Search, Zap, RefreshCw, X, AlertTriangle } from "lucide-react";
 import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
 import { triggerAdminEzinneTourReplay } from "@/components/admin/AdminEzinneWalkthrough";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 export function AdminTopbar({ displayRole }: { displayRole: string }) {
   const { openOmnisearch, sweepSuccessRate, refreshBadges } = useAdminWorkspace();
   const [runningSweep, setRunningSweep] = useState(false);
+  const [confirmSweepOpen, setConfirmSweepOpen] = useState(false);
   const isEventPartner = displayRole === "Event Partner";
 
   const handleQuickSweep = async () => {
+    setConfirmSweepOpen(false);
     setRunningSweep(true);
     const tid = toast.loading("Running Mono Auto-Sweep across active circles...");
     try {
@@ -74,7 +77,7 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
               <button
                 type="button"
                 disabled={runningSweep}
-                onClick={handleQuickSweep}
+                onClick={() => setConfirmSweepOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-xs font-extrabold transition disabled:opacity-50 cursor-pointer"
               >
                 {runningSweep ? (
@@ -106,6 +109,54 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
           {displayRole === "Event Partner" ? "Event Partner" : displayRole}
         </span>
       </div>
+
+      {confirmSweepOpen && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white border border-[#D4A843]/50 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-6 bg-[#0B3022] text-[#F3EEE3] flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#D4A843]/20 border border-[#D4A843]/40 flex items-center justify-center text-[#D4A843] shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-white">Trigger Live Mono Auto-Sweep?</h3>
+                <p className="text-xs text-[#F3EEE3]/75 mt-0.5">
+                  This immediately executes scheduled direct debits across all due active circles.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={runningSweep}
+                onClick={() => setConfirmSweepOpen(false)}
+                className="p-1.5 rounded-lg text-[#F3EEE3]/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={runningSweep}
+                onClick={() => setConfirmSweepOpen(false)}
+                className="px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <HoldToConfirmButton
+                label="Run Global Auto-Sweep"
+                holdingLabel="Authorizing sweep..."
+                loadingLabel="Sweeping..."
+                durationMs={2000}
+                variant="gold"
+                icon={<Zap className="w-3.5 h-3.5" />}
+                onConfirm={handleQuickSweep}
+                loading={runningSweep}
+                className="px-4 py-2.5 text-xs"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
