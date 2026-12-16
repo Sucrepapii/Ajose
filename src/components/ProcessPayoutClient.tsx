@@ -15,6 +15,7 @@ import {
   Sparkles,
   Clock
 } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 type Member = any;
 type Group = any;
@@ -422,27 +423,35 @@ export function ProcessPayoutClient({
               {/* Daily Ajo Admin Transfer Options */}
               {isDaily ? (
                 <div className="space-y-2">
-                  <button 
-                    onClick={() => handleProcessPayout("manual_bank_transfer")}
-                    disabled={isProcessing || isSimulatingFailure}
-                    className="w-full px-4 py-2.5 bg-[#0B3022] hover:bg-[#0B3022]/90 text-[#C5A059] font-bold rounded-xl text-xs transition-all shadow-md flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:opacity-50"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#C5A059]" />
-                      <span>Mark Transferred via Bank App (Admin-Directed)</span>
-                    </div>
-                    <span className="text-[10px] text-white/70 font-normal">🤝 2-Way Handshake: Requires member receipt confirmation</span>
-                  </button>
+                  <HoldToConfirmButton
+                    label="Mark Transferred via Bank App"
+                    holdingLabel="Confirming transfer..."
+                    loadingLabel="Processing..."
+                    durationMs={2000}
+                    variant="gold"
+                    icon={<CheckCircle2 className="h-4 w-4 text-[#D4A843]" />}
+                    onConfirm={() => handleProcessPayout("manual_bank_transfer")}
+                    disabled={isSimulatingFailure}
+                    loading={isProcessing}
+                    className="w-full py-3 text-xs"
+                  />
+                  <p className="text-[10px] text-[#1F2937]/65 text-center">
+                    🤝 2-Way Handshake: Requires member receipt confirmation
+                  </p>
 
                   <div className="flex gap-2">
-                    <button 
-                      onClick={() => handleProcessPayout("mono")}
-                      disabled={isProcessing || isSimulatingFailure || !receivingUser?.account_number}
-                      className="flex-1 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-[#0B3022] font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    >
-                      <Zap className="h-3.5 w-3.5 text-[#C5A059]" />
-                      Auto-Debit via Mono Instead
-                    </button>
+                    <HoldToConfirmButton
+                      label="Auto-Debit via Mono Instead"
+                      holdingLabel="Executing Mono debit..."
+                      loadingLabel="Processing..."
+                      durationMs={2000}
+                      variant="emerald"
+                      icon={<Zap className="h-3.5 w-3.5" />}
+                      onConfirm={() => handleProcessPayout("mono")}
+                      disabled={isSimulatingFailure || !receivingUser?.account_number}
+                      loading={isProcessing}
+                      className="flex-1 py-2 text-xs"
+                    />
                   </div>
 
                   {/* Autonomous Payout Source Account Status Card */}
@@ -522,32 +531,28 @@ export function ProcessPayoutClient({
                     {isSimulatingFailure ? "Simulating..." : "Simulate Failed"}
                   </button>
 
-                  <button 
-                    onClick={() => handleProcessPayout("mono")}
-                    disabled={isProcessing || isSimulatingFailure || !receivingUser?.account_number}
-                    className="flex-1 px-4 py-2.5 bg-[#0B3022] hover:bg-[#0B3022]/90 text-[#C5A059] font-bold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    {isProcessing ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-[#C5A059] border-t-transparent rounded-full animate-spin"></div>
-                        Processing...
-                      </>
-                    ) : (
-                      <>
-                        {!isSettlementCleared ? (
-                          <>
-                            <Clock className="h-3.5 w-3.5 text-[#C5A059]" />
-                            Disburse Auto-Debit (~{settlementRemainingHours}h Clearing)
-                          </>
-                        ) : (
-                          <>
-                            Execute Auto-Debit Payout
-                            <ArrowRight className="h-4 w-4" />
-                          </>
-                        )}
-                      </>
-                    )}
-                  </button>
+                  <HoldToConfirmButton
+                    label={
+                      !isSettlementCleared
+                        ? `Disburse Auto-Debit (~${settlementRemainingHours}h Clearing)`
+                        : "Execute Auto-Debit Payout"
+                    }
+                    holdingLabel="Authorizing payout..."
+                    loadingLabel="Processing..."
+                    durationMs={2000}
+                    variant="gold"
+                    icon={
+                      !isSettlementCleared ? (
+                        <Clock className="h-3.5 w-3.5 text-[#D4A843]" />
+                      ) : (
+                        <ArrowRight className="h-4 w-4" />
+                      )
+                    }
+                    onConfirm={() => handleProcessPayout("mono")}
+                    disabled={isSimulatingFailure || !receivingUser?.account_number}
+                    loading={isProcessing}
+                    className="flex-1 py-2.5 text-xs"
+                  />
                 </div>
               )}
 

@@ -22,6 +22,7 @@ import {
   MoreVertical
 } from "lucide-react";
 import { AdminRole, AdminUser } from "@/utils/adminAuth";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 interface AdminTeamClientProps {
   initialAdmins: AdminUser[];
@@ -679,15 +680,18 @@ export function AdminTeamClient({
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                disabled={!revokeDoubleOptInAgreed || isRevoking}
-                onClick={confirmRevokeAdmin}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2 cursor-pointer"
-              >
-                {isRevoking ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                <span>Revoke Administrator</span>
-              </button>
+              <HoldToConfirmButton
+                label="Revoke Administrator"
+                holdingLabel="Revoking access..."
+                loadingLabel="Revoking..."
+                durationMs={2000}
+                variant="danger"
+                icon={<Trash2 className="h-3.5 w-3.5" />}
+                onConfirm={confirmRevokeAdmin}
+                disabled={!revokeDoubleOptInAgreed}
+                loading={isRevoking}
+                className="px-5 py-2.5 text-xs"
+              />
             </div>
           </div>
         </div>

@@ -26,6 +26,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Script from "next/script";
 import { isOwambeExpired, isOwambeDeadlinePassed, STANDARD_DEMO_TABLES } from "@/utils/owambeConfig";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 declare global {
   interface Window {
@@ -1019,13 +1020,14 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                   >
                     Cancel
                   </button>
-                  <button
-                    type="button"
-                    onClick={confirmDeleteTable}
-                    className="py-2.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-                  >
-                    Yes, Delete Table
-                  </button>
+                  <HoldToConfirmButton
+                    label="Delete Table"
+                    holdingLabel="Deleting table..."
+                    durationMs={2000}
+                    variant="danger"
+                    onConfirm={confirmDeleteTable}
+                    className="py-2.5 px-5 text-xs"
+                  />
                 </div>
               </div>
             )}
@@ -1065,13 +1067,14 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={confirmRemoveMember}
-                className="py-2.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-              >
-                {removeMemberSlot.paid ? "Confirm Refund & Release" : "Confirm Reset"}
-              </button>
+              <HoldToConfirmButton
+                label={removeMemberSlot.paid ? "Refund & Release" : "Reset Slot"}
+                holdingLabel={removeMemberSlot.paid ? "Refunding seat..." : "Resetting slot..."}
+                durationMs={1500}
+                variant="danger"
+                onConfirm={confirmRemoveMember}
+                className="py-2.5 px-5 text-xs"
+              />
             </div>
           </div>
         </div>

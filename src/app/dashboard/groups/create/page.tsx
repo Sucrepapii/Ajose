@@ -20,6 +20,7 @@ import {
 import { createClient } from "@/utils/supabase/client";
 import { toast } from "sonner";
 import { EzinneMicroTip } from "@/components/EzinneMicroTip";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 const COMMON_BANKS = [
   "Guaranty Trust Bank (GTB)",
@@ -798,18 +799,16 @@ export default function CreateGroupPage() {
               >
                 Back to Edit
               </button>
-              <button 
-                onClick={handleSubmit}
-                disabled={isSubmitting}
-                className="bg-[#D4A843] hover:bg-[#dfba5b] text-[#0B3022] font-bold px-6 py-2.5 rounded-full transition-all text-xs disabled:opacity-70 flex items-center gap-2 cursor-pointer"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-[#0B3022] border-t-transparent rounded-full animate-spin"></div>
-                    Creating Circle...
-                  </>
-                ) : "Confirm & Authorize Circle"}
-              </button>
+              <HoldToConfirmButton
+                label="Confirm & Authorize Circle"
+                holdingLabel="Authorizing circle..."
+                loadingLabel="Creating Circle..."
+                durationMs={1500}
+                variant="gold"
+                onConfirm={handleSubmit}
+                loading={isSubmitting}
+                className="rounded-full px-6 py-2.5 text-xs"
+              />
             </div>
 
           </div>

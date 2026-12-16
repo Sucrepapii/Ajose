@@ -22,6 +22,7 @@ import {
   Sparkles,
   SlidersHorizontal
 } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 interface AdminUsersClientProps {
   users: any[];
@@ -86,8 +87,8 @@ export function AdminUsersClient({ users, isSuperAdmin = false }: AdminUsersClie
   });
 
   // Action: Suspend User
-  const handleSuspendUser = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSuspendUser = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!userToSuspend) return;
 
     setIsSuspending(true);
@@ -676,23 +677,17 @@ export function AdminUsersClient({ users, isSuperAdmin = false }: AdminUsersClie
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={isSuspending}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#0B3022] font-bold text-xs shadow-md cursor-pointer disabled:opacity-50"
-                >
-                  {isSuspending ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Suspending...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Ban className="h-3.5 w-3.5" />
-                      <span>Confirm Suspension</span>
-                    </>
-                  )}
-                </button>
+                <HoldToConfirmButton
+                  label="Confirm Suspension"
+                  holdingLabel="Suspending..."
+                  loadingLabel="Suspending..."
+                  durationMs={1500}
+                  variant="danger"
+                  icon={<Ban className="h-3.5 w-3.5" />}
+                  onConfirm={() => handleSuspendUser()}
+                  loading={isSuspending}
+                  className="px-4 py-2 text-xs"
+                />
               </div>
             </form>
           </div>
@@ -758,24 +753,18 @@ export function AdminUsersClient({ users, isSuperAdmin = false }: AdminUsersClie
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={handleDeleteUser}
-                disabled={!deleteConfirmChecked || isDeleting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isDeleting ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Deleting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Delete Permanently</span>
-                  </>
-                )}
-              </button>
+              <HoldToConfirmButton
+                label="Delete Permanently"
+                holdingLabel="Deleting member..."
+                loadingLabel="Deleting..."
+                durationMs={2000}
+                variant="danger"
+                icon={<Trash2 className="h-3.5 w-3.5" />}
+                onConfirm={handleDeleteUser}
+                disabled={!deleteConfirmChecked}
+                loading={isDeleting}
+                className="px-4 py-2 text-xs"
+              />
             </div>
           </div>
         </div>

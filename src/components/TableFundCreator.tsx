@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ShieldCheck, Sparkles, Users, ArrowRight, CheckCircle2, Clock, Search, PartyPopper, Mail, Phone, ExternalLink, Trash2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { isOwambeExpired, OWAMBE_CONFIG, searchTableFunds } from "@/utils/owambeConfig";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 interface TableTier {
   id: "silver" | "gold";
@@ -299,13 +300,14 @@ export function TableFundCreator() {
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={confirmDiscardSavedTable}
-                className="py-2.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-              >
-                Remove from Device
-              </button>
+              <HoldToConfirmButton
+                label="Remove from Device"
+                holdingLabel="Removing..."
+                durationMs={1500}
+                variant="danger"
+                onConfirm={confirmDiscardSavedTable}
+                className="py-2.5 px-5 text-xs"
+              />
             </div>
           </div>
         </div>

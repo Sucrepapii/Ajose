@@ -19,6 +19,7 @@ import {
   MoreVertical
 } from "lucide-react";
 import { toast } from "sonner";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 export function AdminGroupsClient({ 
   groups,
@@ -470,19 +471,17 @@ export function AdminGroupsClient({
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleDeleteCircle}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-lg shadow-red-950/50"
-              >
-                {isDeleting ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <Trash2 className="w-4 h-4" />
-                )}
-                <span>{isDeleting ? "Deleting Circle..." : "Confirm & Delete Circle"}</span>
-              </button>
+              <HoldToConfirmButton
+                label="Delete Circle"
+                holdingLabel="Deleting circle..."
+                loadingLabel="Deleting Circle..."
+                durationMs={2000}
+                variant="danger"
+                icon={<Trash2 className="w-4 h-4" />}
+                onConfirm={handleDeleteCircle}
+                loading={isDeleting}
+                className="px-5 py-2.5 text-xs shadow-lg shadow-red-950/50"
+              />
             </div>
           </div>
         </div>

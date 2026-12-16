@@ -23,6 +23,7 @@ import {
   Layers
 } from "lucide-react";
 import { toast } from "sonner";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 interface DefaulterRecord {
   id: string;
@@ -779,15 +780,18 @@ export function AdminDefaultsClient({
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                disabled={!bureauOptInAgreed || isReporting}
-                onClick={executeBureauReport}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2 cursor-pointer"
-              >
-                {isReporting ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Building2 className="h-3.5 w-3.5" />}
-                <span>Submit to Bureau</span>
-              </button>
+              <HoldToConfirmButton
+                label="Submit to Bureau"
+                holdingLabel="Submitting record..."
+                loadingLabel="Submitting..."
+                durationMs={2000}
+                variant="danger"
+                icon={<Building2 className="h-3.5 w-3.5" />}
+                onConfirm={executeBureauReport}
+                disabled={!bureauOptInAgreed}
+                loading={isReporting}
+                className="px-5 py-2.5 text-xs"
+              />
             </div>
           </div>
         </div>

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
 import type { MonoGuardSnapshot } from "@/utils/monoGuard";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 interface MonoHealthData {
   success: boolean;
@@ -285,19 +286,17 @@ export function AdminMonoHealthClient() {
           </button>
 
           {canMutate && (
-            <button
-              type="button"
-              onClick={handleGlobalSweep}
-              disabled={runningGlobalSweep}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-xs font-extrabold transition disabled:opacity-50 cursor-pointer shadow-xs"
-            >
-              {runningGlobalSweep ? (
-                <RefreshCw className="w-4 h-4 animate-spin" />
-              ) : (
-                <Zap className="w-4 h-4" />
-              )}
-              {runningGlobalSweep ? "Sweeping Active Circles..." : "Run Global Auto-Sweep"}
-            </button>
+            <HoldToConfirmButton
+              label="Run Global Auto-Sweep"
+              holdingLabel="Executing sweep..."
+              loadingLabel="Sweeping Active Circles..."
+              durationMs={2000}
+              variant="gold"
+              icon={<Zap className="w-4 h-4" />}
+              onConfirm={handleGlobalSweep}
+              loading={runningGlobalSweep}
+              className="px-4 py-2 text-xs font-extrabold"
+            />
           )}
         </div>
       </div>
@@ -391,10 +390,20 @@ export function AdminMonoHealthClient() {
 
               {canMutate && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={guardSaving}
-                    onClick={() =>
+                  <HoldToConfirmButton
+                    label={mg.config.paused ? "Resume Paid Mono APIs" : "Freeze Paid Mono APIs"}
+                    holdingLabel={mg.config.paused ? "Resuming APIs..." : "Freezing Mono APIs..."}
+                    loadingLabel="Updating..."
+                    durationMs={2000}
+                    variant={mg.config.paused ? "emerald" : "danger"}
+                    icon={
+                      mg.config.paused ? (
+                        <PlayCircle className="w-4 h-4" />
+                      ) : (
+                        <PauseCircle className="w-4 h-4" />
+                      )
+                    }
+                    onConfirm={() =>
                       updateGuard(
                         {
                           paused: !mg.config.paused,
@@ -407,24 +416,9 @@ export function AdminMonoHealthClient() {
                           : "Resuming Mono Banking APIs..."
                       )
                     }
-                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition disabled:opacity-50 cursor-pointer shadow-xs ${
-                      mg.config.paused
-                        ? "bg-emerald-700 hover:bg-emerald-800 text-white"
-                        : "bg-red-600 hover:bg-red-700 text-white"
-                    }`}
-                  >
-                    {mg.config.paused ? (
-                      <>
-                        <PlayCircle className="w-4 h-4" />
-                        Resume Paid Mono APIs
-                      </>
-                    ) : (
-                      <>
-                        <PauseCircle className="w-4 h-4" />
-                        Freeze Paid Mono APIs
-                      </>
-                    )}
-                  </button>
+                    loading={guardSaving}
+                    className="px-4 py-2.5 text-xs font-extrabold"
+                  />
                 </div>
               )}
             </div>

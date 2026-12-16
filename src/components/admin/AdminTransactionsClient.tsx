@@ -16,6 +16,7 @@ import {
   Zap
 } from "lucide-react";
 import { toast } from "sonner";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 export function AdminTransactionsClient({ transactions }: { transactions: any[] }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -263,15 +264,18 @@ export function AdminTransactionsClient({ transactions }: { transactions: any[] 
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                disabled={!retryDoubleOptIn || isRetrying}
-                onClick={confirmRetrySweep}
-                className="px-5 py-2.5 rounded-full text-xs font-bold text-[#0B3022] bg-[#D4A843] hover:bg-[#dfba59] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2 cursor-pointer"
-              >
-                {isRetrying ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
-                <span>Queue Mono Retry</span>
-              </button>
+              <HoldToConfirmButton
+                label="Queue Mono Retry"
+                holdingLabel="Queuing retry..."
+                loadingLabel="Retrying..."
+                durationMs={1500}
+                variant="gold"
+                icon={<Zap className="h-3.5 w-3.5" />}
+                onConfirm={confirmRetrySweep}
+                disabled={!retryDoubleOptIn}
+                loading={isRetrying}
+                className="px-5 py-2.5 rounded-full text-xs"
+              />
             </div>
           </div>
         </div>

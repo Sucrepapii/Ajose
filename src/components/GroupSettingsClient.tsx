@@ -23,6 +23,7 @@ import {
   AlertCircle,
   MoreVertical
 } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 type Group = any;
 type Member = any;
@@ -914,26 +915,17 @@ export function GroupSettingsClient({
               >
                 Cancel
               </button>
-              <button 
-                onClick={handleRemoveMember}
-                disabled={isRemoving}
-                className={`flex-1 px-4 py-2.5 font-bold rounded-xl transition-all text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer ${
-                  isLocked 
-                    ? "bg-amber-600 hover:bg-amber-700 text-white" 
-                    : "bg-red-600 hover:bg-red-700 text-white"
-                }`}
-              >
-                {isRemoving ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                ) : isLocked ? (
-                  <>
-                    <Coins className="h-4 w-4" />
-                    <span>Levy Fine & Remove</span>
-                  </>
-                ) : (
-                  <span>Yes, Remove</span>
-                )}
-              </button>
+              <HoldToConfirmButton
+                label={isLocked ? "Levy Fine & Remove" : "Yes, Remove"}
+                holdingLabel={isLocked ? "Levying fine..." : "Removing..."}
+                loadingLabel="Removing..."
+                durationMs={1500}
+                variant="danger"
+                icon={isLocked ? <Coins className="h-4 w-4" /> : undefined}
+                onConfirm={handleRemoveMember}
+                loading={isRemoving}
+                className="flex-1 py-2.5 text-xs"
+              />
             </div>
 
           </div>
@@ -1057,13 +1049,16 @@ export function GroupSettingsClient({
               >
                 Cancel
               </button>
-              <button 
-                onClick={handleDeleteGroup}
-                disabled={isDeletingGroup}
-                className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors flex items-center justify-center shadow-sm text-xs cursor-pointer"
-              >
-                {isDeletingGroup ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : 'Delete Group'}
-              </button>
+              <HoldToConfirmButton
+                label="Delete Group"
+                holdingLabel="Deleting group..."
+                loadingLabel="Deleting..."
+                durationMs={2000}
+                variant="danger"
+                onConfirm={handleDeleteGroup}
+                loading={isDeletingGroup}
+                className="flex-1 py-2 text-xs rounded-lg"
+              />
             </div>
           </div>
         </div>

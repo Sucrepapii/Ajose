@@ -16,6 +16,7 @@ import {
   FileClock,
   Landmark,
 } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 export function AdminUserInspectorDrawer({
   userId,
@@ -406,30 +407,28 @@ export function AdminUserInspectorDrawer({
                   </div>
 
                   {/* Suspend / Reinstate */}
-                  <button
-                    type="button"
-                    disabled={busyAction !== null}
-                    onClick={() =>
+                  <HoldToConfirmButton
+                    label={user.status === "suspended" ? "Reinstate Account" : "Suspend Account"}
+                    holdingLabel={user.status === "suspended" ? "Reinstating..." : "Suspending..."}
+                    loadingLabel="Updating..."
+                    durationMs={1500}
+                    variant={user.status === "suspended" ? "emerald" : "danger"}
+                    icon={
+                      user.status === "suspended" ? (
+                        <CheckCircle2 className="w-4 h-4" />
+                      ) : (
+                        <Ban className="w-4 h-4" />
+                      )
+                    }
+                    onConfirm={() =>
                       runAction("toggle_status", {
                         status: user.status === "suspended" ? "active" : "suspended",
                       })
                     }
-                    className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold cursor-pointer disabled:opacity-50 ${
-                      user.status === "suspended"
-                        ? "bg-emerald-700 text-white hover:bg-emerald-800"
-                        : "bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100"
-                    }`}
-                  >
-                    {user.status === "suspended" ? (
-                      <>
-                        <CheckCircle2 className="w-4 h-4" /> Reinstate Account
-                      </>
-                    ) : (
-                      <>
-                        <Ban className="w-4 h-4" /> Suspend Account
-                      </>
-                    )}
-                  </button>
+                    disabled={busyAction !== null && busyAction !== "toggle_status"}
+                    loading={busyAction === "toggle_status"}
+                    className="w-full py-2.5 text-xs"
+                  />
                 </div>
               )}
 

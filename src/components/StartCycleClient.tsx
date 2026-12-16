@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Play, AlertTriangle, CheckCircle2, Lock, ShieldCheck, X, Users } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 interface StartCycleClientProps {
   groupId: string;
@@ -241,27 +242,18 @@ export function StartCycleClient({
               >
                 Cancel
               </button>
-              <button
-                onClick={handleConfirmStart}
-                disabled={!doubleOptInAgreed || isStarting}
-                className={`px-6 py-2.5 font-bold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 ${
-                  doubleOptInAgreed && !isStarting
-                    ? "bg-[#0B3022] hover:bg-[#072418] text-[#C5A059] hover:scale-[1.02] active:scale-95 cursor-pointer"
-                    : "bg-gray-300 text-gray-500 cursor-not-allowed opacity-70"
-                }`}
-              >
-                {isStarting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span>Activating Cycle...</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-4 w-4 fill-current" />
-                    <span>Confirm & Launch Cycle</span>
-                  </>
-                )}
-              </button>
+              <HoldToConfirmButton
+                label="Confirm & Launch Cycle"
+                holdingLabel="Authorizing Turn 1..."
+                loadingLabel="Activating Cycle..."
+                durationMs={1500}
+                variant="gold"
+                icon={<Play className="h-4 w-4 fill-current" />}
+                onConfirm={handleConfirmStart}
+                disabled={!doubleOptInAgreed}
+                loading={isStarting}
+                className="px-6 py-2.5 text-xs"
+              />
             </div>
 
           </div>

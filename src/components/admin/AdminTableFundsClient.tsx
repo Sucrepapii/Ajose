@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 import { 
   PartyPopper, 
   Download, 
@@ -1163,13 +1164,14 @@ export function AdminTableFundsClient() {
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={executeConfirmedAction}
-                className="py-2.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-              >
-                Confirm Action
-              </button>
+              <HoldToConfirmButton
+                label="Confirm Action"
+                holdingLabel="Executing..."
+                durationMs={confirmModal.isPaid ? 2000 : 1500}
+                variant="danger"
+                onConfirm={executeConfirmedAction}
+                className="py-2.5 px-5 text-xs"
+              />
             </div>
           </div>
         </div>

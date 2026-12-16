@@ -22,6 +22,7 @@ import {
   Trash2,
   AlertTriangle
 } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
 export function ProfileSettingsClient({ 
   userId, 
@@ -1075,21 +1076,18 @@ export function ProfileSettingsClient({
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={handleDeleteAccount}
-                disabled={isDeletingAccount || deleteConfirmText.trim().toUpperCase() !== "DELETE"}
-                className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isDeletingAccount ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <Trash2 className="h-4 w-4" />
-                    <span>Delete Forever</span>
-                  </>
-                )}
-              </button>
+              <HoldToConfirmButton
+                label="Delete Forever"
+                holdingLabel="Deleting account..."
+                loadingLabel="Deleting..."
+                durationMs={2000}
+                variant="danger"
+                icon={<Trash2 className="h-4 w-4" />}
+                onConfirm={handleDeleteAccount}
+                disabled={deleteConfirmText.trim().toUpperCase() !== "DELETE"}
+                loading={isDeletingAccount}
+                className="flex-1 py-3 text-xs"
+              />
             </div>
           </div>
         </div>
