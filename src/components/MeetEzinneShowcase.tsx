@@ -2,12 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Compass, ShieldCheck, CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
+import { Compass, ShieldCheck, CheckCircle2, Sparkles, ArrowRight, MessageCircle } from "lucide-react";
 
 export function MeetEzinneShowcase() {
   const triggerPreviewTour = () => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("ajose:open-ezinne-preview"));
+    }
+  };
+
+  const triggerAskEzinne = () => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("ajose:open-ezinne-concierge"));
     }
   };
 
@@ -103,18 +109,26 @@ export function MeetEzinneShowcase() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={triggerPreviewTour}
+                  onClick={triggerAskEzinne}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#D4A843] hover:bg-[#e0b654] text-[#0B3022] font-extrabold text-sm transition shadow-[0_10px_28px_rgba(212,168,67,0.28)] cursor-pointer"
                 >
-                  <Compass className="w-4 h-4" />
-                  Take Ezinne&apos;s 30-Second Tour
+                  <MessageCircle className="w-4 h-4" />
+                  Ask Ezinne Anything
+                </button>
+                <button
+                  type="button"
+                  onClick={triggerPreviewTour}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-[#F3EEE3] font-bold text-sm transition cursor-pointer"
+                >
+                  <Compass className="w-4 h-4 text-[#D4A843]" />
+                  30-Second Tour
                 </button>
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center gap-1.5 px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-[#F3EEE3] font-bold text-sm transition"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-full text-[#D4A843] hover:underline font-bold text-sm transition"
                 >
-                  <span>Create Free Account</span>
-                  <ArrowRight className="w-4 h-4 text-[#D4A843]" />
+                  <span>Start Free</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>

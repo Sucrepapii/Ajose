@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -15,21 +15,24 @@ import {
   Compass,
   CheckCircle2,
   ChevronRight,
+  Send,
+  Loader2,
+  MessageCircle,
+  Lock,
 } from "lucide-react";
+import type { EzinnePose } from "@/utils/ezinneKnowledge";
 
-type PanelMode = "home" | "topic" | "tour";
+type PanelMode = "home" | "chat" | "tour";
 
-interface QuickTopic {
+interface ChatMessage {
   id: string;
-  question: string;
-  shortLabel: string;
-  image: string;
-  badge: string;
-  answer: string;
-  bullets: string[];
-  ctaLabel: string;
-  ctaHref: string;
-  icon: "shield" | "bank" | "fee" | "party";
+  role: "user" | "ezinne";
+  text: string;
+  bullets?: string[];
+  pose?: EzinnePose;
+  inScope?: boolean;
+  cta?: { label: string; href: string };
+  followUps?: string[];
 }
 
 interface TourSlide {
@@ -41,76 +44,19 @@ interface TourSlide {
   highlight: string;
 }
 
-const QUICK_TOPICS: QuickTopic[] = [
-  {
-    id: "defaulters",
-    question: "How does Àjọṣe stop defaulters?",
-    shortLabel: "Defaulter Protection",
-    image: "/guide/ezinne-bank.webp",
-    badge: "Zero-Chase Automation",
-    answer:
-      "Every member authorizes a bank Direct Debit mandate via Mono before payout turns begin. Contributions are collected automatically on schedule — plus early payout slots carry a 15% Defaulter Protection Reserve.",
-    bullets: [
-      "Automated NIBSS/Mono direct debit sweeps on due dates",
-      "15% Defaulter Reserve covers shortfalls automatically",
-      "Dynamic Trust Score (0–100) gates early turn positions",
-    ],
-    ctaLabel: "See How It Works",
-    ctaHref: "/how-it-works",
-    icon: "bank",
-  },
-  {
-    id: "privacy",
-    question: "Is my BVN & real name private?",
-    shortLabel: "BVN & Alias Privacy",
-    image: "/guide/ezinne-bvn.webp",
-    badge: "NDPR Privacy-First",
-    answer:
-      "Yes! Other circle members and in-app chat ONLY see your chosen @alias — never your legal name. BVN verification runs inside your logged-in dashboard via Mono OTP, and Àjọṣe never stores your raw BVN.",
-    bullets: [
-      "Public @alias keeps your real name hidden from peers",
-      "Mono OTP proof-of-possession blocks anyone checking your BVN",
-      "Zero raw BVN storage — irreversible cryptographic hash only",
-    ],
-    ctaLabel: "Explore Security",
-    ctaHref: "/security",
-    icon: "shield",
-  },
-  {
-    id: "fees",
-    question: "What are the platform fees?",
-    shortLabel: "Transparent Pricing",
-    image: "/guide/ezinne-celebrate.webp",
-    badge: "Fair & Transparent",
-    answer:
-      "Creating an account and starting circles is 100% free. A small processing fee applies only when a payout is disbursed — and Circle Organizers pay 0% on their own turn!",
-    bullets: [
-      "2% standard payout fee (drops to 1.5% via referral tier)",
-      "0% platform fee for Circle Organizers on their own turn",
-      "Zero hidden monthly subscriptions or maintenance charges",
-    ],
-    ctaLabel: "View Full Pricing",
-    ctaHref: "/pricing",
-    icon: "fee",
-  },
-  {
-    id: "owambe",
-    question: "How do Owambe Table Funds work?",
-    shortLabel: "Owambe Squad Tables",
-    image: "/guide/ezinne-celebrate.webp",
-    badge: "Squad Split & Escrow",
-    answer:
-      "Going to an event with friends? Create a shared Table Fund (e.g. ₦50k Silver or ₦100k Gold VIP per person), share one squad link, and watch everyone's slot fill live with zero WhatsApp chasing.",
-    bullets: [
-      "Split group tables fairly with live progress tracking",
-      "Every squad member pays their own share directly",
-      "Official escrow & group payment partner for events",
-    ],
-    ctaLabel: "Explore Owambe Tables",
-    ctaHref: "/owambe",
-    icon: "party",
-  },
+const POPULAR_QUESTIONS = [
+  { label: "How does Àjọṣe stop defaulters?", icon: "bank" as const },
+  { label: "Is my BVN & real name private?", icon: "shield" as const },
+  { label: "What are the platform fees?", icon: "fee" as const },
+  { label: "How do Owambe Table Funds work?", icon: "party" as const },
 ];
+
+const POSE_IMAGES: Record<EzinnePose, string> = {
+  welcome: "/guide/ezinne-welcome.webp",
+  bvn: "/guide/ezinne-bvn.webp",
+  bank: "/guide/ezinne-bank.webp",
+  celebrate: "/guide/ezinne-celebrate.webp",
+};
 
 const TOUR_SLIDES: TourSlide[] = [
   {
@@ -143,7 +89,7 @@ const TOUR_SLIDES: TourSlide[] = [
     title: "Collect Your Full Pot, Turn by Turn",
     copy: "When your turn arrives, your full circle pot lands straight in your linked Nigerian bank account. Ready to start or join a circle?",
     image: "/guide/ezinne-celebrate.webp",
-    highlight: "0% fee for Circle Organizers • Instant receipts",
+    highlight: "0% payout fee • Instant ledger receipts",
   },
 ];
 
@@ -152,9 +98,14 @@ const NUDGE_DISMISSED_KEY = "ajose_homepage_ezinne_nudge_dismissed_v1";
 export function HomepageEzinneConcierge() {
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<PanelMode>("home");
-  const [activeTopic, setActiveTopic] = useState<QuickTopic | null>(null);
   const [tourIndex, setTourIndex] = useState(0);
   const [showNudge, setShowNudge] = useState(false);
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   // Subtle, non-blocking speech bubble 4s after landing on first visit
   useEffect(() => {
@@ -168,6 +119,12 @@ export function HomepageEzinneConcierge() {
     }, 4000);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (mode === "chat") {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isAsking, mode]);
 
   const dismissNudge = useCallback(() => {
     setShowNudge(false);
@@ -183,17 +140,22 @@ export function HomepageEzinneConcierge() {
     setIsOpen(true);
   }, [dismissNudge]);
 
-  const openConcierge = useCallback(() => {
-    dismissNudge();
-    setMode("home");
-    setActiveTopic(null);
-    setIsOpen(true);
-  }, [dismissNudge]);
+  const openConcierge = useCallback(
+    (focusChat = false) => {
+      dismissNudge();
+      setMode(focusChat && messages.length > 0 ? "chat" : "home");
+      setIsOpen(true);
+      if (focusChat) {
+        setTimeout(() => inputRef.current?.focus(), 120);
+      }
+    },
+    [dismissNudge, messages.length]
+  );
 
-  // Listen for "Take Ezinne's 30-Second Tour" button clicks anywhere on marketing pages
+  // Listen for tour/concierge triggers anywhere on marketing pages
   useEffect(() => {
     const onOpenTour = () => openTour();
-    const onOpenHome = () => openConcierge();
+    const onOpenHome = () => openConcierge(true);
     window.addEventListener("ajose:open-ezinne-preview", onOpenTour);
     window.addEventListener("ajose:open-ezinne-concierge", onOpenHome);
     return () => {
@@ -212,7 +174,66 @@ export function HomepageEzinneConcierge() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen]);
 
-  const renderTopicIcon = (icon: QuickTopic["icon"]) => {
+  const askEzinne = async (rawQuestion: string) => {
+    const question = rawQuestion.trim();
+    if (!question || isAsking) return;
+
+    if (question.toLowerCase().includes("30-second tour") || question.toLowerCase() === "take the 30-second tour") {
+      openTour();
+      return;
+    }
+
+    dismissNudge();
+    setMode("chat");
+    setInput("");
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: "user",
+      text: question,
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsAsking(true);
+
+    try {
+      const res = await fetch("/api/ezinne/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(data.error || "Please try asking again.");
+      }
+
+      const replyMsg: ChatMessage = {
+        id: `e-${Date.now()}`,
+        role: "ezinne",
+        text: data.answer,
+        bullets: Array.isArray(data.bullets) ? data.bullets : undefined,
+        pose: data.pose || "welcome",
+        inScope: data.inScope !== false,
+        cta: data.cta,
+        followUps: Array.isArray(data.followUps) ? data.followUps : undefined,
+      };
+      setMessages((prev) => [...prev, replyMsg]);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: "ezinne",
+          text: err?.message || "I couldn't process that right now. Please try asking about Àjọṣe again!",
+          pose: "welcome",
+          inScope: true,
+        },
+      ]);
+    } finally {
+      setIsAsking(false);
+    }
+  };
+
+  const renderTopicIcon = (icon: "shield" | "bank" | "fee" | "party") => {
     switch (icon) {
       case "bank":
         return <Landmark className="w-4 h-4 text-[#D4A843]" />;
@@ -233,8 +254,8 @@ export function HomepageEzinneConcierge() {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Ask Ezinne — Àjọṣe Visitor Guide"
-          className="pointer-events-auto w-[min(92vw,390px)] max-h-[82dvh] flex flex-col rounded-3xl bg-[#FAF7F0] border-2 border-[#D4A843]/55 shadow-[0_24px_60px_rgba(6,27,19,0.35)] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200 text-[#0B3022]"
+          aria-label="Ask Ezinne — Àjọṣe App Guide"
+          className="pointer-events-auto w-[min(93vw,410px)] max-h-[82dvh] flex flex-col rounded-3xl bg-[#FAF7F0] border-2 border-[#D4A843]/55 shadow-[0_24px_60px_rgba(6,27,19,0.38)] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200 text-[#0B3022]"
         >
           {/* Header */}
           <div className="bg-[#0B3022] text-[#F3EEE3] px-4 py-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#D4A843]/25">
@@ -254,27 +275,36 @@ export function HomepageEzinneConcierge() {
                     Ezinne
                   </p>
                   <span className="px-1.5 py-0.5 rounded-full bg-[#D4A843]/20 border border-[#D4A843]/40 text-[9px] font-mono font-bold uppercase text-[#D4A843]">
-                    Àjọṣe Guide
+                    Àjọṣe Only
                   </span>
                 </div>
                 <p className="text-[11px] text-[#F3EEE3]/70 truncate">
                   {mode === "tour"
                     ? "30-Second Visual Walkthrough"
-                    : mode === "topic" && activeTopic
-                    ? activeTopic.shortLabel
-                    : "Ask anything about Àjọṣe"}
+                    : "Ask any question about the Àjọṣe app"}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label="Close Ezinne guide"
-              className="p-1.5 rounded-full hover:bg-white/10 text-[#F3EEE3]/80 hover:text-white transition cursor-pointer shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {mode !== "home" && (
+                <button
+                  type="button"
+                  onClick={() => setMode("home")}
+                  className="px-2 py-1 rounded-lg text-[10px] font-mono font-bold text-[#D4A843] hover:bg-white/10 transition cursor-pointer"
+                >
+                  Menu
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close Ezinne guide"
+                className="p-1.5 rounded-full hover:bg-white/10 text-[#F3EEE3]/80 hover:text-white transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Scrollable Body */}
@@ -294,8 +324,8 @@ export function HomepageEzinneConcierge() {
                   </div>
                   <div className="min-w-0 space-y-1.5">
                     <p className="text-xs font-bold leading-snug">
-                      Welcome to Àjọṣe! Tap a question below or take a quick
-                      30-second tour.
+                      Hi! Type any question about Àjọṣe below, tap a topic, or
+                      take a quick 30-second tour.
                     </p>
                     <button
                       type="button"
@@ -310,24 +340,21 @@ export function HomepageEzinneConcierge() {
 
                 <div className="space-y-2">
                   <p className="text-[10px] font-mono font-extrabold uppercase tracking-widest text-[#0B3022]/55 px-1">
-                    Popular Questions
+                    Popular Àjọṣe Questions
                   </p>
-                  {QUICK_TOPICS.map((topic) => (
+                  {POPULAR_QUESTIONS.map((q) => (
                     <button
-                      key={topic.id}
+                      key={q.label}
                       type="button"
-                      onClick={() => {
-                        setActiveTopic(topic);
-                        setMode("topic");
-                      }}
+                      onClick={() => askEzinne(q.label)}
                       className="w-full p-3 rounded-2xl bg-white border border-[#0B3022]/12 hover:border-[#D4A843] hover:shadow-xs transition text-left flex items-center justify-between gap-2.5 cursor-pointer group"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-8 h-8 rounded-xl bg-[#0B3022] flex items-center justify-center shrink-0">
-                          {renderTopicIcon(topic.icon)}
+                          {renderTopicIcon(q.icon)}
                         </div>
                         <span className="text-xs font-bold text-[#0B3022] leading-snug">
-                          {topic.question}
+                          {q.label}
                         </span>
                       </div>
                       <ChevronRight className="w-4 h-4 text-[#0B3022]/40 group-hover:text-[#0B3022] shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -335,95 +362,112 @@ export function HomepageEzinneConcierge() {
                   ))}
                 </div>
 
-                <div className="pt-1 flex items-center gap-2">
-                  <Link
-                    href="/signup"
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 py-2.5 px-4 rounded-full bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
+                {messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMode("chat")}
+                    className="w-full py-2 px-3 rounded-xl bg-[#0B3022]/5 hover:bg-[#0B3022]/10 text-xs font-bold text-[#0B3022] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                   >
-                    <span>Start Free Account</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="py-2.5 px-3.5 rounded-full bg-white border border-[#0B3022]/15 hover:border-[#0B3022]/40 text-[#0B3022] text-xs font-bold transition"
-                  >
-                    Log In
-                  </Link>
-                </div>
+                    <MessageCircle className="w-3.5 h-3.5 text-[#B58927]" />
+                    Resume your conversation ({messages.length} messages)
+                  </button>
+                )}
               </>
             )}
 
-            {/* MODE 2: TOPIC ANSWER */}
-            {mode === "topic" && activeTopic && (
+            {/* MODE 2: STRICTLY-SCOPED ÀJỌṢE Q&A CHAT */}
+            {mode === "chat" && (
               <div className="space-y-3.5 animate-in fade-in duration-150">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("home");
-                    setActiveTopic(null);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0B3022]/70 hover:text-[#0B3022] cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  All Questions
-                </button>
+                {messages.map((msg) =>
+                  msg.role === "user" ? (
+                    <div key={msg.id} className="flex justify-end">
+                      <div className="max-w-[84%] rounded-2xl rounded-br-md bg-[#0B3022] text-[#FAF7F0] px-3.5 py-2.5 text-xs font-semibold leading-relaxed shadow-xs">
+                        {msg.text}
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={msg.id} className="flex items-start gap-2.5">
+                      <div className="relative w-8 h-8 rounded-full overflow-hidden border border-[#D4A843] bg-[#0B3022] shrink-0 mt-0.5">
+                        <Image
+                          src={POSE_IMAGES[msg.pose || "welcome"]}
+                          alt="Ezinne"
+                          fill
+                          sizes="32px"
+                          className="object-cover object-top"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div
+                          className={`rounded-2xl rounded-tl-md p-3.5 text-xs leading-relaxed border shadow-xs space-y-2 ${
+                            msg.inScope === false
+                              ? "bg-amber-50/90 border-amber-300 text-[#0B3022]"
+                              : "bg-white border-[#0B3022]/12 text-[#0B3022]"
+                          }`}
+                        >
+                          {msg.inScope === false && (
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-200/70 text-[10px] font-mono font-extrabold uppercase text-amber-950">
+                              <Lock className="w-2.5 h-2.5" />
+                              Àjọṣe App Questions Only
+                            </div>
+                          )}
+                          <p className="font-medium text-[#0B3022]/90">
+                            {msg.text}
+                          </p>
+                          {msg.bullets && msg.bullets.length > 0 && (
+                            <ul className="space-y-1 pt-1 border-t border-[#0B3022]/8">
+                              {msg.bullets.map((b, i) => (
+                                <li
+                                  key={i}
+                                  className="flex items-start gap-1.5 text-[11px] text-[#0B3022]/85"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                                  <span>{b}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {msg.cta && (
+                            <div className="pt-1.5">
+                              <Link
+                                href={msg.cta.href}
+                                onClick={() => setIsOpen(false)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-[11px] font-extrabold transition"
+                              >
+                                <span>{msg.cta.label}</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </Link>
+                            </div>
+                          )}
+                        </div>
 
-                <div className="rounded-2xl bg-[#0B3022] p-3 flex items-center justify-center h-36 sm:h-40 relative overflow-hidden">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(212,168,67,0.22),transparent_70%)]" />
-                  <div className="relative w-full h-full">
-                    <Image
-                      src={activeTopic.image}
-                      alt={activeTopic.shortLabel}
-                      fill
-                      sizes="320px"
-                      className="object-contain object-top"
-                    />
+                        {msg.followUps && msg.followUps.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {msg.followUps.map((fu) => (
+                              <button
+                                key={fu}
+                                type="button"
+                                disabled={isAsking}
+                                onClick={() => askEzinne(fu)}
+                                className="px-2.5 py-1 rounded-full bg-[#F3EEE3] hover:bg-[#D4A843]/25 border border-[#0B3022]/15 text-[11px] font-bold text-[#0B3022] transition cursor-pointer disabled:opacity-50"
+                              >
+                                {fu}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                )}
+
+                {isAsking && (
+                  <div className="flex items-center gap-2 text-xs text-[#0B3022]/65 pl-10">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B58927]" />
+                    <span>Ezinne is checking Àjọṣe docs...</span>
                   </div>
-                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#D4A843] text-[#0B3022] font-mono text-[10px] font-extrabold uppercase">
-                    {activeTopic.badge}
-                  </span>
-                </div>
+                )}
 
-                <div>
-                  <h3 className="text-sm font-extrabold text-[#0B3022]">
-                    {activeTopic.question}
-                  </h3>
-                  <p className="text-xs text-[#0B3022]/80 leading-relaxed mt-1.5">
-                    {activeTopic.answer}
-                  </p>
-                </div>
-
-                <ul className="space-y-1.5 bg-white rounded-2xl border border-[#0B3022]/10 p-3">
-                  {activeTopic.bullets.map((b, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-2 text-xs text-[#0B3022]/85"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="flex items-center gap-2 pt-0.5">
-                  <Link
-                    href={activeTopic.ctaHref}
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 py-2.5 px-4 rounded-full bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
-                  >
-                    <span>{activeTopic.ctaLabel}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    href="/signup"
-                    onClick={() => setIsOpen(false)}
-                    className="py-2.5 px-3.5 rounded-full bg-[#D4A843] hover:bg-[#e0b654] text-[#0B3022] text-xs font-extrabold transition"
-                  >
-                    Sign Up
-                  </Link>
-                </div>
+                <div ref={chatEndRef} />
               </div>
             )}
 
@@ -436,14 +480,13 @@ export function HomepageEzinneConcierge() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setMode("home")}
+                    onClick={() => openConcierge(true)}
                     className="text-[11px] font-bold text-[#0B3022]/65 hover:text-[#0B3022] cursor-pointer"
                   >
                     Ask a question
                   </button>
                 </div>
 
-                {/* Progress dots */}
                 <div className="grid grid-cols-4 gap-1.5">
                   {TOUR_SLIDES.map((s, idx) => (
                     <button
@@ -458,7 +501,6 @@ export function HomepageEzinneConcierge() {
                   ))}
                 </div>
 
-                {/* Ezinne 3D Visual Stage (clamped so Gele never clips) */}
                 <div className="rounded-2xl bg-gradient-to-b from-[#0B3022] to-[#071F16] p-3 h-40 sm:h-44 relative overflow-hidden border border-[#D4A843]/30">
                   <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,168,67,0.24),transparent_70%)]" />
                   <div className="relative w-full h-full">
@@ -523,19 +565,59 @@ export function HomepageEzinneConcierge() {
               </div>
             )}
           </div>
+
+          {/* Sticky Strictly-Scoped Ask Ezinne Input Bar (Home & Chat modes) */}
+          {mode !== "tour" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void askEzinne(input);
+              }}
+              className="p-3 bg-white border-t border-[#0B3022]/10 shrink-0 space-y-1.5"
+            >
+              <div className="flex items-center gap-2">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  maxLength={320}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  disabled={isAsking}
+                  placeholder="Ask Ezinne anything about Àjọṣe..."
+                  aria-label="Ask Ezinne a question about Àjọṣe"
+                  className="flex-1 rounded-full bg-[#FAF7F0] border border-[#0B3022]/20 focus:border-[#D4A843] focus:outline-none focus:ring-2 focus:ring-[#D4A843]/40 px-3.5 py-2 text-base sm:text-xs text-[#0B3022] placeholder-[#0B3022]/45"
+                />
+                <button
+                  type="submit"
+                  disabled={isAsking || !input.trim()}
+                  aria-label="Send question to Ezinne"
+                  className="w-9 h-9 rounded-full bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] flex items-center justify-center shrink-0 transition disabled:opacity-40 cursor-pointer"
+                >
+                  {isAsking ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              <p className="text-[10px] text-[#0B3022]/50 text-center font-mono">
+                Ezinne answers Àjọṣe app questions only • Zero data shared
+              </p>
+            </form>
+          )}
         </div>
       )}
 
       {/* Subtle First-Visit Non-Blocking Speech Bubble */}
       {!isOpen && showNudge && (
-        <div className="pointer-events-auto max-w-[240px] sm:max-w-[265px] rounded-2xl bg-[#0B3022] text-[#F3EEE3] border border-[#D4A843]/50 shadow-xl px-3.5 py-2.5 text-xs flex items-start gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="pointer-events-auto max-w-[245px] sm:max-w-[270px] rounded-2xl bg-[#0B3022] text-[#F3EEE3] border border-[#D4A843]/50 shadow-xl px-3.5 py-2.5 text-xs flex items-start gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
           <button
             type="button"
-            onClick={openTour}
+            onClick={() => openConcierge(true)}
             className="text-left leading-snug cursor-pointer flex-1"
           >
             <span className="font-bold text-[#D4A843]">Hi, I&apos;m Ezinne!</span>{" "}
-            New to Àjọṣe? Tap for a 30-sec tour.
+            Ask me anything about Àjọṣe or tap for a 30-sec tour.
           </button>
           <button
             type="button"
@@ -555,7 +637,7 @@ export function HomepageEzinneConcierge() {
           if (isOpen) {
             setIsOpen(false);
           } else {
-            openConcierge();
+            openConcierge(true);
           }
         }}
         aria-label={isOpen ? "Close Ezinne Guide" : "Ask Ezinne"}
@@ -576,7 +658,7 @@ export function HomepageEzinneConcierge() {
             Ask Ezinne
           </span>
           <span className="hidden sm:block text-[10px] font-mono text-[#D4A843]">
-            30-sec tour &amp; FAQ
+            Àjọṣe Q&amp;A &amp; Tour
           </span>
         </div>
       </button>
