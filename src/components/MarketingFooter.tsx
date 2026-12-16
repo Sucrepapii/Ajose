@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { BookOpen, ArrowUpRight } from "lucide-react";
 import { FooterNewsletter } from "@/components/FooterNewsletter";
 
 export function MarketingFooter() {
@@ -78,6 +79,15 @@ export function MarketingFooter() {
                   <circle cx="4" cy="4" r="2"/>
                 </svg>
               </a>
+
+              <Link
+                href="/blog"
+                className="h-10 px-4 rounded-xl bg-[#D4A843]/15 hover:bg-[#D4A843] border border-[#D4A843]/40 text-[#D4A843] hover:text-[#0B3022] font-bold text-xs transition-all inline-flex items-center gap-1.5 group"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Read Blog</span>
+                <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </Link>
             </div>
           </div>
 
@@ -115,6 +125,12 @@ export function MarketingFooter() {
             <h4 className="text-[#F3EEE3] font-bold mb-5 uppercase tracking-[0.16em] text-[11px] font-mono">Company</h4>
             <ul className="space-y-4">
               <li><Link href="/about" className="text-[#F3EEE3]/65 hover:text-[#D4A843] transition-colors">About Us</Link></li>
+              <li>
+                <Link href="/blog" className="text-[#F3EEE3]/65 hover:text-[#D4A843] transition-colors inline-flex items-center gap-1.5">
+                  <span>Blog &amp; Daily Pulse</span>
+                  <span className="text-[10px] bg-[#D4A843]/15 text-[#D4A843] border border-[#D4A843]/35 px-1.5 py-0.5 rounded-full font-bold">New</span>
+                </Link>
+              </li>
               <li><Link href="/referrals" className="text-[#F3EEE3]/65 hover:text-[#D4A843] transition-colors">Referral Rewards</Link></li>
               <li><Link href="/contact" className="text-[#F3EEE3]/65 hover:text-[#D4A843] transition-colors">Contact</Link></li>
               <li><Link href="/contact#faq" className="text-[#F3EEE3]/65 hover:text-[#D4A843] transition-colors">Help &amp; FAQ</Link></li>
