@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { sendPreDebitReminderEmail } from "@/utils/resend";
 import { verifyCronAuth } from "@/utils/cronAuth";
+import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
 
 export const dynamic = "force-dynamic";
@@ -154,15 +155,12 @@ async function handlePreDebitReminders(req: NextRequest) {
       // Skip completed circles
       if (currentTurn > (group.max_members || 1)) continue;
 
-      // Fetch group admin custom fee override if configured (stored in auth user_metadata)
+      // Fetch group admin custom fee override if configured and unexpired (stored in auth user_metadata)
       let adminCustomFeePct: number | null = null;
       if (group.admin_id) {
         try {
           const { data: adminAuth } = await supabase.auth.admin.getUserById(group.admin_id);
-          const authFee = adminAuth?.user?.user_metadata?.custom_platform_fee_pct;
-          if (typeof authFee === "number" && authFee >= 0) {
-            adminCustomFeePct = authFee;
-          }
+          adminCustomFeePct = getActiveCustomFeePct(adminAuth?.user?.user_metadata);
         } catch {}
       }
 
@@ -203,10 +201,7 @@ async function handlePreDebitReminders(req: NextRequest) {
         let userMetaFee: number | null = null;
         try {
           const { data: authUser } = await supabase.auth.admin.getUserById(u.id);
-          const rawFee = authUser?.user?.user_metadata?.custom_platform_fee_pct;
-          if (typeof rawFee === "number" && rawFee >= 0) {
-            userMetaFee = rawFee;
-          }
+          userMetaFee = getActiveCustomFeePct(authUser?.user?.user_metadata);
         } catch {}
 
         const baseOverride = userMetaFee !== null ? userMetaFee : adminCustomFeePct;

@@ -24,6 +24,7 @@ import { generateNeutralAlias, validateAlias } from "@/utils/alias";
 import {
   clearStoredReferralCode,
   getStoredReferralCode,
+  isOwambePromoActive,
   persistReferralCode,
 } from "@/components/ReferralCapture";
 
@@ -676,7 +677,9 @@ export default function SignupPage() {
             </div>
           )}
 
-          {activeReferralCode && step < 3 && (
+          {activeReferralCode &&
+            step < 3 &&
+            (activeReferralCode !== "OWAMBE" || isOwambePromoActive()) && (
             <div
               className={`mb-5 rounded-2xl px-4 py-3 border flex items-center gap-3 ${
                 activeReferralCode === "OWAMBE"
@@ -700,9 +703,11 @@ export default function SignupPage() {
                       The Owambe Party VIP Perk Active
                     </p>
                     <p className="text-xs text-[#F3EEE3]/90 leading-snug">
-                      Your account will automatically lock in the{" "}
+                      Enjoy the{" "}
                       <strong className="text-white">1.5% VIP platform fee</strong>{" "}
-                      (25% off standard 2.0%) on signup.
+                      (25% off) for 6 months until{" "}
+                      <strong className="text-white">June 20, 2027</strong>, then
+                      standard 2.0% applies.
                     </p>
                   </>
                 ) : (

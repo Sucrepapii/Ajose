@@ -32,6 +32,7 @@ export async function PATCH(req: Request) {
         user_metadata: {
           custom_platform_fee_pct: feeNumber,
           custom_fee_note: note?.trim() || null,
+          custom_fee_expires_at: null,
           custom_fee_updated_at: new Date().toISOString(),
           custom_fee_updated_by: session.user?.email || "SuperAdmin"
         }

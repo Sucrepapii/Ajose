@@ -18,6 +18,7 @@
 
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getPublicDisplayName } from "@/utils/alias";
+import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 
 export type ReferralTierName = "Standard" | "Advocate" | "Champion" | "Ambassador" | "Legend";
 
@@ -366,19 +367,17 @@ export async function getReferralSummary(
     progressPct = Math.min(100, Math.max(0, Math.round((currentProgress / span) * 100)));
   }
 
-  // Calculate effective fee (honoring any SuperAdmin / Partner QR custom VIP override if lower)
+  // Calculate effective fee (honoring any active/unexpired SuperAdmin or Partner QR VIP override if lower)
   let effectiveFeePct = tier.feePct;
-  let customFee: number | null | undefined = user?.custom_platform_fee_pct;
-  if (typeof customFee !== "number") {
-    try {
-      const { data: authRes } = await supabaseAdmin.auth.admin.getUserById(userId);
-      const metaFee = authRes?.user?.user_metadata?.custom_platform_fee_pct;
-      if (typeof metaFee === "number") {
-        customFee = metaFee;
-      }
-    } catch {
-      // Ignore auth lookup errors
-    }
+  let customFee: number | null = null;
+  try {
+    const { data: authRes } = await supabaseAdmin.auth.admin.getUserById(userId);
+    customFee = getActiveCustomFeePct(
+      authRes?.user?.user_metadata,
+      user?.custom_platform_fee_pct
+    );
+  } catch {
+    customFee = getActiveCustomFeePct(null, user?.custom_platform_fee_pct);
   }
   if (typeof customFee === "number" && customFee >= 0) {
     effectiveFeePct = Math.min(tier.feePct, customFee);

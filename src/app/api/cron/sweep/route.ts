@@ -1,3 +1,4 @@
+import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -186,8 +187,7 @@ async function handleSweep(req: NextRequest) {
         } else {
           try {
             const { data: adminAuth } = await supabase.auth.admin.getUserById(group.admin_id);
-            const authFee = adminAuth?.user?.user_metadata?.custom_platform_fee_pct;
-            adminCustomFeePct = typeof authFee === "number" && authFee >= 0 ? authFee : null;
+            adminCustomFeePct = getActiveCustomFeePct(adminAuth?.user?.user_metadata);
             adminFeeCache.set(group.admin_id, adminCustomFeePct);
           } catch {
             adminFeeCache.set(group.admin_id, null);
@@ -360,13 +360,11 @@ async function handleSweep(req: NextRequest) {
               }
             }
 
-            // Resolve monthly fee percentage via Referral Tier discount engine
-            const userMetaFee = memberAuthUser?.user_metadata?.custom_platform_fee_pct;
-            const baseOverride = (typeof userMetaFee === "number" && userMetaFee >= 0) 
-              ? userMetaFee 
-              : (typeof adminCustomFeePct === "number" && adminCustomFeePct >= 0) 
-                ? adminCustomFeePct 
-                : null;
+            // Resolve monthly fee percentage via Referral Tier discount engine (honoring 6-month promo expiry)
+            const userMetaFee = getActiveCustomFeePct(memberAuthUser?.user_metadata);
+            const baseOverride = userMetaFee !== null
+              ? userMetaFee
+              : adminCustomFeePct;
             const feePct = await resolveUserEffectiveFeePct(supabase, member.user_id, baseOverride);
 
             const automationFee = isDaily ? 100 : isWeekly ? 300 : Math.round(((group.contribution_amount || 0) * feePct) / 100);

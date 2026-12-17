@@ -1,3 +1,4 @@
+import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
@@ -154,14 +155,17 @@ export async function POST(req: NextRequest) {
         const isDaily = group.frequency === "daily";
         const isWeekly = group.frequency === "weekly";
 
-        const profileFee = (profile as any)?.user_metadata?.custom_platform_fee_pct ?? (profile as any)?.custom_platform_fee_pct;
+        const profileFee = getActiveCustomFeePct(
+          (targetUser as any)?.user_metadata || (profile as any)?.user_metadata,
+          (profile as any)?.custom_platform_fee_pct
+        );
         let feePct = await resolveUserEffectiveFeePct(adminClient, targetUser.id, profileFee);
         if (group.admin_id) {
           try {
             const { data: adminAuth } = await adminClient.auth.admin.getUserById(group.admin_id);
-            const authFee = adminAuth?.user?.user_metadata?.custom_platform_fee_pct;
-            if (typeof authFee === "number" && authFee >= 0) {
-              feePct = authFee;
+            const authFee = getActiveCustomFeePct(adminAuth?.user?.user_metadata);
+            if (authFee !== null) {
+              feePct = Math.min(feePct, authFee);
             }
           } catch {}
         }

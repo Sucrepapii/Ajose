@@ -4,23 +4,35 @@ export interface PartnerReferralCampaign {
   code: string;
   label: string;
   feePct: number;
+  expiresAt: string; // ISO-8601 timestamp when BOTH new signups & existing promo rates revert to standard 2.0%
+  expiresLabel: string;
   note: string;
   headline: string;
 }
 
 /**
+ * The Owambe Party 6-month promotional cutoff (6 months from Dec 20, 2026 -> Jun 20, 2027 23:59:59 WAT).
+ * After this timestamp:
+ *  1. Existing Owambe QR users automatically revert to standard 2.0% (unless they earned a lower referral tier).
+ *  2. Anyone scanning old printed banners no longer receives the 1.5% perk (standard 2.0% applies).
+ */
+export const OWAMBE_PROMO_EXPIRES_AT = "2027-06-20T23:59:59+01:00";
+
+/**
  * Official event & partner referral codes.
  * Any user signing up via `?ref=OWAMBE` (including the printed 8x8ft & roll-up banners)
- * is automatically attributed to the primary Super Admin account (unless a specific user
- * already owns the `OWAMBE` referral code) and receives the locked-in VIP fee rate.
+ * while the campaign is active is automatically attributed to the primary Super Admin account
+ * and receives the time-limited 1.5% VIP fee until June 20, 2027.
  */
 export const PARTNER_REFERRAL_CAMPAIGNS: Record<string, PartnerReferralCampaign> = {
   OWAMBE: {
     code: "OWAMBE",
     label: "The Owambe Party VIP",
     feePct: 1.5,
-    note: "The Owambe Party Partner QR (1.5% VIP Fee)",
-    headline: "Owambe VIP Perk Active — 1.5% Platform Fee Unlocked",
+    expiresAt: OWAMBE_PROMO_EXPIRES_AT,
+    expiresLabel: "June 20, 2027",
+    note: "The Owambe Party Partner QR (1.5% VIP Fee — reverts to 2.0% after Jun 20, 2027)",
+    headline: "Owambe VIP Perk Active — 1.5% Platform Fee (Valid until Jun 20, 2027)",
   },
 };
 
@@ -28,6 +40,49 @@ export function getPartnerReferralCampaign(rawCode?: string | null): PartnerRefe
   if (!rawCode) return null;
   const clean = rawCode.trim().toUpperCase();
   return PARTNER_REFERRAL_CAMPAIGNS[clean] || null;
+}
+
+export function isPartnerCampaignActive(
+  campaign: PartnerReferralCampaign | null,
+  nowMs: number = Date.now()
+): boolean {
+  if (!campaign) return false;
+  const expiryMs = Date.parse(campaign.expiresAt);
+  if (Number.isNaN(expiryMs)) return false;
+  return nowMs <= expiryMs;
+}
+
+/**
+ * Resolves a user's active custom_platform_fee_pct, automatically returning `null`
+ * (reverts to standard 2.0% / earned referral tier) if `custom_fee_expires_at` has passed.
+ */
+export function getActiveCustomFeePct(
+  meta?: Record<string, unknown> | null,
+  fallbackProfileFee?: unknown,
+  nowMs: number = Date.now()
+): number | null {
+  const expiresAtRaw = meta?.custom_fee_expires_at;
+  if (typeof expiresAtRaw === "string" && expiresAtRaw.trim()) {
+    const expiryMs = Date.parse(expiresAtRaw);
+    if (!Number.isNaN(expiryMs) && nowMs > expiryMs) {
+      return null;
+    }
+  }
+
+  const metaFee = meta?.custom_platform_fee_pct;
+  if (typeof metaFee === "number" && Number.isFinite(metaFee) && metaFee >= 0) {
+    return metaFee;
+  }
+
+  if (
+    typeof fallbackProfileFee === "number" &&
+    Number.isFinite(fallbackProfileFee) &&
+    fallbackProfileFee >= 0
+  ) {
+    return fallbackProfileFee;
+  }
+
+  return null;
 }
 
 export interface ApplyReferralResult {
@@ -169,33 +224,28 @@ export async function applyReferralCodeToUser(
     }
   }
 
-  // 4. If official partner campaign (e.g. OWAMBE), lock in the VIP platform fee (1.5%)
+  // 4. If official partner campaign (e.g. OWAMBE) is STILL ACTIVE (before Jun 20, 2027), lock in 1.5% with expiry
   let appliedFeePct: number | null = null;
-  if (campaign) {
+  const campaignActive = isPartnerCampaignActive(campaign);
+  if (campaign && campaignActive) {
     try {
       const { data: authUserRes } = await supabaseAdmin.auth.admin.getUserById(userId);
-      const existingMeta = authUserRes?.user?.user_metadata || {};
-      const existingFee =
-        typeof existingMeta.custom_platform_fee_pct === "number"
-          ? existingMeta.custom_platform_fee_pct
-          : null;
+      const existingMeta = (authUserRes?.user?.user_metadata || {}) as Record<string, unknown>;
+      const existingActiveFee = getActiveCustomFeePct(existingMeta);
+      const hasBetterExistingRate =
+        existingActiveFee !== null && existingActiveFee < campaign.feePct;
 
-      // Never worsen an existing lower VIP rate
-      const targetFee =
-        existingFee !== null && existingFee < campaign.feePct
-          ? existingFee
-          : campaign.feePct;
-
+      const targetFee = hasBetterExistingRate ? existingActiveFee : campaign.feePct;
       appliedFeePct = targetFee;
 
       await supabaseAdmin.auth.admin.updateUserById(userId, {
         user_metadata: {
           ...existingMeta,
           custom_platform_fee_pct: targetFee,
-          custom_fee_note:
-            existingFee !== null && existingFee < campaign.feePct
-              ? existingMeta.custom_fee_note
-              : campaign.note,
+          custom_fee_note: hasBetterExistingRate ? existingMeta.custom_fee_note : campaign.note,
+          custom_fee_expires_at: hasBetterExistingRate
+            ? existingMeta.custom_fee_expires_at ?? null
+            : campaign.expiresAt,
           custom_fee_updated_at: new Date().toISOString(),
           custom_fee_updated_by: `Partner QR: ${campaign.code}`,
           referral_campaign: campaign.code,
@@ -225,9 +275,12 @@ export async function applyReferralCodeToUser(
     referrerId: referrer?.id,
     referrerName: referrer?.first_name || (campaign ? campaign.label : "a member"),
     appliedFeePct,
-    campaignLabel: campaign?.label || null,
-    message: campaign
-      ? `${campaign.label} applied! Your ${campaign.feePct.toFixed(1)}% VIP platform fee is now locked in.`
-      : `Referral code applied! You were referred by ${referrer?.first_name || "a member"}.`,
+    campaignLabel: campaignActive ? campaign?.label || null : null,
+    message:
+      campaign && campaignActive
+        ? `${campaign.label} applied! Your ${campaign.feePct.toFixed(1)}% VIP platform fee is active until ${campaign.expiresLabel}.`
+        : campaign
+          ? `Welcome to Àjọṣe! Your referral was recorded (the 6-month ${campaign.code} promo window ended on ${campaign.expiresLabel}).`
+          : `Referral code applied! You were referred by ${referrer?.first_name || "a member"}.`,
   };
 }

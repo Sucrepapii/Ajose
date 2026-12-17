@@ -5,6 +5,12 @@ import { toast } from "sonner";
 
 export const REFERRAL_STORAGE_KEY = "ajose_referral_ref";
 export const REFERRAL_COOKIE_NAME = "ajose_ref";
+export const OWAMBE_PROMO_EXPIRES_AT = "2027-06-20T23:59:59+01:00";
+
+export function isOwambePromoActive(nowMs: number = Date.now()): boolean {
+  const expiryMs = Date.parse(OWAMBE_PROMO_EXPIRES_AT);
+  return !Number.isNaN(expiryMs) && nowMs <= expiryMs;
+}
 
 /**
  * Reads a persisted referral code from URL `?ref=`, localStorage, or cookie.
@@ -98,13 +104,13 @@ export function ReferralCapture() {
     const clean = persistReferralCode(refParam);
     if (!clean) return;
 
-    if (clean === "OWAMBE") {
+    if (clean === "OWAMBE" && isOwambePromoActive()) {
       try {
         const toastShownKey = "ajose_owambe_toast_shown";
         if (!sessionStorage.getItem(toastShownKey)) {
           sessionStorage.setItem(toastShownKey, "1");
           toast.success(
-            "Owambe VIP Perk unlocked! Sign up to lock in your 1.5% platform fee.",
+            "Owambe VIP Perk unlocked! Sign up to enjoy 1.5% platform fee for 6 months (until June 20, 2027).",
             { duration: 6000 }
           );
         }

@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/utils/supabase/admin";
+import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 import { getSuperAdminSession } from "@/utils/adminAuth";
 import { AdminUsersClient } from "@/components/admin/AdminUsersClient";
 import { redirect } from "next/navigation";
@@ -80,7 +81,7 @@ export default async function AdminUsersPage() {
   const enrichedUsers = (users || []).map((u: any) => {
     const authInfo = authUsersMap.get(u.id) || {};
     const meta = authInfo.meta || {};
-    const customFee = typeof meta.custom_platform_fee_pct === "number" ? meta.custom_platform_fee_pct : null;
+    const customFee = getActiveCustomFeePct(meta);
     return {
       ...u,
       next_of_kin_name: u.next_of_kin_name || meta.next_of_kin_name || null,
