@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { getReferralSummary } from "@/utils/referralTiers";
+import { applyReferralCodeToUser } from "@/utils/partnerReferral";
 
 export const dynamic = "force-dynamic";
 
@@ -54,61 +55,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Referral code is required" }, { status: 400 });
     }
 
-    const cleanCode = code.trim().toUpperCase();
     const adminClient = createAdminClient();
+    const result = await applyReferralCodeToUser(adminClient, user.id, code);
 
-    // Find referrer by referral_code
-    const { data: referrer, error: referrerErr } = await adminClient
-      .from("users")
-      .select("id, first_name")
-      .ilike("referral_code", cleanCode)
-      .maybeSingle();
-
-    if (referrerErr) {
-      if (referrerErr.code === "42703") {
-        return NextResponse.json(
-          { error: "Referral system database migration is pending in Supabase. Please run the SQL migration." },
-          { status: 503 }
-        );
-      }
-      return NextResponse.json({ error: referrerErr.message }, { status: 500 });
+    if (!result.success) {
+      return NextResponse.json(
+        { error: result.error || "Failed to apply referral code." },
+        { status: result.status || 400 }
+      );
     }
-
-    if (!referrer) {
-      return NextResponse.json({ error: "Invalid referral code." }, { status: 404 });
-    }
-
-    if (referrer.id === user.id) {
-      return NextResponse.json({ error: "You cannot refer yourself." }, { status: 400 });
-    }
-
-    // Link in users table
-    const { error: linkErr } = await adminClient
-      .from("users")
-      .update({ referred_by: referrer.id })
-      .eq("id", user.id);
-
-    if (linkErr) {
-      if (linkErr.code === "42703") {
-        return NextResponse.json(
-          { error: "Referral system database migration is pending in Supabase. Please run the SQL migration." },
-          { status: 503 }
-        );
-      }
-    }
-
-    // Also attempt insert into referrals table
-    try {
-      await adminClient.from("referrals").upsert({
-        referrer_id: referrer.id,
-        referred_user_id: user.id,
-        referral_code: cleanCode,
-      });
-    } catch {}
 
     return NextResponse.json({
       success: true,
-      message: `Referral code applied! You were referred by ${referrer.first_name || "a member"}.`,
+      message: result.message,
+      code: result.code,
+      appliedFeePct: result.appliedFeePct ?? null,
+      campaignLabel: result.campaignLabel ?? null,
     });
   } catch (error: any) {
     console.error("Referrals POST API error:", error);

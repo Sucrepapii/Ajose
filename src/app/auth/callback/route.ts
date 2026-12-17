@@ -1,6 +1,9 @@
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { syncUserDatabaseProfile } from "@/utils/authHelpers";
+import { applyReferralCodeToUser } from "@/utils/partnerReferral";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +28,20 @@ export async function GET(request: Request) {
           await syncUserDatabaseProfile(authData.user);
         } catch (_) {}
 
+        // Apply persisted partner/member referral cookie (e.g. ajose_ref=OWAMBE from printed banners)
+        let shouldClearRefCookie = false;
+        try {
+          const cookieStore = await cookies();
+          const refCookie = cookieStore.get("ajose_ref")?.value?.trim();
+          if (refCookie) {
+            const adminClient = createAdminClient();
+            await applyReferralCodeToUser(adminClient, authData.user.id, refCookie, {
+              onlyIfNotAlreadyReferred: true,
+            });
+            shouldClearRefCookie = true;
+          }
+        } catch (_) {}
+
         // Check if user has completed their profile (BVN, phone)
         const { data: profile } = await supabase
           .from("users")
@@ -38,11 +55,12 @@ export async function GET(request: Request) {
         }
 
         // If they haven't verified their BVN or don't have a phone number, send them to verify
-        if (!profile?.bvn_verified || !profile?.phone) {
-          return NextResponse.redirect(new URL("/dashboard/verify", request.url));
+        const targetPath = !profile?.bvn_verified || !profile?.phone ? "/dashboard/verify" : next;
+        const response = NextResponse.redirect(new URL(targetPath, request.url));
+        if (shouldClearRefCookie) {
+          response.cookies.set("ajose_ref", "", { path: "/", maxAge: 0, sameSite: "lax" });
         }
-
-        return NextResponse.redirect(new URL(next, request.url));
+        return response;
       }
     }
 

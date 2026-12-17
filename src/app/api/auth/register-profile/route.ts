@@ -3,6 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { syncUserDatabaseProfile } from "@/utils/authHelpers";
 import { validateAlias } from "@/utils/alias";
+import { applyReferralCodeToUser } from "@/utils/partnerReferral";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,10 @@ export async function POST(req: NextRequest) {
     const last_name = typeof payload.last_name === "string" ? payload.last_name.trim().slice(0, 80) : undefined;
     const phone = typeof payload.phone === "string" ? payload.phone.trim().slice(0, 24) : undefined;
     const nickname = typeof payload.nickname === "string" ? payload.nickname.trim().slice(0, 32) : undefined;
+    const referral_code =
+      typeof payload.referral_code === "string"
+        ? payload.referral_code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 32)
+        : undefined;
 
     if (!id || !email) {
       return NextResponse.json(
@@ -118,6 +123,17 @@ export async function POST(req: NextRequest) {
       });
     } catch (metaErr) {
       console.warn("Could not sync Auth user_metadata on register-profile:", metaErr);
+    }
+
+    // 6. Apply referral / partner QR campaign (e.g. OWAMBE -> Admin attribution + 1.5% VIP fee)
+    if (referral_code) {
+      try {
+        await applyReferralCodeToUser(supabaseAdmin, id, referral_code, {
+          onlyIfNotAlreadyReferred: true,
+        });
+      } catch (refErr) {
+        console.warn("Referral attribution notice on register-profile:", refErr);
+      }
     }
 
     return NextResponse.json({

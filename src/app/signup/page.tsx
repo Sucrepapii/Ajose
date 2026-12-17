@@ -16,10 +16,16 @@ import {
   Lock,
   Users,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 import { generateNeutralAlias, validateAlias } from "@/utils/alias";
+import {
+  clearStoredReferralCode,
+  getStoredReferralCode,
+  persistReferralCode,
+} from "@/components/ReferralCapture";
 
 import Image from "next/image";
 
@@ -47,6 +53,9 @@ export default function SignupPage() {
     email: string;
     provider: "google" | "apple";
   } | null>(null);
+  const [activeReferralCode, setActiveReferralCode] = useState<string | null>(
+    null,
+  );
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -63,13 +72,15 @@ export default function SignupPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const refParam = params.get("ref");
-      if (refParam && typeof window !== "undefined") {
-        try {
-          localStorage.setItem(
-            "ajose_referral_ref",
-            refParam.trim().toUpperCase(),
-          );
-        } catch (_) {}
+      if (refParam && refParam.trim()) {
+        const persisted = persistReferralCode(refParam);
+        if (persisted) setActiveReferralCode(persisted);
+      } else {
+        const stored = getStoredReferralCode();
+        if (stored) {
+          persistReferralCode(stored);
+          setActiveReferralCode(stored);
+        }
       }
       const directCode = params.get("code") || params.get("invite");
       const nextParam = params.get("next");
@@ -369,6 +380,9 @@ export default function SignupPage() {
     if (authError) throw authError;
 
     if (authData.user) {
+      const resolvedReferralCode =
+        activeReferralCode || getStoredReferralCode() || undefined;
+
       const profilePayload = {
         id: authData.user.id,
         email: formData.email,
@@ -380,9 +394,10 @@ export default function SignupPage() {
         nin_verified: false,
         credit_score: 0,
         auto_sweep_enabled: true,
+        ...(resolvedReferralCode ? { referral_code: resolvedReferralCode } : {}),
       };
 
-      // 1. Server-side persistence via service role (bypasses RLS reliably)
+      // 1. Server-side persistence via service role (bypasses RLS reliably & applies OWAMBE 1.5% VIP perk)
       try {
         await fetch("/api/auth/register-profile", {
           method: "POST",
@@ -395,24 +410,29 @@ export default function SignupPage() {
 
       // 2. Direct client-side upsert fallback
       try {
-        await supabase.from("users").upsert(profilePayload);
+        await supabase.from("users").upsert({
+          id: authData.user.id,
+          email: formData.email,
+          first_name: verifiedFirst,
+          last_name: verifiedLast,
+          nickname: cleanedAlias,
+          phone: formData.phone,
+          bvn_verified: false,
+          nin_verified: false,
+          credit_score: 0,
+          auto_sweep_enabled: true,
+        });
       } catch (_) {}
 
-      // Link referral code if user signed up via referral
+      // Link referral code via authenticated endpoint too (if session active) & clear stored ref
       try {
-        const storedRef =
-          typeof window !== "undefined"
-            ? localStorage.getItem("ajose_referral_ref")
-            : null;
-        if (storedRef) {
+        if (resolvedReferralCode) {
           fetch("/api/user/referrals", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: storedRef }),
+            body: JSON.stringify({ code: resolvedReferralCode }),
           }).catch(() => {});
-          try {
-            localStorage.removeItem("ajose_referral_ref");
-          } catch (_) {}
+          clearStoredReferralCode();
         }
       } catch (_) {}
 
@@ -652,6 +672,48 @@ export default function SignupPage() {
                   Step {step} of 2:{" "}
                   {step === 1 ? "Profile Setup" : "Account Security"}
                 </span>
+              </div>
+            </div>
+          )}
+
+          {activeReferralCode && step < 3 && (
+            <div
+              className={`mb-5 rounded-2xl px-4 py-3 border flex items-center gap-3 ${
+                activeReferralCode === "OWAMBE"
+                  ? "bg-gradient-to-r from-[#0B3022] to-[#124532] border-[#D4A843]/60 text-[#F3EEE3] shadow-sm"
+                  : "bg-[#FAF7F0] border-[#D4A843]/40 text-[#0B3022]"
+              }`}
+            >
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  activeReferralCode === "OWAMBE"
+                    ? "bg-[#D4A843]/20 text-[#D4A843]"
+                    : "bg-[#0B3022]/10 text-[#0B3022]"
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                {activeReferralCode === "OWAMBE" ? (
+                  <>
+                    <p className="text-xs font-extrabold tracking-wide text-[#D4A843] uppercase font-mono">
+                      The Owambe Party VIP Perk Active
+                    </p>
+                    <p className="text-xs text-[#F3EEE3]/90 leading-snug">
+                      Your account will automatically lock in the{" "}
+                      <strong className="text-white">1.5% VIP platform fee</strong>{" "}
+                      (25% off standard 2.0%) on signup.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs font-semibold">
+                    Referral code{" "}
+                    <span className="font-mono font-bold text-[#0B3022] bg-[#D4A843]/20 px-1.5 py-0.5 rounded">
+                      {activeReferralCode}
+                    </span>{" "}
+                    will be automatically applied to your account.
+                  </p>
+                )}
               </div>
             </div>
           )}

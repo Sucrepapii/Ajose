@@ -366,9 +366,20 @@ export async function getReferralSummary(
     progressPct = Math.min(100, Math.max(0, Math.round((currentProgress / span) * 100)));
   }
 
-  // Calculate effective fee (honoring any SuperAdmin custom VIP override if lower)
+  // Calculate effective fee (honoring any SuperAdmin / Partner QR custom VIP override if lower)
   let effectiveFeePct = tier.feePct;
-  const customFee = user?.custom_platform_fee_pct;
+  let customFee: number | null | undefined = user?.custom_platform_fee_pct;
+  if (typeof customFee !== "number") {
+    try {
+      const { data: authRes } = await supabaseAdmin.auth.admin.getUserById(userId);
+      const metaFee = authRes?.user?.user_metadata?.custom_platform_fee_pct;
+      if (typeof metaFee === "number") {
+        customFee = metaFee;
+      }
+    } catch {
+      // Ignore auth lookup errors
+    }
+  }
   if (typeof customFee === "number" && customFee >= 0) {
     effectiveFeePct = Math.min(tier.feePct, customFee);
   }
