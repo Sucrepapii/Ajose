@@ -20,6 +20,7 @@ import {
   FileClock,
   Search,
   BookOpen,
+  Lock,
 } from "lucide-react";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import { useAdminWorkspace } from "@/components/admin/AdminWorkspaceContext";
@@ -48,6 +49,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
       { href: "/admin/mono", label: "Mono & Sweep Health", icon: Activity, badgeKey: "monoAlerts", badgeTone: "red", tourClass: "admin-tour-mono" },
       { href: "/admin/transactions", label: "Transactions & Payouts", icon: ArrowRightLeft, badgeKey: "pendingPayouts", badgeTone: "amber", tourClass: "admin-tour-transactions" },
       { href: "/admin/defaults", label: "Risk & 15% Fines", icon: ShieldAlert },
+      { href: "/admin/solo-pots", label: "Solo Pots (Vault)", icon: Lock },
       { href: "/admin/table-funds", label: "Table Funds & Events", icon: PartyPopper, tourClass: "admin-tour-table-funds" },
     ],
   },

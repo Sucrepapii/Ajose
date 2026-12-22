@@ -15,6 +15,7 @@ import { AliasEnforcementModal } from "@/components/AliasEnforcementModal";
 import { MandatoryBvnModal } from "@/components/MandatoryBvnModal";
 import { validateAlias } from "@/utils/alias";
 import { getWrappedAvailability } from "@/utils/wrappedWindow";
+import { hasSoloPotAccess } from "@/utils/soloPots";
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
 import type { Metadata } from "next";
@@ -42,7 +43,7 @@ export default async function DashboardLayout({
   const [{ data: profile }, { count: membershipsCount }] = await Promise.all([
     supabase
       .from('users')
-      .select('first_name, last_name, nickname, phone, alias_set_at, alias_auto_generated, bvn_verified, account_number')
+      .select('first_name, last_name, nickname, phone, alias_set_at, alias_auto_generated, bvn_verified, account_number, is_super_admin')
       .eq('id', user.id)
       .maybeSingle(),
     supabase
@@ -82,6 +83,7 @@ export default async function DashboardLayout({
 
   const wrappedAvailability = getWrappedAvailability();
   const activeWrappedYear = wrappedAvailability.isLiveWindow ? wrappedAvailability.editionYear : null;
+  const showSoloPots = hasSoloPotAccess(userMeta, Boolean(profile?.is_super_admin));
 
   return (
     <div className="h-[100dvh] overflow-hidden bg-[#F3EEE3] flex flex-col md:flex-row font-sans text-[#0B3022] relative">
@@ -143,7 +145,7 @@ export default async function DashboardLayout({
           </div>
         </div>
         
-        <SidebarNav wrappedYear={activeWrappedYear} />
+        <SidebarNav wrappedYear={activeWrappedYear} hasSoloPotsAccess={showSoloPots} />
 
         <div className="p-4 border-t border-[#F3EEE3]/10 space-y-1.5">
           <Link
@@ -165,6 +167,7 @@ export default async function DashboardLayout({
         email={email} 
         initials={initials} 
         wrappedYear={activeWrappedYear}
+        hasSoloPotsAccess={showSoloPots}
       />
 
       {/* Main Content Area */}

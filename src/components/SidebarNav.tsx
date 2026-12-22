@@ -13,10 +13,17 @@ import {
   HelpCircle,
   MessageSquare,
   Gift,
-  Sparkles
+  Sparkles,
+  Lock
 } from "lucide-react";
 
-export function SidebarNav({ wrappedYear = null }: { wrappedYear?: number | null }) {
+export function SidebarNav({
+  wrappedYear = null,
+  hasSoloPotsAccess = false,
+}: {
+  wrappedYear?: number | null;
+  hasSoloPotsAccess?: boolean;
+}) {
   const pathname = usePathname();
   const [chatUnread, setChatUnread] = useState(0);
 
@@ -42,6 +49,9 @@ export function SidebarNav({ wrappedYear = null }: { wrappedYear?: number | null
   const links = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/groups", label: "My Groups", icon: Users, tourClass: "tour-desktop-create-group" },
+    ...(hasSoloPotsAccess
+      ? [{ href: "/dashboard/solo-pots", label: "Solo Pots", icon: Lock, pill: "BETA" }]
+      : []),
     { href: "/dashboard/chat", label: "Circle Chats", icon: MessageCircle, badge: chatUnread },
     { href: "/dashboard/transactions", label: "Transactions", icon: ArrowRightLeft, tourClass: "tour-desktop-transactions" },
     { href: "/dashboard/referrals", label: "Refer & Earn", icon: Gift },
@@ -89,6 +99,17 @@ export function SidebarNav({ wrappedYear = null }: { wrappedYear?: number | null
               <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-[#0B3022]" : "text-[#D4A843]"}`} />
               <span className="truncate">{link.label}</span>
             </span>
+            {"pill" in link && link.pill && (
+              <span
+                className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full font-black shrink-0 ${
+                  isActive
+                    ? "bg-[#0B3022] text-[#D4A843]"
+                    : "bg-[#D4A843]/20 text-[#D4A843] border border-[#D4A843]/40"
+                }`}
+              >
+                {link.pill}
+              </span>
+            )}
             {badgeCount > 0 && (
               <span
                 className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono font-extrabold shrink-0 ${

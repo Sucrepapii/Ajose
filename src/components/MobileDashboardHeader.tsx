@@ -16,7 +16,8 @@ import {
   Home,
   Gift,
   Trash2,
-  Sparkles
+  Sparkles,
+  Lock
 } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -27,6 +28,7 @@ interface MobileDashboardHeaderProps {
   email: string;
   initials: string;
   wrappedYear?: number | null;
+  hasSoloPotsAccess?: boolean;
 }
 
 export function MobileDashboardHeader({
@@ -35,6 +37,7 @@ export function MobileDashboardHeader({
   email,
   initials,
   wrappedYear = null,
+  hasSoloPotsAccess = false,
 }: MobileDashboardHeaderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [chatUnread, setChatUnread] = useState(0);
@@ -78,6 +81,9 @@ export function MobileDashboardHeader({
   const navLinks = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/groups", label: "My Groups", icon: Users },
+    ...(hasSoloPotsAccess
+      ? [{ href: "/dashboard/solo-pots", label: "Solo Pots (Beta)", icon: Lock }]
+      : []),
     { href: "/dashboard/chat", label: "Circle Chats", icon: MessageCircle, badge: chatUnread },
     { href: "/dashboard/transactions", label: "Transactions", icon: ArrowRightLeft },
     { href: "/dashboard/referrals", label: "Refer & Earn", icon: Gift },
