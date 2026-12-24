@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 import { createClient } from "@/utils/supabase/server";
