@@ -4,8 +4,8 @@ export const SOLO_POT_FLAT_FEE_NGN = 200;
 export const ALLOWED_LOCK_MONTHS = [3, 6, 9, 12] as const;
 export type AllowedLockMonths = (typeof ALLOWED_LOCK_MONTHS)[number];
 
-export const SOLO_POT_MIN_CONTRIBUTION_NGN = 2000;
-export const SOLO_POT_MAX_CONTRIBUTION_NGN = 2000000;
+export const SOLO_POT_MIN_CONTRIBUTION_NGN = 1000;
+export const SOLO_POT_MAX_CONTRIBUTION_NGN = 20000000;
 
 export const SOLO_POT_CATEGORIES = [
   { id: "rent", label: "Rent & Housing", emoji: "🏠" },
