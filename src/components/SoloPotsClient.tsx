@@ -27,8 +27,6 @@ import {
   ALLOWED_LOCK_MONTHS,
   SOLO_POT_CATEGORIES,
   SOLO_POT_FLAT_FEE_NGN,
-  SOLO_POT_MAX_CONTRIBUTION_NGN,
-  SOLO_POT_MIN_CONTRIBUTION_NGN,
   type AllowedLockMonths,
   type SoloPotRecord,
   type SoloPotTransactionRecord,
@@ -263,10 +261,8 @@ export function SoloPotsClient() {
   const handleLaunchTopup = async () => {
     if (!topupPot) return;
     const amt = Math.round(Number(topupAmount || 0));
-    if (amt < SOLO_POT_MIN_CONTRIBUTION_NGN || amt > SOLO_POT_MAX_CONTRIBUTION_NGN) {
-      toast.error(
-        `Quick Add amount must be between ₦${SOLO_POT_MIN_CONTRIBUTION_NGN.toLocaleString()} and ₦${SOLO_POT_MAX_CONTRIBUTION_NGN.toLocaleString()}.`
-      );
+    if (amt < 2000) {
+      toast.error("Minimum Quick Add amount is ₦2,000.");
       return;
     }
 
@@ -661,7 +657,7 @@ export function SoloPotsClient() {
                         onClick={() => {
                           setTopupPot(pot);
                           setTopupAmount(
-                            pot.auto_debit_amount >= SOLO_POT_MIN_CONTRIBUTION_NGN
+                            pot.auto_debit_amount >= 2000
                               ? String(pot.auto_debit_amount)
                               : "25000"
                           );
@@ -989,8 +985,8 @@ export function SoloPotsClient() {
                     </label>
                     <input
                       type="number"
-                      min={SOLO_POT_MIN_CONTRIBUTION_NGN}
-                      max={SOLO_POT_MAX_CONTRIBUTION_NGN}
+                      min={2000}
+                      max={2000000}
                       step={1000}
                       value={autoDebitAmount}
                       onChange={(e) => setAutoDebitAmount(e.target.value)}
@@ -1118,8 +1114,8 @@ export function SoloPotsClient() {
                 </label>
                 <input
                   type="number"
-                  min={SOLO_POT_MIN_CONTRIBUTION_NGN}
-                  max={SOLO_POT_MAX_CONTRIBUTION_NGN}
+                  min={2000}
+                  max={2000000}
                   step={500}
                   value={topupAmount}
                   onChange={(e) => setTopupAmount(e.target.value)}
@@ -1164,10 +1160,7 @@ export function SoloPotsClient() {
                   variant="gold"
                   icon={<Sparkles className="w-3.5 h-3.5" />}
                   onConfirm={handleLaunchTopup}
-                  disabled={
-                    Number(topupAmount || 0) < SOLO_POT_MIN_CONTRIBUTION_NGN ||
-                    Number(topupAmount || 0) > SOLO_POT_MAX_CONTRIBUTION_NGN
-                  }
+                  disabled={Number(topupAmount || 0) < 2000}
                   loading={launchingTopup}
                   className="px-5 py-2.5 text-xs"
                 />
