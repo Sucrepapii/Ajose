@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
     const isMmoBank = bankCode === "999992" || bankCode === "999991" || !accountNumber;
 
     const initiatePayload: Record<string, unknown> = {
-      amount: 50_000_000 * 100, // ₦50M variable ceiling in kobo across 2 years
+      amount: 200_000_000 * 100, // ₦200M variable ceiling in kobo across 2 years
       type: "recurring-debit",
       method: "mandate",
       mandate_type: "emandate",
