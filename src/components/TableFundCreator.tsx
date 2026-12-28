@@ -253,7 +253,7 @@ export function TableFundCreator() {
                 Active Table Campaign: {myTables[0].squadName}
               </h3>
               <p className="text-xs text-[#F3EEE3]/80 mt-1">
-                {myTables[0].tableName} &bull; <strong>{myTables[0].paidCount} of {myTables[0].totalSlots} slots paid</strong>. No login needed — your progress is ready.
+                {myTables[0].tableName} &bull; <strong>{myTables[0].paidCount} of {myTables[0].totalSlots} slots paid</strong>. No login needed. Your progress is ready.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">

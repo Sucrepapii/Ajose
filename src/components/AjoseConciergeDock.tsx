@@ -88,7 +88,7 @@ export function AjoseConciergeDock({
     localStorage.setItem(CELEBRATED_KEY, "true");
     setShowConfetti(true);
     toast.success(
-      `Oshey${firstName ? `, ${firstName}` : ""}! Ezinne says you're 100% set up on Àjọṣe — turn by turn, no wahala!`,
+      `Oshey${firstName ? `, ${firstName}` : ""}! Ezinne says you're 100% set up on Àjọṣe. Turn by turn, no wahala!`,
       { duration: 6000 }
     );
     fetch("/api/user/onboarding", {
@@ -162,7 +162,7 @@ export function AjoseConciergeDock({
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src="/guide/ezinne-avatar.webp"
-                  alt="Ezinne — Àjọṣe Concierge"
+                  alt="Ezinne, Àjọṣe Concierge"
                   className="w-10 h-10 rounded-full object-cover ring-2 ring-[#D4A843] shrink-0 bg-[#F3EEE3]"
                 />
                 <div className="min-w-0">

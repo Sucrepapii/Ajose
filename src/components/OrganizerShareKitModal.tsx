@@ -111,7 +111,7 @@ You have been invited by the organizer to join *${groupName}*.
 *Bank-Grade Security:*
 • Direct bank settlement via Mono Open-Banking
 • Verified BVN Identity & Ajo Trust Standing
-• Automated direct debit sweeps — zero manual cash chasing
+• Automated direct debit sweeps with zero manual cash chasing
 • 100% transparent live ledger
 
 *Tap the link below to reserve your payout slot:*

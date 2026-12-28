@@ -271,7 +271,7 @@ export function PayoutHandshakeClient({
                 <span className="text-xs font-bold text-[#0B3022]">Turn {turn}</span>
               </div>
               <h4 className="font-bold text-[#0B3022] text-sm mt-1">
-                Payout Transferred — Awaiting Confirmation from {recipientName}
+                Payout Transferred (Awaiting Confirmation from {recipientName})
               </h4>
               <p className="text-xs text-emerald-900/80 mt-0.5 leading-snug">
                 You marked ₦{amount.toLocaleString()} as transferred. Turn {turn + 1} will unlock as soon as {recipientName} verifies and confirms receipt.

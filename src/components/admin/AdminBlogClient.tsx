@@ -375,7 +375,7 @@ export function AdminBlogClient({
               <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
               <p className="font-bold text-[#0B3022]">No custom blog articles yet</p>
               <p className="text-xs mt-1 mb-4">
-                Your Daily Pulse library is already live on /blog — click &quot;New Blog Post&quot; to publish announcements, product updates, or event stories.
+                Your Daily Pulse library is already live on /blog. Click &quot;New Blog Post&quot; to publish announcements, product updates, or event stories.
               </p>
               {!isReadOnly && (
                 <button
@@ -597,7 +597,7 @@ export function AdminBlogClient({
 
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#D4A843] font-bold mb-1.5">
-                  Key Takeaways (Optional — one per line)
+                  Key Takeaways (Optional, one per line)
                 </label>
                 <textarea
                   rows={3}

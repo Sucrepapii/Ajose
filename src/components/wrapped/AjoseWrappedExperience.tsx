@@ -595,7 +595,7 @@ export function AjoseWrappedExperience({
                       >
                         <span>Hey</span>
                         <span className="text-[#E8C56C] font-extrabold truncate max-w-[150px]">{data.member.alias}</span>
-                        <span>— {data.year} was a movie 🎬</span>
+                        <span>{data.year} was a movie 🎬</span>
                       </motion.div>
 
                       <motion.h1
@@ -661,7 +661,7 @@ export function AjoseWrappedExperience({
                       </p>
                       <p className="text-xs sm:text-sm text-[#FAF7F0]/80 leading-relaxed">
                         {data.member.bvnVerified
-                          ? `BVN verified — you're locked in to stack heavy with zero stories in ${data.year + 1}.`
+                          ? `BVN verified. You're locked in to stack heavy with zero stories in ${data.year + 1}.`
                           : `Verify your BVN & bank mandate to jump into automated circles in ${data.year + 1}.`}
                       </p>
                     </div>
@@ -687,7 +687,7 @@ export function AjoseWrappedExperience({
                       transition={{ delay: 0.12 }}
                       className="text-sm sm:text-lg text-[#FAF7F0]/90 font-medium"
                     >
-                      You didn&apos;t just talk — <span className="text-[#E8C56C] font-bold">you stacked.</span>
+                      You didn&apos;t just talk, <span className="text-[#E8C56C] font-bold">you stacked.</span>
                     </motion.p>
 
                     {/* Giant Metallic Hero Number with Ambient Halo */}
@@ -815,7 +815,7 @@ export function AjoseWrappedExperience({
                           </div>
 
                           <p className="text-[11px] text-emerald-200/90 font-medium pt-0.5">
-                            Straight to your {data.member.bankName} account — zero stories.
+                            Straight to your {data.member.bankName} account. Zero stories.
                           </p>
                         </div>
                       ) : (

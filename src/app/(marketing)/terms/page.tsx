@@ -101,7 +101,7 @@ export default function TermsOfServicePage() {
 
           <h2 className="text-2xl font-bold text-[#0B3022] mt-10 mb-4">2. Nature of the Platform &amp; Limited Technological Role</h2>
           <p>
-            2.1. <strong>Software Management Platform Only:</strong> Àjọṣe is a digital management platform that provides technological tools—such as open-banking direct debit scheduling, rotational turn tracking, automated reminder messaging, and transaction bookkeeping—to make traditional Ajo / Esusu / Adashe rotational contributions easier to administer.
+            2.1. <strong>Software Management Platform Only:</strong> Àjọṣe is a digital management platform that provides technological tools (such as open-banking direct debit scheduling, rotational turn tracking, automated reminder messaging, and transaction bookkeeping) to make traditional Ajo / Esusu / Adashe rotational contributions easier to administer.
           </p>
           <p>
             2.2. <strong>No Banking or Fiduciary Capacity:</strong> Àjọṣe Technologies is <strong>not</strong> a bank, finance house, mortgage institution, credit bureau, money lender, or deposit-taking institution. We do not solicit public deposits, provide interest on pooled funds, grant loans, or provide financial advisory services.

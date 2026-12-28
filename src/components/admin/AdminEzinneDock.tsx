@@ -106,7 +106,7 @@ export function AdminEzinneDock({
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src="/guide/ezinne-avatar.webp"
-                  alt="Ezinne — Ops Guide"
+                  alt="Ezinne, Ops Guide"
                   className="w-10 h-10 rounded-full object-cover ring-2 ring-[#D4A843] shrink-0 bg-[#F3EEE3]"
                 />
                 <div className="min-w-0">

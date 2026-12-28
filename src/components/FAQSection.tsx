@@ -69,7 +69,7 @@ const FAQS: FAQItem[] = [
   { 
     category: "Data Privacy",
     q: "Is my personal and financial data secure?", 
-    a: "Yes. All data and payment communications are encrypted with AES-256 encryption. Our banking integrations run securely through Open Banking—we never view or store your banking passwords or PINs, and operations comply with NDPR standards." 
+    a: "Yes. All data and payment communications are encrypted with AES-256 encryption. Our banking integrations run securely through Open Banking. We never view or store your banking passwords or PINs, and operations comply with NDPR standards." 
   }
 ];
 

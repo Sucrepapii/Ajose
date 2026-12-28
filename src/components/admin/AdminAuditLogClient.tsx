@@ -132,7 +132,7 @@ export function AdminAuditLogClient() {
             Immutable Admin Audit Log
           </h1>
           <p className="text-xs sm:text-sm text-[#0B3022]/70 mt-1">
-            Every sensitive staff action — fee overrides, suspensions, lockout clears, and re-auth alerts — recorded permanently.
+            Every sensitive staff action (fee overrides, suspensions, lockout clears, and re-auth alerts) recorded permanently.
           </p>
         </div>
 

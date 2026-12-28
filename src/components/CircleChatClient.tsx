@@ -657,7 +657,7 @@ export function CircleChatClient({
       <div className="bg-[#F3EEE3]/85 border-b border-[#0B3022]/10 px-4 sm:px-6 py-2 flex items-center gap-2 text-[11px] text-[#0B3022]/75 shrink-0">
         <ShieldCheck className="w-3.5 h-3.5 text-[#D4A843] shrink-0" />
         <span className="leading-snug">
-          Real names &amp; phone numbers are hidden here. Group chat only — never share your BVN, PIN, or OTPs.
+          Real names &amp; phone numbers are hidden here. Group chat only. Never share your BVN, PIN, or OTPs.
         </span>
       </div>
 

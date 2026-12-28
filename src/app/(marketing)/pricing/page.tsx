@@ -65,7 +65,7 @@ export default function PricingPage() {
             <ul className="space-y-3.5 mb-8 text-xs font-medium text-[#0B3022]/85">
               {[
                 "Flat ₦100 automated processing fee per transaction",
-                "0% payout fees — collector receives entire cycle pot",
+                "0% payout fees. Collector receives entire cycle pot",
                 "Automated daily direct debit sweep via Mono Open Banking",
                 "Instant ledger update upon morning sweep",
                 "Habitual defaulter prevention & real-time tracking"
@@ -115,7 +115,7 @@ export default function PricingPage() {
             <ul className="space-y-3.5 mb-8 text-xs font-medium text-[#F3EEE3]/90 relative z-10">
               {[
                 "Flat ₦300 automated processing fee per transaction",
-                "0% payout fees — collector receives entire cycle pot",
+                "0% payout fees. Collector receives entire cycle pot",
                 "2-day grace period (Opens Monday, cutoff Tuesday)",
                 "Automated direct debit & live statement reconciliation",
                 "Trust Score protection & automated member reminders"
@@ -166,7 +166,7 @@ export default function PricingPage() {
               {[
                 "Standard 2% platform fee on monthly debits (as low as 0.5% with referrals)",
                 "Strictly capped at ₦10,000 maximum per debit",
-                "0% payout fees — collector receives 100% of the target pot complete",
+                "0% payout fees. Collector receives 100% of the target pot complete",
                 "5-day grace period aligned with salary cycles (1st to 5th)",
                 "Automated pass-through settlement to recipient bank account"
               ].map((feature, i) => (

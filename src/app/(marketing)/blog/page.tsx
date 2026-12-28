@@ -47,7 +47,7 @@ export default async function BlogPage() {
             </span>
           </h1>
           <p className="text-lg md:text-xl text-[#0B3022]/75 leading-relaxed max-w-2xl mx-auto">
-            Daily thrift playbooks, cooperative finance insights, and product stories — turn by turn, no wahala.
+            Daily thrift playbooks, cooperative finance insights, and product stories. Turn by turn, no wahala.
           </p>
         </div>
 

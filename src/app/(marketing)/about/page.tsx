@@ -64,7 +64,7 @@ export default function AboutPage() {
                 </div>
                 <h4 className="text-xl font-bold text-[#F3EEE3] mb-1">&ldquo;A&rdquo;</h4>
                 <p className="text-[#F3EEE3]/75 text-sm leading-relaxed">
-                  Means <strong className="text-[#D4A843]">&ldquo;we.&rdquo;</strong> It speaks to the collective community — no one journeys alone.
+                  Means <strong className="text-[#D4A843]">&ldquo;we.&rdquo;</strong> It speaks to the collective community. No one journeys alone.
                 </p>
               </div>
 

@@ -67,7 +67,7 @@ export function AdminEzinneWalkthrough({
           badge: "STEP 1 OF 3 • EZINNE • EVENT PARTNER DESK",
           title: `Welcome to Àjọṣe Ops${greeting}!`,
           content:
-            "Hi, I'm Ezinne — your Operations guide. You're signed in as an Event Partner with focused access to live Owambe & event squad table funds. Let's do a quick 20-second orientation.",
+            "Hi, I'm Ezinne, your Operations guide. You're signed in as an Event Partner with focused access to live Owambe & event squad table funds. Let's do a quick 20-second orientation.",
           pose: "/guide/ezinne-welcome.webp",
           poseAlt: "Ezinne welcoming you to the Àjọṣe Event Partner Desk",
           ctaLabel: "Show Me Around",
@@ -77,7 +77,7 @@ export function AdminEzinneWalkthrough({
           badge: "STEP 2 OF 3 • EZINNE • EVENT PARTNER DESK",
           title: "Monitor Squad Tables & Seats",
           content:
-            "Use Table Funds & Events to track every Silver and Gold VIP squad table in real time — verify paid seats, inspect squad leader details, and confirm Flutterwave/Paylode payment clearances.",
+            "Use Table Funds & Events to track every Silver and Gold VIP squad table in real time: verify paid seats, inspect squad leader details, and confirm Flutterwave/Paylode payment clearances.",
           pose: "/guide/ezinne-bank.webp",
           poseAlt: "Ezinne pointing to the Table Funds and Events console",
           selector: ".admin-tour-table-funds",
@@ -100,7 +100,7 @@ export function AdminEzinneWalkthrough({
         id: "admin-welcome",
         badge: "STEP 1 OF 7 • EZINNE • OPS v2 ORIENTATION",
         title: `Welcome to Ops v2${greeting}!`,
-        content: `Hi, I'm Ezinne — your Àjọṣe Operations guide. You're signed in as ${adminRole}. Let me walk you through the control plane in 45 seconds so you know where every financial and compliance tool lives.`,
+        content: `Hi, I'm Ezinne, your Àjọṣe Operations guide. You're signed in as ${adminRole}. Let me walk you through the control plane in 45 seconds so you know where every financial and compliance tool lives.`,
         pose: "/guide/ezinne-welcome.webp",
         poseAlt: "Ezinne welcoming a newly added Àjọṣe admin",
         ctaLabel: "Start Orientation",
@@ -120,7 +120,7 @@ export function AdminEzinneWalkthrough({
         badge: "STEP 3 OF 7 • EZINNE • COMMAND CENTER",
         title: "Command Center & Live Badges",
         content:
-          "Start your shift here. Track actual cash collected, active escrow balances, 12-day cashflow trends, and the Action Inbox — red and amber badges on the sidebar flag anything needing urgent attention.",
+          "Start your shift here. Track actual cash collected, active escrow balances, 12-day cashflow trends, and the Action Inbox. Red and amber badges on the sidebar flag anything needing urgent attention.",
         pose: "/guide/ezinne-bvn.webp",
         poseAlt: "Ezinne highlighting the Command Center",
         selector: ".admin-tour-overview",

@@ -129,7 +129,7 @@ export function AliasEnforcementModal({
 
         <p className="text-xs sm:text-sm text-[#0B3022]/75 leading-relaxed mb-5">
           Àjọṣe now protects every member&apos;s identity in circles and in-app chat.
-          Other circle members will <strong>only see your @alias</strong> — never your real name.
+          Other circle members will <strong>only see your @alias</strong>, never your real name.
           Your Circle Organizer and Àjọṣe compliance still retain verified BVN records for trust.
         </p>
 

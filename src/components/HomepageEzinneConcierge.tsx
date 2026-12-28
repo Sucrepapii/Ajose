@@ -79,7 +79,7 @@ const TOUR_SLIDES: TourSlide[] = [
     step: 3,
     badge: "Step 3 of 4 • Autopilot",
     title: "Link Your Nigerian Bank Once",
-    copy: "Connect your bank and authorize a Direct Debit mandate through Mono. On contribution day, Àjọṣe collects automatically — zero stories, zero late transfers.",
+    copy: "Connect your bank and authorize a Direct Debit mandate through Mono. On contribution day, Àjọṣe collects automatically with zero stories and zero late transfers.",
     image: "/guide/ezinne-bank.webp",
     highlight: "Works with GTBank, Zenith, Access, UBA, Kuda & more",
   },
@@ -254,7 +254,7 @@ export function HomepageEzinneConcierge() {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Ask Ezinne — Àjọṣe App Guide"
+          aria-label="Ask Ezinne, Àjọṣe App Guide"
           className="pointer-events-auto w-[min(93vw,410px)] max-h-[82dvh] flex flex-col rounded-3xl bg-[#FAF7F0] border-2 border-[#D4A843]/55 shadow-[0_24px_60px_rgba(6,27,19,0.38)] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200 text-[#0B3022]"
         >
           {/* Header */}
@@ -263,7 +263,7 @@ export function HomepageEzinneConcierge() {
               <div className="relative w-9 h-9 rounded-full overflow-hidden border-2 border-[#D4A843] bg-[#072117] shrink-0">
                 <Image
                   src="/guide/ezinne-avatar.webp"
-                  alt="Ezinne — Àjọṣe Guide"
+                  alt="Ezinne, Àjọṣe Guide"
                   fill
                   sizes="36px"
                   className="object-cover object-top"

@@ -530,7 +530,7 @@ export function AdminSoloPotsClient() {
                           : "Matured (Awaiting Request)"}
                       </span>
                       <h3 className="text-lg font-bold text-[#0B3022]">
-                        {pot.name} — {pot.member.fullName}
+                        {pot.name} ({pot.member.fullName})
                       </h3>
                       <p className="text-xs text-[#0B3022]/60">{pot.member.email}</p>
                     </div>

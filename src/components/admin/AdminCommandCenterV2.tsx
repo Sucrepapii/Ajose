@@ -942,7 +942,7 @@ export function AdminCommandCenterV2() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm sm:text-base font-extrabold text-white">
-                  Your Àjọṣe Wrapped — Annual December Experience
+                  Your Àjọṣe Wrapped: Annual December Experience
                 </h3>
                 <span className="text-[10px] font-mono uppercase font-extrabold px-2 py-0.5 rounded-full bg-[#D4A843]/20 border border-[#D4A843]/40 text-[#D4A843]">
                   Auto-Live Dec 1, 2027 &amp; Yearly

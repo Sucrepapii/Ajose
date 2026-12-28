@@ -6,7 +6,7 @@ import { TableFundCreator } from "@/components/TableFundCreator";
 import { isOwambeExpired } from "@/utils/owambeConfig";
 
 export const metadata: Metadata = {
-  title: "The Owambe Party Table Fund | Split VIP Tables of 10 with Friends — Àjọṣe",
+  title: "The Owambe Party Table Fund | Split VIP Tables of 10 with Friends | Àjọṣe",
   description: "Split a Silver (₦500k) or Gold (₦1M) VIP table of 10 for The Owambe Party: Wazobia Extravaganza with your squad. Safe, automated, zero WhatsApp chasing. Powered by Àjọṣe.",
   alternates: {
     canonical: "/owambe",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "The Owambe Party Table Fund | Split VIP Tables of 10 — Àjọṣe",
+    title: "The Owambe Party Table Fund | Split VIP Tables of 10 | Àjọṣe",
     description: "Your Table. Your Squad. Your Owambe! Split a Silver (₦500k) or Gold (₦1M) table of 10 with a low 1% fee.",
     images: ["/owambe-poster.jpg"],
   },
@@ -88,7 +88,7 @@ export default function OwambeTableFundPage() {
         </p>
 
         <p className="text-base sm:text-lg text-[#0B3022]/75 max-w-2xl mx-auto mb-8 leading-relaxed">
-          Bring your favourite people together and experience the ultimate Owambe celebration on 20 December at Amore Gardens, Lekki. With Àjọṣe, splitting a Table of 10 with your squad is seamless—no awkward WhatsApp chasing, no upfront burden.
+          Bring your favourite people together and experience the ultimate Owambe celebration on 20 December at Amore Gardens, Lekki. With Àjọṣe, splitting a Table of 10 with your squad is seamless: no awkward WhatsApp chasing, no upfront burden.
         </p>
 
         {/* Featured Official Event Showcase Card */}

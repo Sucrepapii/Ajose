@@ -32,7 +32,7 @@ export function MeetEzinneShowcase() {
                 <div className="relative w-full h-full">
                   <Image
                     src="/guide/ezinne-welcome.webp"
-                    alt="Ezinne — Your Àjọṣe In-App Guide in Emerald & Gold Traditional Attire"
+                    alt="Ezinne, Your Àjọṣe In-App Guide in Emerald & Gold Traditional Attire"
                     fill
                     sizes="(max-width: 1024px) 300px, 340px"
                     className="object-contain object-top drop-shadow-2xl"

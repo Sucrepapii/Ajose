@@ -57,7 +57,7 @@ export function OnboardingTour({
       badge: "STEP 1 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
       title: `Welcome to Àjọṣe${greetingName}!`,
       content:
-        "Hi, I'm Ezinne — your Àjọṣe guide. Turn by turn, no wahala. Let me walk you through getting set up for automated savings and payouts in 30 seconds.",
+        "Hi, I'm Ezinne, your Àjọṣe guide. Turn by turn, no wahala. Let me walk you through getting set up for automated savings and payouts in 30 seconds.",
       pose: "/guide/ezinne-welcome.webp",
       poseAlt: "Ezinne welcoming you while holding the Àjọṣe pot",
       ctaLabel: "Let's Go",
@@ -67,7 +67,7 @@ export function OnboardingTour({
       badge: "STEP 2 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
       title: "Verify Your BVN Once",
       content:
-        "Quick, encrypted identity verification via Mono Open Banking. Once verified, you earn your Trust Badge, join circles faster, and unlock automated payouts — zero stories.",
+        "Quick, encrypted identity verification via Mono Open Banking. Once verified, you earn your Trust Badge, join circles faster, and unlock automated payouts with zero stories.",
       pose: "/guide/ezinne-bvn.webp",
       poseAlt: "Ezinne giving a confident thumbs-up beside the BVN verification shield",
       desktopSelector: ".tour-desktop-verify",

@@ -70,7 +70,7 @@ export function ReferralTierWidget() {
 
   const shareOnWhatsApp = () => {
     if (!data?.referralLink) return;
-    const msg = `Hey! I'm running my Ajo circles on Àjọṣe — automated debits, scheduled turns, and instant bank payouts without chasing anyone. Join with my link: ${data.referralLink}`;
+    const msg = `Hey! I'm running my Ajo circles on Àjọṣe with automated debits, scheduled turns, and instant bank payouts without chasing anyone. Join with my link: ${data.referralLink}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   };
 

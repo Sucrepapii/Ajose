@@ -203,8 +203,8 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
         ? room.lastMessage.body
         : `${room.lastMessage.sender_alias}: ${room.lastMessage.body}`
       : room.isArchived
-      ? "Circle completed — archived read-only"
-      : "No messages yet — tap to say hello!";
+      ? "Circle completed (archived read-only)"
+      : "No messages yet. Tap to say hello!";
 
     return (
       <button
@@ -313,7 +313,7 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
         </div>
         <h2 className="text-2xl font-bold text-[#0B3022] mb-2">No Circle Chats Yet</h2>
         <p className="text-sm text-[#0B3022]/65 max-w-sm mb-6 leading-relaxed">
-          Every Ajo circle you create or join gets its own private, alias-protected group chat right here — just like WhatsApp, without exposing phone numbers or real names.
+          Every Ajo circle you create or join gets its own private, alias-protected group chat right here, just like WhatsApp, without exposing phone numbers or real names.
         </p>
         <Link
           href="/dashboard/groups/create"
@@ -418,7 +418,7 @@ export function CircleChatHubClient({ currentUserId }: CircleChatHubClientProps)
         {/* Footer Privacy Note */}
         <div className="px-4 py-2.5 bg-[#F3EEE3] border-t border-[#0B3022]/10 text-[10px] text-[#0B3022]/65 flex items-center gap-2 shrink-0">
           <ShieldCheck className="w-3.5 h-3.5 text-[#D4A843] shrink-0" />
-          <span>Circle group chats only — no 1-on-1 DMs.</span>
+          <span>Circle group chats only. No 1-on-1 DMs.</span>
         </div>
       </aside>
 

@@ -87,7 +87,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["what is ajose", "about ajose", "how does ajose work", "explain ajose", "tell me about ajose", "what does this app do", "what does ajose do"],
     keywords: ["ajose", "ajoshe", "ajo", "esusu", "adashi", "overview", "platform", "app", "work", "works"],
     answer:
-      "Àjọṣe is Nigeria's automated rotating savings (Ajo / Esusu / Adashi) and group table-funding platform. Instead of chasing friends on WhatsApp or tracking spreadsheets, Àjọṣe automates contributions via Mono Direct Debit, verifies every member with BVN OTP, protects circles with a 15% Defaulter Reserve, and pays each member's full pot straight to their Nigerian bank account — turn by turn, no wahala.",
+      "Àjọṣe is Nigeria's automated rotating savings (Ajo / Esusu / Adashi) and group table-funding platform. Instead of chasing friends on WhatsApp or tracking spreadsheets, Àjọṣe automates contributions via Mono Direct Debit, verifies every member with BVN OTP, protects circles with a 15% Defaulter Reserve, and pays each member's full pot straight to their Nigerian bank account. Turn by turn, no wahala.",
     bullets: [
       "Private, invite-only Daily, Weekly, or Monthly Ajo circles",
       "Automated Mono Direct Debit sweeps + direct bank payouts",
@@ -102,7 +102,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["how much", "platform fee", "what are the fees", "processing fee", "hidden charges", "monthly subscription", "organizer fee", "admin fee"],
     keywords: ["fee", "fees", "cost", "pricing", "price", "charge", "charges", "percent", "commission", "free", "subscription", "cap", "capped"],
     answer:
-      "Àjọṣe has ₦0 monthly subscriptions and 0% deducted at payout — turn recipients receive their complete rotational pot! Here is our transparent breakdown:",
+      "Àjọṣe has ₦0 monthly subscriptions and 0% deducted at payout, so turn recipients receive their complete rotational pot! Here is our transparent breakdown:",
     bullets: [
       "Monthly Circles: 2.0% fee on debits (drops as low as 0.5%–1.5% with referrals, strictly capped at ₦10,000 max per debit)",
       "Weekly Circles: flat ₦300 per automated sweep (0% payout fee)",
@@ -136,7 +136,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     answer:
       "BVN verification protects every circle against fake accounts and identity fraud. It runs ONLY inside your logged-in dashboard via a 30-second Mono OTP sent to your BVN-registered phone or email.",
     bullets: [
-      "Àjọṣe NEVER stores your raw BVN — only an irreversible salted SHA-256 hash",
+      "Àjọṣe NEVER stores your raw BVN, only an irreversible salted SHA-256 hash",
       "Proof-of-possession OTP + 2-strike lockout prevents anyone from probing another person's BVN",
       "Completing BVN verification immediately boosts your Trust Score (+30 points)",
       "Locked after 2 typos? Tap 'Nudge Support to Unlock' right inside the popup",
@@ -150,7 +150,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["real name", "public alias", "hide my name", "can members see my name", "anonymous", "change my alias", "privacy in chat"],
     keywords: ["alias", "nickname", "handle", "username", "name", "private", "privacy", "hidden", "visible", "cooldown", "chat"],
     answer:
-      "Àjọṣe is privacy-first by design: other circle members and in-app group chat ONLY see your chosen public @alias (like @GoldenSaver_24) — never your legal name or bank account number.",
+      "Àjọṣe is privacy-first by design: other circle members and in-app group chat ONLY see your chosen public @alias (like @GoldenSaver_24), never your legal name or bank account number.",
     bullets: [
       "Your @alias cannot contain your first or last name for extra anonymity",
       "You can update your @alias once every 30 days in Settings",
@@ -184,7 +184,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
       "Àjọṣe never sits on pooled funds or speculates with group money. Contributions debit on schedule, settle via NIBSS interbank clearing rails, and disburse automatically straight to the turn recipient's verified Nigerian bank account.",
     bullets: [
       "Payouts disburse within 24–48 banking hours after the round's final contribution settles",
-      "0% payout deduction — you receive your full rotational target pot",
+      "0% payout deduction: you receive your full rotational target pot",
       "Every contribution, sweep, and payout receipt is logged in your live Circle Ledger",
     ],
     cta: { label: "Start Free Account", href: "/signup" },
@@ -200,7 +200,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     bullets: [
       "Daily Thrift: sweeps every morning at 06:00 AM WAT (₦100 flat sweep fee)",
       "Weekly Circles: opens Monday with a 2-day collection window, cut-off Tuesday (₦300 flat sweep fee)",
-      "Monthly Circles: 5-day salary grace window — opens on the 1st, cut-off on the 5th",
+      "Monthly Circles: 5-day salary grace window (opens on the 1st, cut-off on the 5th)",
     ],
     cta: { label: "Compare Circle Plans", href: "/pricing" },
     followUps: ["What happens if someone misses a sweep?", "When do payouts arrive?", "Can I create my own circle?"],
@@ -228,7 +228,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     answer:
       "Àjọṣe Owambe Table Funds let your squad split event tables fairly with zero chasing! Pick a table tier (like Silver ₦500k = ₦50k/person or Gold VIP ₦1M = ₦100k/person), share one squad link, and watch every guest's slot fill live.",
     bullets: [
-      "Each squad member pays their own share directly — no one gets stuck fronting ₦1,000,000",
+      "Each squad member pays their own share directly so no one gets stuck fronting ₦1,000,000",
       "Live real-time Table Fund Tracker shows paid slots and remaining balance",
       "Funds are secured cleanly as official event escrow & group payment partner",
     ],
@@ -271,7 +271,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["public or private", "can strangers join", "join a circle", "how do i join", "invite link", "invite code", "create a circle", "start a circle"],
     keywords: ["private", "public", "invite", "invitation", "join", "create", "start", "organizer", "strangers", "group", "circle", "circles"],
     answer:
-      "Every circle on Àjọṣe is 100% private and invite-only — strangers cannot search for or randomly enter your group.",
+      "Every circle on Àjọṣe is 100% private and invite-only. Strangers cannot search for or randomly enter your group.",
     bullets: [
       "Create a circle in under 2 minutes inside /dashboard (set amount, frequency & member count)",
       "Share your private invite link or QR code via your Organizer Share Kit",
@@ -315,10 +315,10 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["is ajose safe", "is ajose legit", "is this a scam", "data privacy", "encryption", "ndpr", "bank password", "bank pin"],
     keywords: ["safe", "safety", "secure", "security", "legit", "legitimate", "scam", "fraud", "ndpr", "aes", "encrypt", "encrypted", "password", "pin"],
     answer:
-      "Yes — Àjọṣe is engineered with bank-grade security and strict NDPR compliance:",
+      "Yes. Àjọṣe is engineered with bank-grade security and strict NDPR compliance:",
     bullets: [
       "AES-256 encryption across data and payment communications",
-      "Licensed Open Banking (Mono) — we NEVER see or store your bank password, PIN, or raw BVN",
+      "Licensed Open Banking (Mono): we NEVER see or store your bank password, PIN, or raw BVN",
       "Strict 2-strike BVN anti-snooping lockout, public @alias privacy & full audit logging",
     ],
     cta: { label: "Read Full Security Architecture", href: "/security" },
@@ -330,7 +330,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["who is ezinne", "what is ezinne", "year wrapped", "ajose wrapped", "december wrapped", "circle chat", "blog"],
     keywords: ["ezinne", "guide", "concierge", "wrapped", "december", "annual", "recap", "blog", "newsletter", "chat"],
     answer:
-      "I'm Ezinne, your built-in 3D Àjọṣe guide! Inside the app I walk you step-by-step through your @alias, BVN OTP, Mono bank mandate, and first circle — plus you also get private @alias Circle Chat, our Daily Pulse Blog, and 'Your Àjọṣe Wrapped' every December!",
+      "I'm Ezinne, your built-in 3D Àjọṣe guide! Inside the app I walk you step-by-step through your @alias, BVN OTP, Mono bank mandate, and first circle. Plus you also get private @alias Circle Chat, our Daily Pulse Blog, and 'Your Àjọṣe Wrapped' every December!",
     bullets: [
       "Live Setup Checklist inside your dashboard tracks every onboarding milestone",
       "Private Circle Chat keeps your group talking without sharing phone numbers or real names",
@@ -396,7 +396,7 @@ function outOfScopeReply(): EzinneAnswer {
     topicId: "out_of_scope",
     pose: "bvn",
     answer:
-      "I'm Ezinne, your dedicated Àjọṣe guide — I can only answer questions about the Àjọṣe app (like how circles work, fees, BVN & @alias privacy, Mono Direct Debit, defaulter protection, Trust Score, Owambe Table Funds, or getting started). Ask me anything about Àjọṣe!",
+      "I'm Ezinne, your dedicated Àjọṣe guide. I can only answer questions about the Àjọṣe app (like how circles work, fees, BVN & @alias privacy, Mono Direct Debit, defaulter protection, Trust Score, Owambe Table Funds, or getting started). Ask me anything about Àjọṣe!",
     followUps: [
       "How does Àjọṣe stop defaulters?",
       "What are the platform fees?",
@@ -413,7 +413,7 @@ export function answerAjoseQuestion(rawQuestion: string): EzinneAnswer {
       topicId: "greeting",
       pose: "welcome",
       answer:
-        "Hi! I'm Ezinne, your Àjọṣe guide. Ask me anything about Àjọṣe — automated Ajo circles, fees, BVN OTP privacy, Mono Direct Debit, or Owambe Table Funds!",
+        "Hi! I'm Ezinne, your Àjọṣe guide. Ask me anything about Àjọṣe: automated Ajo circles, fees, BVN OTP privacy, Mono Direct Debit, or Owambe Table Funds!",
       followUps: [
         "How does Àjọṣe work?",
         "What are the fees?",
@@ -440,7 +440,7 @@ export function answerAjoseQuestion(rawQuestion: string): EzinneAnswer {
       topicId: "greeting",
       pose: "welcome",
       answer:
-        "Hello! Welcome to Àjọṣe — I'm Ezinne, your personal guide. I can answer any question about the Àjọṣe app: circles, fees, BVN & @alias privacy, Mono auto-debits, Trust Score, or Owambe Table Funds. What would you like to know?",
+        "Hello! Welcome to Àjọṣe, I'm Ezinne, your personal guide. I can answer any question about the Àjọṣe app: circles, fees, BVN & @alias privacy, Mono auto-debits, Trust Score, or Owambe Table Funds. What would you like to know?",
       followUps: [
         "How does Àjọṣe work?",
         "What are the platform fees?",
@@ -455,7 +455,7 @@ export function answerAjoseQuestion(rawQuestion: string): EzinneAnswer {
       topicId: "thanks",
       pose: "celebrate",
       answer:
-        "You're very welcome! Whenever you're ready to start or join a circle, you can create your free account in under 2 minutes — turn by turn, no wahala.",
+        "You're very welcome! Whenever you're ready to start or join a circle, you can create your free account in under 2 minutes. Turn by turn, no wahala.",
       cta: { label: "Start Free Account", href: "/signup" },
       followUps: ["How do I sign up?", "What are the fees?", "Take the 30-second tour"],
     };

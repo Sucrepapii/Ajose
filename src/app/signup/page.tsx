@@ -914,7 +914,7 @@ export default function SignupPage() {
                       />
                     </div>
                     <p className="text-[11px] text-[#0B3022]/65 mt-1 leading-snug">
-                      Other circle members &amp; chat will <strong>only see @{formData.alias || "your_alias"}</strong> — never your real name. Cannot contain your first or last name (30-day change cooldown).
+                      Other circle members &amp; chat will <strong>only see @{formData.alias || "your_alias"}</strong>, never your real name. Cannot contain your first or last name (30-day change cooldown).
                     </p>
                   </div>
 
@@ -1040,7 +1040,7 @@ export default function SignupPage() {
                         </span>
                       </div>
                       <p className="text-xs text-[#0B3022]/70 leading-snug">
-                        For your privacy, BVN OTP verification runs strictly inside your logged-in dashboard right after you sign in — unlocking your +30 Trust Score and circles.
+                        For your privacy, BVN OTP verification runs strictly inside your logged-in dashboard right after you sign in, unlocking your +30 Trust Score and circles.
                       </p>
                     </div>
                   </div>

@@ -766,7 +766,7 @@ export function MonoConnectWidget({
                 Scan with your phone camera for instant verification
               </h4>
               <p className="text-xs text-gray-300 leading-relaxed font-normal">
-                Laptop webcams often fail lighting or permission checks. Scan this QR code with your phone to use your front camera — takes under 15 seconds and automatically updates this screen!
+                Laptop webcams often fail lighting or permission checks. Scan this QR code with your phone to use your front camera. It takes under 15 seconds and automatically updates this screen!
               </p>
               <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-3">
                 <button

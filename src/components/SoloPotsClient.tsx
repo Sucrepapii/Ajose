@@ -141,7 +141,7 @@ export function SoloPotsClient() {
               );
             } else {
               toast.message(
-                vData.message || "Payment is processing — your balance will update automatically.",
+                vData.message || "Payment is processing. Your balance will update automatically.",
                 { id: tid }
               );
             }
@@ -159,7 +159,7 @@ export function SoloPotsClient() {
             if (stRes.ok && stData.approved) {
               toast.success("Solo Vault Auto-Save mandate approved!", { id: tid });
             } else {
-              toast.message("Mandate initiated — bank approval may take a minute.", { id: tid });
+              toast.message("Mandate initiated. Bank approval may take a minute.", { id: tid });
             }
           } catch {
             toast.dismiss(tid);
@@ -439,7 +439,7 @@ export function SoloPotsClient() {
           <p className="text-[11px] text-[#0B3022]/60 mt-1.5">
             {maturedReadyCount > 0
               ? `${maturedReadyCount} pot ready for maturity action`
-              : "Strict hard lock — zero early breaks"}
+              : "Strict hard lock with zero early breaks"}
           </p>
         </div>
 
@@ -524,7 +524,7 @@ export function SoloPotsClient() {
             Start Your First Locked Solo Pot
           </h2>
           <p className="text-sm text-[#0B3022]/65 max-w-md mb-6">
-            Pick 3, 6, 9, or 12 months. Auto-save monthly via Mono or drop cash anytime with Flutterwave Quick Add — strictly locked until your maturity date so you never dip into it.
+            Pick 3, 6, 9, or 12 months. Auto-save monthly via Mono or drop cash anytime with Flutterwave Quick Add. Strictly locked until your maturity date so you never dip into it.
           </p>
           <button
             type="button"

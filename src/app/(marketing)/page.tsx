@@ -109,7 +109,7 @@ export default function Home() {
                 variants={fadeIn}
                 className="text-base sm:text-lg md:text-xl text-[#F3EEE3]/85 mb-9 leading-relaxed max-w-xl font-normal"
               >
-                Automated bank debits collect every member&rsquo;s contribution on schedule, while a shared live ledger tracks every turn — no excuses, no awkward reminders.
+                Automated bank debits collect every member&rsquo;s contribution on schedule, while a shared live ledger tracks every turn. No excuses, no awkward reminders.
               </motion.p>
 
               {/* High-Contrast Pill CTAs */}
@@ -121,7 +121,7 @@ export default function Home() {
                   href="/signup"
                   className="inline-flex h-13 sm:h-14 items-center justify-center rounded-full bg-[#D4A843] px-6 sm:px-8 text-sm sm:text-base font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5 text-center min-h-[44px]"
                 >
-                  <span>Start an Ajo Circle — It&rsquo;s Free</span>
+                  <span>Start an Ajo Circle, It&rsquo;s Free</span>
                   <ArrowRight className="w-4 h-4 text-[#0B3022] shrink-0" />
                 </Link>
                 <Link
@@ -416,7 +416,7 @@ export default function Home() {
           >
             <div>
               <span className="text-sm font-mono font-bold uppercase tracking-widest text-[#0B3022] block mb-3">
-                — The Rotational Protocol
+                The Rotational Protocol
               </span>
               <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-[#111613] leading-[1.08]">
                 Four steps.{" "}
@@ -506,7 +506,7 @@ export default function Home() {
             <div className="flex flex-col h-full">
               <motion.div variants={fadeIn} className="mb-8">
                 <span className="text-sm font-mono font-bold uppercase tracking-widest text-[#0B3022] block mb-2">
-                  — How We Protect Your Circle
+                  How We Protect Your Circle
                 </span>
                 <h2 className="text-3xl md:text-5xl font-bold tracking-[-0.025em] text-[#111613] mb-4 leading-[1.1]">
                   Engineered for{" "}
@@ -632,7 +632,7 @@ export default function Home() {
             <div className="flex flex-col h-full">
               <motion.div variants={fadeIn} className="mb-8">
                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#0B3022] block mb-2">
-                  — Live Product Telemetry
+                  Live Product Telemetry
                 </span>
                 <h2 className="text-3xl md:text-5xl font-bold tracking-[-0.025em] text-[#111613] mb-4 leading-[1.1]">
                   Everything in{" "}
@@ -858,7 +858,7 @@ export default function Home() {
           <div className="max-w-6xl mx-auto mb-24">
             <motion.div variants={fadeIn} className="text-center mb-14">
               <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#0B3022]/75 block mb-2">
-                — Uncompromising Distinction
+                Uncompromising Distinction
               </span>
               <h2 className="text-3xl md:text-5xl font-bold tracking-[-0.025em] text-[#111613] mb-4 leading-[1.1]">
                 Built for circles,{" "}
@@ -1031,7 +1031,7 @@ export default function Home() {
             <div className="flex flex-col h-full">
               <motion.div variants={fadeIn} className="mb-8">
                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#0B3022]/75 block mb-2">
-                  — Clear Economics
+                  Clear Economics
                 </span>
                 <h2 className="text-3xl md:text-4xl font-bold tracking-[-0.02em] text-[#111613] mb-3">
                   Simple,{" "}
@@ -1143,7 +1143,7 @@ export default function Home() {
             <div className="flex flex-col h-full mt-12 lg:mt-0">
               <motion.div variants={fadeIn} className="mb-8">
                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#0B3022]/75 block mb-2">
-                  — Enforcement Rails
+                  Enforcement Rails
                 </span>
                 <h2 className="text-3xl md:text-4xl font-bold tracking-[-0.02em] text-[#111613] mb-3">
                   What happens if{" "}
@@ -1258,7 +1258,7 @@ export default function Home() {
                 icon: Smartphone,
                 tag: "ANYWHERE ACCESS",
                 title: "100% Mobile & Web Ready",
-                desc: "Run or join circles from your phone in Lagos, London, Houston, or Toronto — zero paper ledgers or cash envelopes.",
+                desc: "Run or join circles from your phone in Lagos, London, Houston, or Toronto. Zero paper ledgers or cash envelopes.",
               },
             ].map((item, i) => (
               <motion.div
@@ -1459,7 +1459,7 @@ export default function Home() {
             variants={fadeIn}
             className="text-xs font-mono font-bold uppercase tracking-widest text-[#D4A843] mb-4"
           >
-            — Turn by turn, no wahala
+            Turn by turn, no wahala
           </motion.span>
           <motion.h2
             variants={fadeIn}
