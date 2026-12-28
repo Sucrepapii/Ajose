@@ -7,7 +7,35 @@ import { applyReferralCodeToUser } from "@/utils/partnerReferral";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Resolves the public browser origin safely behind reverse proxies (Nginx / Cloudflare).
+ * Prevents Next.js Route Handlers running on internal `localhost:3200` from redirecting
+ * production OAuth users to `https://localhost:3200/dashboard/verify`.
+ */
+function resolvePublicOrigin(request: Request): string {
+  const configuredOrigin = (process.env.NEXT_PUBLIC_APP_URL || "https://ajose.ng").replace(/\/+$/, "");
+  const isProd = process.env.NODE_ENV === "production";
+
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const hostHeader = request.headers.get("host")?.split(",")[0]?.trim();
+  const candidateHost = forwardedHost || hostHeader || "";
+  const isLocalHost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/i.test(candidateHost);
+
+  if (candidateHost && (!isProd || !isLocalHost)) {
+    const rawProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+    const proto = rawProto || (isLocalHost ? "http" : "https");
+    return `${proto}://${candidateHost}`;
+  }
+
+  if (isProd) {
+    return configuredOrigin;
+  }
+
+  return new URL(request.url).origin;
+}
+
 export async function GET(request: Request) {
+  const publicOrigin = resolvePublicOrigin(request);
   try {
     const requestUrl = new URL(request.url);
     const code = requestUrl.searchParams.get("code");
@@ -51,12 +79,12 @@ export async function GET(request: Request) {
 
         if (profile?.status === "suspended" || profile?.status === "banned") {
           await supabase.auth.signOut();
-          return NextResponse.redirect(new URL("/login?error=account_suspended", request.url));
+          return NextResponse.redirect(new URL("/login?error=account_suspended", publicOrigin));
         }
 
         // If they haven't verified their BVN or don't have a phone number, send them to verify
         const targetPath = !profile?.bvn_verified || !profile?.phone ? "/dashboard/verify" : next;
-        const response = NextResponse.redirect(new URL(targetPath, request.url));
+        const response = NextResponse.redirect(new URL(targetPath, publicOrigin));
         if (shouldClearRefCookie) {
           response.cookies.set("ajose_ref", "", { path: "/", maxAge: 0, sameSite: "lax" });
         }
@@ -116,6 +144,6 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Auth Callback Error:", err);
     // Fix M2: Return generic error message instead of stack trace
-    return NextResponse.redirect(new URL("/login?error=server_error", request.url));
+    return NextResponse.redirect(new URL("/login?error=server_error", publicOrigin));
   }
 }
