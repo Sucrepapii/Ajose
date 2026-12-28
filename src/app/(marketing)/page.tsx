@@ -22,11 +22,17 @@ import {
   GraduationCap,
   HeartHandshake,
   CheckCircle2,
+  MessageCircle,
+  ChevronDown,
 } from "lucide-react";
 import { CountryFlag } from "@/components/CountryFlag";
 import { InteractiveRevenueCalculator } from "@/components/InteractiveRevenueCalculator";
 import { MobileAppShowcase } from "@/components/MobileAppShowcase";
 import { FAQSection } from "@/components/FAQSection";
+import { InviteCodeModal } from "@/components/InviteCodeModal";
+import { PotPreviewCalculator } from "@/components/PotPreviewCalculator";
+import { LandingRetentionBar } from "@/components/LandingRetentionBar";
+import { trackEvent } from "@/components/Analytics";
 
 const fadeIn: Variants = {
   hidden: { opacity: 0, y: 24 },
@@ -46,6 +52,8 @@ const staggerContainer: Variants = {
 export default function Home() {
   const [activeFeatureTab, setActiveFeatureTab] = useState(0);
   const [activeShowcase, setActiveShowcase] = useState(0);
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [showRevenueSimulator, setShowRevenueSimulator] = useState(false);
 
   return (
     <main className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-[#F3EEE3] text-[#111613]">
@@ -119,37 +127,56 @@ export default function Home() {
               >
                 <Link
                   href="/signup"
+                  onClick={() => trackEvent("hero_cta_click", { cta: "start_circle" })}
                   className="inline-flex w-full sm:w-auto h-12 sm:h-13 items-center justify-center rounded-full bg-[#D4A843] px-6 sm:px-7 text-sm sm:text-[15px] font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2 whitespace-nowrap shrink-0"
                 >
                   <span>Start an Ajo Circle</span>
                   <ArrowRight className="w-4 h-4 text-[#0B3022] shrink-0" />
                 </Link>
-                <Link
-                  href="/login"
-                  className="inline-flex w-full sm:w-auto h-12 sm:h-13 items-center justify-center rounded-full border border-[#F3EEE3]/25 bg-white/[0.05] hover:bg-white/[0.1] px-5 sm:px-6 text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm whitespace-nowrap shrink-0"
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackEvent("hero_cta_click", { cta: "join_invite_code" });
+                    setInviteModalOpen(true);
+                  }}
+                  className="inline-flex w-full sm:w-auto h-12 sm:h-13 items-center justify-center rounded-full border border-[#F3EEE3]/25 bg-white/[0.05] hover:bg-white/[0.1] px-5 sm:px-6 text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Join with Invite Code</span>
                   <ArrowRight className="w-4 h-4 text-[#D4A843] shrink-0" />
-                </Link>
+                </button>
               </motion.div>
 
-              {/* Restrained Trust Microcopy */}
+              {/* Above-the-Fold Trust Bar + WhatsApp Group Share */}
               <motion.div
                 variants={fadeIn}
-                className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#F3EEE3]/80 font-medium"
+                className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-[#F3EEE3]/85 font-medium"
               >
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#D4A843]" />
-                  Free to start
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#D4A843] shrink-0" />
+                  CAC Registered (BN: 9965199)
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#D4A843]" />
-                  2-minute setup
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#D4A843] shrink-0" />
+                  Mono Open Banking
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#D4A843]" />
-                  Powered by Mono Open Banking
+                  <Lock className="w-3.5 h-3.5 text-[#D4A843] shrink-0" />
+                  BVN Verified • 0% Payout Fee
                 </span>
+              </motion.div>
+              <motion.div variants={fadeIn} className="mt-3.5">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    "Guys, let's automate our Ajo on Àjọṣe! Automated bank debits, BVN-verified members, 0% payout fee, and zero WhatsApp chasing: https://ajose.ng/?utm_source=whatsapp_hero"
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent("whatsapp_share_clicked", { source: "hero" })}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4A843] hover:text-[#f1cd70] underline underline-offset-4 decoration-[#D4A843]/50 transition"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Not ready yet? Send this to your Ajo group on WhatsApp →</span>
+                </a>
               </motion.div>
             </motion.div>
 
@@ -399,6 +426,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Interactive 2-Tap Payout Preview Hook */}
+      <PotPreviewCalculator />
+
       {/* Section 2: How Àjọṣe Works — Warm Editorial Cream (#F3EEE3) */}
       <section
         id="how-it-works"
@@ -417,7 +447,7 @@ export default function Home() {
           >
             <div>
               <span className="text-sm font-mono font-bold uppercase tracking-widest text-[#0B3022] block mb-3">
-                The Rotational Protocol
+                How It Works
               </span>
               <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-[#111613] leading-[1.08]">
                 Four steps.{" "}
@@ -859,7 +889,7 @@ export default function Home() {
           <div className="max-w-6xl mx-auto mb-24">
             <motion.div variants={fadeIn} className="text-center mb-14">
               <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#0B3022]/75 block mb-2">
-                Uncompromising Distinction
+                Why Groups Switch
               </span>
               <h2 className="text-3xl md:text-5xl font-bold tracking-[-0.025em] text-[#111613] mb-4 leading-[1.1]">
                 Built for circles,{" "}
@@ -1144,7 +1174,7 @@ export default function Home() {
             <div className="flex flex-col h-full mt-12 lg:mt-0">
               <motion.div variants={fadeIn} className="mb-8">
                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#0B3022]/75 block mb-2">
-                  Enforcement Rails
+                  Default Protection
                 </span>
                 <h2 className="text-3xl md:text-4xl font-bold tracking-[-0.02em] text-[#111613] mb-3">
                   What happens if{" "}
@@ -1225,10 +1255,58 @@ export default function Home() {
         </motion.div>
       </section>
 
-      {/* Section 5: Interactive Organizer Revenue Simulator */}
-      <section className="w-full py-20 md:py-28 bg-[#EAE3D2] relative z-10 border-b border-[#111613]/10">
-        <div className="container mx-auto px-6 lg:px-12 max-w-6xl">
-          <InteractiveRevenueCalculator showTitle={true} />
+      {/* Section 5: Interactive Organizer Revenue Simulator (Expandable for faster mobile scroll) */}
+      <section className="w-full py-12 md:py-16 bg-[#EAE3D2] relative z-10 border-b border-[#111613]/10">
+        <div className="container mx-auto px-5 sm:px-6 lg:px-12 max-w-6xl">
+          <div className="rounded-3xl bg-[#FAF7F0] border border-[#0B3022]/12 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+            <div>
+              <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#0B3022]/65 block mb-1">
+                For Circle Organizers &amp; Paid Admins
+              </span>
+              <h3 className="text-xl sm:text-2xl font-bold text-[#0B3022] tracking-tight">
+                Want to see how much you earn running circles?
+              </h3>
+              <p className="text-xs sm:text-sm text-[#0B3022]/70 mt-1">
+                Set your own 0% to 10% optional management commission, collected automatically.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showRevenueSimulator;
+                  setShowRevenueSimulator(next);
+                  trackEvent("revenue_simulator_toggled", { open: next });
+                }}
+                className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#0B3022] hover:bg-[#134733] text-[#D4A843] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap"
+              >
+                <span>{showRevenueSimulator ? "Hide Profit Calculator" : "Open Profit Calculator"}</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${showRevenueSimulator ? "rotate-180" : ""}`}
+                />
+              </button>
+              <Link
+                href="/pricing"
+                className="min-h-[44px] px-4 py-2.5 rounded-full border border-[#0B3022]/20 hover:bg-white text-[#0B3022] text-xs sm:text-sm font-bold inline-flex items-center justify-center whitespace-nowrap transition"
+              >
+                Full Pricing →
+              </Link>
+            </div>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {showRevenueSimulator && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.28, ease: "easeInOut" }}
+                className="overflow-hidden pt-6"
+              >
+                <InteractiveRevenueCalculator showTitle={true} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
@@ -1505,6 +1583,9 @@ export default function Home() {
           </motion.div>
         </motion.div>
       </section>
+
+      <InviteCodeModal open={inviteModalOpen} onClose={() => setInviteModalOpen(false)} />
+      <LandingRetentionBar onOpenInvite={() => setInviteModalOpen(true)} />
     </main>
   );
 }

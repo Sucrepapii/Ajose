@@ -59,6 +59,26 @@ export default function CreateGroupPage() {
 
   const [isBankVerified, setIsBankVerified] = useState(false);
 
+  // Preload optional pot preview selection from homepage calculator (survives signup & OAuth)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("ajose_prefill_circle");
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      setFormData((prev) => ({
+        ...prev,
+        ...(parsed?.amount ? { contributionAmount: String(parsed.amount) } : {}),
+        ...(parsed?.members ? { maxMembers: String(parsed.members) } : {}),
+        ...(parsed?.frequency === "weekly" || parsed?.frequency === "monthly"
+          ? { frequency: parsed.frequency }
+          : {}),
+      }));
+      localStorage.removeItem("ajose_prefill_circle");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   // Preload user's existing bank details if they connected with Mono previously
   useEffect(() => {
     async function loadAdminBankProfile() {

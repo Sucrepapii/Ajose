@@ -84,6 +84,21 @@ export default function SignupPage() {
         }
       }
       const directCode = params.get("code") || params.get("invite");
+      const prefillAmount = params.get("amount");
+      const prefillMembers = params.get("members");
+      const prefillFreq = params.get("freq");
+      if (prefillAmount || prefillMembers || prefillFreq) {
+        try {
+          localStorage.setItem(
+            "ajose_prefill_circle",
+            JSON.stringify({
+              amount: prefillAmount ? Number(prefillAmount) : 50000,
+              members: prefillMembers ? Number(prefillMembers) : 10,
+              frequency: prefillFreq === "weekly" ? "weekly" : "monthly",
+            }),
+          );
+        } catch (_) {}
+      }
       const nextParam = params.get("next");
       let initialCode = directCode || "";
       if (!initialCode && nextParam && nextParam.includes("/invite/")) {

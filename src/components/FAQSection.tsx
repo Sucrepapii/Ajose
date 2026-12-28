@@ -76,6 +76,7 @@ const FAQS: FAQItem[] = [
 export function FAQSection() {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
 
   const toggleFaq = (index: number) => {
     setActiveFaq(activeFaq === index ? null : index);
@@ -87,6 +88,9 @@ export function FAQSection() {
       item.a.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.category && item.category.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const isSearching = searchQuery.trim().length > 0;
+  const visibleFaqs = isSearching || showAll ? filteredFaqs : filteredFaqs.slice(0, 5);
 
   return (
     <section id="faq" className="w-full py-20 bg-[#F3EEE3] relative z-10 border-t border-[#0B3022]/10">
@@ -119,7 +123,7 @@ export function FAQSection() {
         </div>
 
         <div className="space-y-3.5">
-          {filteredFaqs.map((faq, i) => (
+          {visibleFaqs.map((faq, i) => (
             <div 
               key={i} 
               className="bg-white border border-[#0B3022]/10 hover:border-[#D4A843]/50 rounded-2xl overflow-hidden transition-all duration-200"
@@ -167,6 +171,28 @@ export function FAQSection() {
             <div className="text-center py-12 bg-white rounded-2xl border border-[#0B3022]/10 text-[#0B3022]/60">
               <p className="font-semibold">No questions matched your search query.</p>
               <p className="text-sm mt-1">Feel free to message us using the contact form above!</p>
+            </div>
+          )}
+
+          {!isSearching && filteredFaqs.length > 5 && (
+            <div className="pt-4 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAll((prev) => !prev);
+                  setActiveFaq(null);
+                }}
+                className="min-h-[44px] px-6 py-2.5 rounded-full bg-white hover:bg-[#0B3022] hover:text-[#D4A843] border border-[#0B3022]/20 text-xs sm:text-sm font-bold text-[#0B3022] transition inline-flex items-center gap-2 cursor-pointer"
+              >
+                <span>
+                  {showAll
+                    ? "Show top 5 questions"
+                    : `Show all ${filteredFaqs.length} questions`}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${showAll ? "rotate-180" : ""}`}
+                />
+              </button>
             </div>
           )}
         </div>
