@@ -899,12 +899,12 @@ export function AdminFeedbackManager({
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   disabled={loadingId === pendingDelete.id}
                   onClick={() => setPendingDelete(null)}
-                  className="px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -917,7 +917,7 @@ export function AdminFeedbackManager({
                   icon={<Trash2 className="w-3.5 h-3.5" />}
                   onConfirm={handleConfirmDelete}
                   loading={loadingId === pendingDelete.id}
-                  className="px-4 py-2.5 text-xs"
+                  className="w-full sm:w-auto px-4 py-2.5 text-xs"
                 />
               </div>
             </div>

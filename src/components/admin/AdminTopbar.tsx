@@ -133,12 +133,12 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
               </button>
             </div>
 
-            <div className="p-6 flex items-center justify-end gap-2.5">
+            <div className="p-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
               <button
                 type="button"
                 disabled={runningSweep}
                 onClick={() => setConfirmSweepOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -151,7 +151,7 @@ export function AdminTopbar({ displayRole }: { displayRole: string }) {
                 icon={<Zap className="w-3.5 h-3.5" />}
                 onConfirm={handleQuickSweep}
                 loading={runningSweep}
-                className="px-4 py-2.5 text-xs"
+                className="w-full sm:w-auto px-4 py-2.5 text-xs"
               />
             </div>
           </div>

@@ -392,7 +392,7 @@ export function SoloPotsClient() {
           type="button"
           onClick={() => setCreateOpen(true)}
           disabled={migrationPending}
-          className="bg-[#0B3022] hover:bg-[#124532] text-[#D4A843] font-bold py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 text-sm shadow-sm cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto min-h-[44px] bg-[#0B3022] hover:bg-[#124532] text-[#D4A843] font-bold py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 text-sm shadow-sm cursor-pointer disabled:opacity-50"
         >
           <Plus className="w-4 h-4" />
           <span>Create Locked Pot</span>
@@ -655,7 +655,7 @@ export function SoloPotsClient() {
                 {/* Actions Footer */}
                 <div className="pt-2 border-t border-[#0B3022]/10 space-y-2.5">
                   {pot.status === "active" && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -666,7 +666,7 @@ export function SoloPotsClient() {
                               : "25000"
                           );
                         }}
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-[#D4A843] hover:bg-[#e1b853] text-[#0B3022] font-extrabold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#D4A843] hover:bg-[#e1b853] text-[#0B3022] font-extrabold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Quick Add Money</span>
@@ -677,7 +677,7 @@ export function SoloPotsClient() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleToggleAutoDebit(pot)}
-                          className="py-2.5 px-3.5 rounded-xl border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-[#0B3022] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          className="w-full sm:w-auto min-h-[44px] py-2.5 px-3.5 rounded-xl border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-[#0B3022] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
                           {pot.auto_debit_enabled ? (
                             <>
@@ -918,7 +918,7 @@ export function SoloPotsClient() {
 
               {/* Strictly 3, 6, 9, 12 Months */}
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                   <label className="text-xs font-mono uppercase tracking-wider font-bold text-[#0B3022]/75">
                     Hard-Lock Duration *
                   </label>
@@ -926,7 +926,7 @@ export function SoloPotsClient() {
                     Unlocks {previewUnlockDate}
                   </span>
                 </div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {ALLOWED_LOCK_MONTHS.map((m) => (
                     <button
                       key={m}
@@ -982,7 +982,7 @@ export function SoloPotsClient() {
               </div>
 
               {fundingMode === "mono_auto" ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-mono uppercase tracking-wider font-bold text-[#0B3022]/75 mb-1.5">
                       Monthly Amount (₦)
@@ -1046,11 +1046,11 @@ export function SoloPotsClient() {
                 </span>
               </label>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#0B3022]/15 text-xs font-bold text-[#0B3022] cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-[#0B3022]/15 text-xs font-bold text-[#0B3022] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1064,7 +1064,7 @@ export function SoloPotsClient() {
                   onConfirm={handleCreatePot}
                   disabled={!potName.trim() || !hardLockAgreed}
                   loading={creating}
-                  className="px-5 py-2.5 text-xs"
+                  className="w-full sm:w-auto px-5 py-2.5 text-xs"
                 />
               </div>
             </div>
@@ -1148,11 +1148,11 @@ export function SoloPotsClient() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setTopupPot(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[#0B3022]/15 text-xs font-bold text-[#0B3022] cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-[#0B3022]/15 text-xs font-bold text-[#0B3022] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1169,7 +1169,7 @@ export function SoloPotsClient() {
                     Number(topupAmount || 0) > SOLO_POT_MAX_CONTRIBUTION_NGN
                   }
                   loading={launchingTopup}
-                  className="px-5 py-2.5 text-xs"
+                  className="w-full sm:w-auto px-5 py-2.5 text-xs"
                 />
               </div>
             </div>

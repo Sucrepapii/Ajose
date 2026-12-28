@@ -1012,11 +1012,11 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                 <p className="text-xs text-[#0B3022]/80 leading-relaxed">
                   Are you sure you want to cancel and delete <strong>&quot;{fund.squadName}&quot;</strong>? All data for this table will be permanently removed.
                 </p>
-                <div className="pt-2 flex items-center justify-end gap-3">
+                <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setDeleteTableModalOpen(false)}
-                    className="py-2.5 px-4 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] py-2.5 px-4 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1026,7 +1026,7 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                     durationMs={2000}
                     variant="danger"
                     onConfirm={confirmDeleteTable}
-                    className="py-2.5 px-5 text-xs"
+                    className="w-full sm:w-auto py-2.5 px-5 text-xs"
                   />
                 </div>
               </div>
@@ -1059,11 +1059,11 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
               )}
             </p>
 
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setRemoveMemberSlot(null)}
-                className="py-2.5 px-4 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] py-2.5 px-4 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -1073,7 +1073,7 @@ export function TableFundTrackerClient({ fundId }: { fundId: string }) {
                 durationMs={1500}
                 variant="danger"
                 onConfirm={confirmRemoveMember}
-                className="py-2.5 px-5 text-xs"
+                className="w-full sm:w-auto py-2.5 px-5 text-xs"
               />
             </div>
           </div>

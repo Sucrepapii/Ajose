@@ -119,14 +119,14 @@ export default function Home() {
               >
                 <Link
                   href="/signup"
-                  className="inline-flex h-13 sm:h-14 items-center justify-center rounded-full bg-[#D4A843] px-6 sm:px-8 text-sm sm:text-base font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5 text-center min-h-[44px]"
+                  className="inline-flex w-full sm:w-auto min-h-[48px] sm:min-h-[56px] items-center justify-center rounded-full bg-[#D4A843] px-6 sm:px-8 py-3 text-sm sm:text-base font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5 text-center"
                 >
                   <span>Start an Ajo Circle, It&rsquo;s Free</span>
                   <ArrowRight className="w-4 h-4 text-[#0B3022] shrink-0" />
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex h-13 sm:h-14 items-center justify-center rounded-full border border-[#F3EEE3]/20 bg-white/[0.04] hover:bg-white/[0.09] px-5 sm:px-7 text-xs sm:text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm text-center min-h-[44px]"
+                  className="inline-flex w-full sm:w-auto min-h-[48px] sm:min-h-[56px] items-center justify-center rounded-full border border-[#F3EEE3]/20 bg-white/[0.04] hover:bg-white/[0.09] px-5 sm:px-7 py-3 text-xs sm:text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm text-center"
                 >
                   <span>Have an invite code? Join Circle &rarr;</span>
                 </Link>
@@ -1493,7 +1493,7 @@ export default function Home() {
           <motion.div variants={fadeIn} className="flex flex-col items-center gap-4">
             <Link
               href="/signup"
-              className="inline-flex h-15 items-center justify-center rounded-full bg-[#D4A843] px-10 text-base sm:text-lg font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5"
+              className="inline-flex w-full sm:w-auto min-h-[52px] sm:min-h-[60px] items-center justify-center rounded-full bg-[#D4A843] px-7 sm:px-10 py-3.5 text-base sm:text-lg font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5 text-center"
             >
               <span>Start an Ajo Circle</span>
               <ArrowRight className="w-5 h-5 text-[#0B3022]" />

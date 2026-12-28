@@ -621,18 +621,18 @@ export function AdminBlogClient({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-4 border-t border-white/10">
                 <button
                   type="button"
                   onClick={() => setIsComposerOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-[#F3EEE3]/70 hover:text-white cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-xs font-bold text-[#F3EEE3]/70 hover:text-white cursor-pointer rounded-xl border border-white/15 sm:border-transparent"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D4A843] hover:bg-[#e1b853] text-[#0B3022] text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#D4A843] hover:bg-[#e1b853] text-[#0B3022] text-xs font-extrabold cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   <span>{status === "published" ? "Publish to Blog" : "Save Draft"}</span>
@@ -678,12 +678,12 @@ export function AdminBlogClient({
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   disabled={busyId === pendingDelete.id}
                   onClick={() => setPendingDelete(null)}
-                  className="px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#0B3022]/15 hover:bg-[#FAF7F0] text-xs font-bold text-[#0B3022] transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -700,7 +700,7 @@ export function AdminBlogClient({
                   icon={<Trash2 className="w-3.5 h-3.5" />}
                   onConfirm={handleConfirmDelete}
                   loading={busyId === pendingDelete.id}
-                  className="px-4 py-2.5 text-xs"
+                  className="w-full sm:w-auto px-4 py-2.5 text-xs"
                 />
               </div>
             </div>

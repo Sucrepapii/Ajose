@@ -431,12 +431,12 @@ export function ProcessPayoutClient({
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
                     <button
                       type="button"
                       disabled={isProcessing}
                       onClick={() => setPendingSettlementBypass(false)}
-                      className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-xs font-bold text-amber-950 transition-colors cursor-pointer"
+                      className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-xs font-bold text-amber-950 transition-colors cursor-pointer"
                     >
                       Wait for Clearance
                     </button>
@@ -449,7 +449,7 @@ export function ProcessPayoutClient({
                       icon={<Zap className="h-3.5 w-3.5" />}
                       onConfirm={() => handleProcessPayout("mono", true)}
                       loading={isProcessing}
-                      className="px-4 py-2 text-xs"
+                      className="w-full sm:w-auto px-4 py-2 text-xs"
                     />
                   </div>
                 </div>

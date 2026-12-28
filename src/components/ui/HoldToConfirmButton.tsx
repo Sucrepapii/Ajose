@@ -231,7 +231,7 @@ export function HoldToConfirmButton({
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
-      className={`relative overflow-hidden select-none touch-none inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-transform cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+      className={`relative overflow-hidden select-none touch-none inline-flex items-center justify-center gap-2 min-h-[44px] rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold leading-tight text-center transition-transform cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
         isHolding ? "scale-[0.985]" : "scale-100"
       } ${style.base} ${className}`}
     >
@@ -246,32 +246,32 @@ export function HoldToConfirmButton({
       />
 
       {/* Foreground Content */}
-      <span className="relative z-10 inline-flex items-center justify-center gap-2 min-w-0">
+      <span className="relative z-10 inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 min-w-0 max-w-full">
         {loading ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-            <span className="truncate">{loadingLabel}</span>
+            <span>{loadingLabel}</span>
           </>
         ) : justCompleted ? (
           <>
             <Check className="w-4 h-4 shrink-0" />
-            <span className="truncate">Confirmed</span>
+            <span>Confirmed</span>
           </>
         ) : isHolding ? (
           <>
-            <span className="truncate">{holdingLabel}</span>
-            <span className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] font-extrabold shrink-0 ${style.badge}`}>
+            <span>{holdingLabel}</span>
+            <span className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] font-extrabold shrink-0 whitespace-nowrap ${style.badge}`}>
               {remainingSec}s
             </span>
           </>
         ) : earlyHint ? (
-          <span className="truncate">Hold {durationLabel} to confirm</span>
+          <span>Hold {durationLabel} to confirm</span>
         ) : (
           <>
             {icon && <span className="shrink-0">{icon}</span>}
-            <span className="truncate">{label}</span>
+            <span>{label}</span>
             {showDurationBadge && (
-              <span className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] font-extrabold shrink-0 ${style.badge}`}>
+              <span className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] font-extrabold shrink-0 whitespace-nowrap ${style.badge}`}>
                 Hold {durationLabel}
               </span>
             )}
