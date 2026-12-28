@@ -67,12 +67,12 @@ export default function Home() {
               {/* Sleek Editorial Announcement Pill (Volta / Tab style) */}
               <motion.div
                 variants={fadeIn}
-                className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.08] border border-white/20 backdrop-blur-md mb-8"
+                className="inline-flex flex-wrap items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 rounded-2xl sm:rounded-full bg-white/[0.08] border border-white/20 backdrop-blur-md mb-8"
               >
-                <span className="px-2.5 py-1 rounded-full bg-[#D4A843] text-[#0B3022] text-xs font-black uppercase tracking-wider">
+                <span className="px-2.5 py-1 rounded-full bg-[#D4A843] text-[#0B3022] text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap">
                   Turn by turn, no wahala
                 </span>
-                <span className="text-sm sm:text-base font-semibold text-[#F3EEE3] tracking-tight">
+                <span className="text-xs sm:text-base font-semibold text-[#F3EEE3] tracking-tight">
                   Automated Ajo for Home &amp; Diaspora
                 </span>
               </motion.div>
@@ -115,20 +115,21 @@ export default function Home() {
               {/* High-Contrast Pill CTAs */}
               <motion.div
                 variants={fadeIn}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5"
+                className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"
               >
                 <Link
                   href="/signup"
-                  className="inline-flex w-full sm:w-auto min-h-[48px] sm:min-h-[56px] items-center justify-center rounded-full bg-[#D4A843] px-6 sm:px-8 py-3 text-sm sm:text-base font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2.5 text-center"
+                  className="inline-flex w-full sm:w-auto h-12 sm:h-13 items-center justify-center rounded-full bg-[#D4A843] px-6 sm:px-7 text-sm sm:text-[15px] font-bold text-[#0B3022] shadow-[0_8px_30px_rgba(212,168,67,0.3)] hover:bg-[#e0b654] hover:scale-[1.02] active:scale-95 transition-all gap-2 whitespace-nowrap shrink-0"
                 >
-                  <span>Start an Ajo Circle, It&rsquo;s Free</span>
+                  <span>Start an Ajo Circle</span>
                   <ArrowRight className="w-4 h-4 text-[#0B3022] shrink-0" />
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex w-full sm:w-auto min-h-[48px] sm:min-h-[56px] items-center justify-center rounded-full border border-[#F3EEE3]/20 bg-white/[0.04] hover:bg-white/[0.09] px-5 sm:px-7 py-3 text-xs sm:text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm text-center"
+                  className="inline-flex w-full sm:w-auto h-12 sm:h-13 items-center justify-center rounded-full border border-[#F3EEE3]/25 bg-white/[0.05] hover:bg-white/[0.1] px-5 sm:px-6 text-sm font-semibold text-[#F3EEE3] transition-all gap-2 backdrop-blur-sm whitespace-nowrap shrink-0"
                 >
-                  <span>Have an invite code? Join Circle &rarr;</span>
+                  <span>Join with Invite Code</span>
+                  <ArrowRight className="w-4 h-4 text-[#D4A843] shrink-0" />
                 </Link>
               </motion.div>
 
