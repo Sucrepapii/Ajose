@@ -32,24 +32,25 @@ export function InteractiveRevenueCalculator({
   const monthlyCommission = Math.round((commissionPct / 100) * totalVolume);
   const annualCommission = monthlyCommission * 12;
 
-  // Tier info
+  // Volume Tier info (note: automatic discounts run via Referral Tiers 2.0% -> 0.5%;
+  // Organizer Volume rates unlock via Super Admin review at 6+ / 11+ active circles)
   const getTier = (count: number) => {
     if (count > 10)
       return {
-        name: "Power Organizer Tier",
-        fee: "1.0% platform fee",
-        discount: "50% Platform Discount",
+        name: "Power Organizer (Admin Review)",
+        fee: "1.0% monthly fee*",
+        discount: "50% Off Standard (via Support)",
       };
     if (count >= 6)
       return {
-        name: "Pro Organizer Tier",
-        fee: "1.5% platform fee",
-        discount: "25% Platform Discount",
+        name: "Pro Organizer (Admin Review)",
+        fee: "1.5% monthly fee*",
+        discount: "25% Off Standard (via Support)",
       };
     return {
-      name: "Standard Organizer Tier",
-      fee: "2.0% platform fee",
-      discount: "Standard Rate",
+      name: "Standard Rate",
+      fee: "2.0% monthly fee (capped ₦10k)",
+      discount: "Lower to 0.5% with referrals",
     };
   };
 
@@ -162,7 +163,7 @@ export function InteractiveRevenueCalculator({
               ))}
             </div>
             <p className="text-[11px] text-[#F3EEE3]/60">
-              You choose your rate (0% to 10%) upon circle creation. Deducted automatically upon payout.
+              You choose your optional organizer fee (0% to 10%) when creating a circle. Àjọṣe charges 0% at payout.
             </p>
           </div>
 

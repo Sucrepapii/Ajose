@@ -4,6 +4,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 import { consumeQuota, createQuotaExceededResponse } from "@/utils/quotaManager";
 import { whitelistAndValidate, GROUP_CREATE_FIELDS } from "@/utils/security/schemaGuard";
+import { MAX_ADMIN_COMMISSION_PCT } from "@/utils/pricingConfig";
 
 export async function POST(req: Request) {
   try {
@@ -86,6 +87,14 @@ export async function POST(req: Request) {
     }
 
     // 4. Create Group Record with guaranteed owner binding (admin_id strictly = userId)
+    const parsedCommission = adminCommission !== undefined ? Number(adminCommission) : 0;
+    if (!Number.isFinite(parsedCommission) || parsedCommission < 0 || parsedCommission > MAX_ADMIN_COMMISSION_PCT) {
+      return NextResponse.json(
+        { error: `Organizer commission must be between 0% and ${MAX_ADMIN_COMMISSION_PCT}%.` },
+        { status: 400 }
+      );
+    }
+
     const groupPayload = {
       name,
       contribution_amount: Number(contributionAmount),
@@ -93,7 +102,7 @@ export async function POST(req: Request) {
       frequency: frequency || "monthly",
       admin_id: userId,
       status: "pending",
-      admin_commission_pct: adminCommission !== undefined ? Number(adminCommission) : 0,
+      admin_commission_pct: parsedCommission,
       min_credit_score: minCreditScore ? Number(minCreditScore) : 0
     };
 

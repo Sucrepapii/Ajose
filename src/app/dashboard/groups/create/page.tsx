@@ -35,7 +35,7 @@ const COMMON_BANKS = [
   "Fidelity Bank"
 ];
 
-const COMMISSION_PRESETS = [0, 2, 3.5, 5, 7.5, 10, 15];
+const COMMISSION_PRESETS = [0, 2, 3.5, 5, 7.5, 10];
 
 export default function CreateGroupPage() {
   const supabase = createClient();
@@ -145,8 +145,8 @@ export default function CreateGroupPage() {
 
   const validateStep2 = () => {
     const commPct = parseFloat(formData.adminCommission);
-    if (isNaN(commPct) || commPct < 0 || commPct > 50) {
-      toast.error("Please enter a valid admin commission between 0% and 50%.");
+    if (isNaN(commPct) || commPct < 0 || commPct > 10) {
+      toast.error("Please enter a valid admin commission between 0% and 10%.");
       return false;
     }
 
@@ -228,7 +228,7 @@ export default function CreateGroupPage() {
   const isMonthly = formData.frequency === "monthly" || formData.frequency === "biweekly";
 
   const platformFee = 0;
-  const automationFeePerTx = isDaily ? 100 : isWeekly ? 300 : isMonthly ? Math.round(cont * 0.02) : 0;
+  const automationFeePerTx = isDaily ? 100 : isWeekly ? 300 : isMonthly ? Math.min(10000, Math.round(cont * 0.02)) : 0;
   const commPctNumber = parseFloat(formData.adminCommission) || 0;
   const adminFee = totalPool * (commPctNumber / 100);
   const collectorReceives = Math.max(0, totalPool - adminFee - platformFee);
@@ -467,7 +467,7 @@ export default function CreateGroupPage() {
                       type="number"
                       step="0.1"
                       min="0"
-                      max="50"
+                      max="10"
                       placeholder="e.g. 3.5"
                       className="w-full bg-white border border-[#0B3022]/15 rounded-xl pl-4 pr-10 py-2.5 text-[#0B3022] font-mono focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition-all font-bold text-sm"
                     />

@@ -1,5 +1,6 @@
 import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
+import { calculatePlatformDebitFee } from "@/utils/pricingConfig";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { verifyCronAuth } from "@/utils/cronAuth";
@@ -367,7 +368,11 @@ async function handleSweep(req: NextRequest) {
               : adminCustomFeePct;
             const feePct = await resolveUserEffectiveFeePct(supabase, member.user_id, baseOverride);
 
-            const automationFee = isDaily ? 100 : isWeekly ? 300 : Math.round(((group.contribution_amount || 0) * feePct) / 100);
+            const automationFee = calculatePlatformDebitFee(
+              group.contribution_amount || 0,
+              isDaily ? "daily" : isWeekly ? "weekly" : "monthly",
+              feePct
+            );
             let totalDebitAmount = (group.contribution_amount || 0) + automationFee;
 
             // Mono references must be alphanumeric and <= 24 characters

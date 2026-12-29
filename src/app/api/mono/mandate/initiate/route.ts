@@ -1,5 +1,6 @@
 import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
+import { calculatePlatformDebitFee } from "@/utils/pricingConfig";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -170,7 +171,11 @@ export async function POST(req: NextRequest) {
           } catch {}
         }
 
-        const automationFee = isDaily ? 100 : isWeekly ? 300 : Math.round(((group.contribution_amount || 400) * feePct) / 100);
+        const automationFee = calculatePlatformDebitFee(
+          group.contribution_amount || 400,
+          isDaily ? "daily" : isWeekly ? "weekly" : "monthly",
+          feePct
+        );
         const perTurnDebit = (group.contribution_amount || 400) + automationFee;
         const circleCeiling = perTurnDebit * totalRounds;
         mandateAmountNaira = Math.max(customAmount || 0, circleCeiling, 200000000);

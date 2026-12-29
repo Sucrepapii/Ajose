@@ -35,7 +35,7 @@ export function TriggerSweepClient({
   const isDaily = frequency === "daily";
   const isWeekly = frequency === "weekly";
   const feePct = typeof customFeePct === "number" && customFeePct >= 0 ? customFeePct : 2.0;
-  const automationFee = isDaily ? 100 : isWeekly ? 300 : Math.round((amount * feePct) / 100);
+  const automationFee = isDaily ? 100 : isWeekly ? 300 : Math.min(10000, Math.round((amount * feePct) / 100));
   const totalPerMember = amount + automationFee;
 
   const handleExecuteSweep = async () => {

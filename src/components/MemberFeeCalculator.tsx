@@ -18,7 +18,7 @@ export function MemberFeeCalculator() {
   
   if (schedule === "MONTHLY") {
     totalFee = Math.min(totalPot * 0.02, 10000);
-    feeDescription = totalPot * 0.02 > 10000 ? "2% Capped at ₦10,000 Max" : "2% Open-Banking Protection Fee";
+    feeDescription = totalPot * 0.02 > 10000 ? "2% Capped at ₦10,000 Max" : "2% Monthly Fee (0% Payout Fee)";
   } else if (schedule === "WEEKLY") {
     totalFee = 300 * members;
     feeDescription = "₦300 Sweep Fee per Debit";

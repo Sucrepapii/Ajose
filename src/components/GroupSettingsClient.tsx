@@ -226,8 +226,8 @@ export function GroupSettingsClient({
       return;
     }
     const val = parseFloat(commissionPct);
-    if (isNaN(val) || val < 0 || val > 50) {
-      toast.error("Please enter a valid percentage between 0% and 50%.");
+    if (isNaN(val) || val < 0 || val > 10) {
+      toast.error("Please enter a valid percentage between 0% and 10%.");
       return;
     }
     setIsSavingCommission(true);
@@ -454,7 +454,7 @@ export function GroupSettingsClient({
                   type="number"
                   step="0.5"
                   min="0"
-                  max="50"
+                  max="10"
                   disabled={isLocked}
                   value={commissionPct}
                   onChange={(e) => setCommissionPct(e.target.value)}

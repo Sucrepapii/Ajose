@@ -4,6 +4,7 @@ import { sendPreDebitReminderEmail } from "@/utils/resend";
 import { verifyCronAuth } from "@/utils/cronAuth";
 import { getActiveCustomFeePct } from "@/utils/partnerReferral";
 import { resolveUserEffectiveFeePct } from "@/utils/referralTiers";
+import { calculatePlatformDebitFee } from "@/utils/pricingConfig";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -207,7 +208,11 @@ async function handlePreDebitReminders(req: NextRequest) {
         const baseOverride = userMetaFee !== null ? userMetaFee : adminCustomFeePct;
         const feePct = await resolveUserEffectiveFeePct(supabase, u.id, baseOverride);
 
-        const automationFee = isDaily ? 100 : isWeekly ? 300 : Math.round(((group.contribution_amount || 0) * feePct) / 100);
+        const automationFee = calculatePlatformDebitFee(
+          group.contribution_amount || 0,
+          isDaily ? "daily" : isWeekly ? "weekly" : "monthly",
+          feePct
+        );
         const totalDebitAmount = (group.contribution_amount || 0) + automationFee;
 
         // Queue in-app notification for bulk insert

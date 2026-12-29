@@ -28,8 +28,8 @@ const FAQS: FAQItem[] = [
   },
   { 
     category: "Default Protection",
-    q: "What happens if someone defaults or misses a sweep?", 
-    a: "Àjọṣe enforces a 4-tier default protection protocol: (1) Automated smart retries trigger throughout the day at 6:00 AM, 12:00 PM, and 6:00 PM WAT; (2) Instant 1-click fallback payment links are dispatched via SMS & WhatsApp; (3) Unresolved defaults freeze future payouts and apply an organizer-configured late settlement fee to compensate the turn recipient; and (4) The defaulter incurs an immediate reduction on their Àjọṣe Trust Score and is restricted from joining other circles until resolved." 
+    q: "What happens if someone defaults or misses a payment?", 
+    a: "Àjọṣe follows a clear 4-step protection process: (1) Automatic retries run at 6:00 AM, 12:00 PM, and 6:00 PM WAT; (2) A 1-click payment link is sent immediately via SMS and WhatsApp; (3) Unpaid defaults pause future payouts and lower the member's Trust Score so they can't join new circles until settled; and (4) Leaving an active circle mid-cycle carries a 15% exit fee (10% platform, 5% organizer)." 
   },
   { 
     category: "Schedules & Timing",
@@ -44,7 +44,7 @@ const FAQS: FAQItem[] = [
   { 
     category: "Fees & Pricing",
     q: "What are the fees on Àjọṣe?", 
-    a: "Transparent, capped pricing with ₦0 monthly subscriptions: Monthly Circles: Standard 2.0% platform fee on monthly contribution debits (subject to lower custom rates configured in Admin for partners, or as low as 0.5% with referrals, strictly capped at ₦10,000 max per debit), with 0% deducted at payout so the turn recipient receives their rotational pot complete; Weekly Circles: 0% payout fee with a flat ₦300 automated sweep processing fee per transaction; Daily Thrift: 0% payout fee with a flat ₦100 automated sweep processing fee per transaction. Circle organizers may also set an optional management commission, clearly displayed before you accept an invite." 
+    a: "Free to sign up with ₦0 monthly subscriptions and 0% deducted at payout. Contribution fees: Daily Ajo is a flat ₦100 per debit, Weekly Ajo is a flat ₦300 per debit, and Monthly Ajo is 2.0% per debit (strictly capped at ₦10,000 max per debit). Two ways to lower your monthly rate: (1) Automatic Referral Discount drops your fee from 2.0% down to 0.5% as referred friends become active, and (2) Organizers running 6+ active circles can request a custom volume rate (1.5% for 6 to 10 circles, 1.0% for 11+) via Support. Circle organizers may also set an optional 0% to 10% management fee, always shown before you accept an invite." 
   },
   { 
     category: "Diaspora",

@@ -104,10 +104,10 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     answer:
       "Àjọṣe has ₦0 monthly subscriptions and 0% deducted at payout, so turn recipients receive their complete rotational pot! Here is our transparent breakdown:",
     bullets: [
-      "Monthly Circles: 2.0% fee on debits (drops as low as 0.5%–1.5% with referrals, strictly capped at ₦10,000 max per debit)",
+      "Monthly Circles: 2.0% fee on debits (strictly capped at ₦10,000 max per debit; drops automatically from 2.0% down to 0.5% via referrals, or 1.5% / 1.0% via Support for organizers running 6+ / 11+ circles)",
       "Weekly Circles: flat ₦300 per automated sweep (0% payout fee)",
       "Daily Thrift: flat ₦100 per automated sweep (0% payout fee)",
-      "Circle Organizers can optionally set a transparent management commission shown upfront before anyone joins",
+      "Optional Organizer Fee: set by your circle admin between 0% and 10% max, always shown before anyone joins",
     ],
     cta: { label: "View Full Pricing", href: "/pricing" },
     followUps: ["How do referral fee discounts work?", "When do payouts arrive?", "Are circles free to create?"],

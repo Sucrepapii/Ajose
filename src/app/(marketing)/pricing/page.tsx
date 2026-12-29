@@ -164,11 +164,11 @@ export default function PricingPage() {
 
             <ul className="space-y-3.5 mb-8 text-xs font-medium text-[#0B3022]/85">
               {[
-                "Standard 2% platform fee on monthly debits (as low as 0.5% with referrals)",
+                "Standard 2% monthly fee (drops automatically down to 0.5% with referrals)",
+                "Running 6+ circles? Request 1.5% (6 to 10) or 1.0% (11+) via Support",
                 "Strictly capped at ₦10,000 maximum per debit",
-                "0% payout fees. Collector receives 100% of the target pot complete",
-                "5-day grace period aligned with salary cycles (1st to 5th)",
-                "Automated pass-through settlement to recipient bank account"
+                "0% Àjọṣe payout fee. Optional organizer fee: 0% to 10% max",
+                "5-day grace period aligned with salary cycles (1st to 5th)"
               ].map((feature, i) => (
                 <li key={i} className="flex items-start gap-2.5">
                   <div className="bg-[#D4A843]/20 rounded-full p-0.5 mt-0.5 shrink-0">

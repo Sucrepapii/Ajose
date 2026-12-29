@@ -94,20 +94,20 @@ export function ProcessPayoutClient({
   //    * > 10 Circles: 1.0% volume discount
   //    * 6 - 10 Circles: 1.5% volume discount
   //    * <= 5 Circles: 2.0% standard fee (capped at ₦10,000 max)
+  // Monthly fee rate is resolved automatically at debit via Referral Tiers (2.0% down to 0.5%),
+  // or via a Super Admin custom VIP rate (e.g. for organizers managing 6+ circles).
   const circleCount = adminGroupCount || 1;
   let effectiveFeePct = 2.0;
-  let volumeTierLabel = "Standard Tier (2.0%)";
+  let volumeTierLabel = "Standard Rate (2.0%, max ₦10k)";
 
   if (!isWeekly && !isDaily) {
     if (typeof customPlatformFeePct === "number" && customPlatformFeePct >= 0) {
       effectiveFeePct = customPlatformFeePct;
-      volumeTierLabel = `VIP Custom Rate: ${customPlatformFeePct.toFixed(1)}%`;
+      volumeTierLabel = `VIP Custom Rate: ${customPlatformFeePct.toFixed(1)}% (max ₦10k)`;
     } else if (circleCount > 10) {
-      effectiveFeePct = 1.0;
-      volumeTierLabel = `Power Tier: 1.0% (>10 circles managed)`;
+      volumeTierLabel = "Eligible for Power Rate: 1.0% (via Support)";
     } else if (circleCount >= 6) {
-      effectiveFeePct = 1.5;
-      volumeTierLabel = `Pro Tier: 1.5% (6–10 circles managed)`;
+      volumeTierLabel = "Eligible for Pro Rate: 1.5% (via Support)";
     }
   }
 
