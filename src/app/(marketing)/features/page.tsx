@@ -67,7 +67,7 @@ export default function FeaturesPage() {
                 Direct Debit Auto-Sweep
               </h3>
               <p className="text-[#F3EEE3]/75 text-sm sm:text-base leading-relaxed">
-                No more chasing members for payments. Upon joining, members establish a direct debit mandate. Contributions are automatically swept from their linked bank accounts precisely when due.
+                No more chasing members for payments. When members join, they turn on automatic bank debit so every contribution is collected on schedule and paid to the turn winner.
               </p>
             </div>
 

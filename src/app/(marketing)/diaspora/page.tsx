@@ -39,13 +39,13 @@ export default function DiasporaPage() {
   return (
     <main className="flex-1 flex flex-col items-center bg-[#F3EEE3] text-[#0B3022] relative overflow-hidden">
       
-      {/* Hero Section — Deep Forest */}
+      {/* Hero Section (Deep Forest) */}
       <section className="w-full py-20 md:py-28 bg-[#0B3022] text-[#F3EEE3] relative z-10 border-b border-[#F3EEE3]/10 overflow-hidden">
         <div className="container mx-auto px-6 lg:px-12 max-w-6xl text-center relative z-10">
           
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F3EEE3]/[0.06] border border-[#F3EEE3]/15 text-[#F3EEE3] text-[11px] font-mono uppercase tracking-[0.16em] mb-7">
             <Globe className="w-3.5 h-3.5 text-[#D4A843]" />
-            Cross-Border Thrift Circles &bull; Diaspora Portal
+            Save with Family Abroad &amp; Back Home &bull; Diaspora Portal
           </div>
 
           <h1 className="text-4xl sm:text-6xl lg:text-[68px] font-bold tracking-[-0.03em] text-[#F3EEE3] mb-6 leading-[1.05]">
@@ -107,7 +107,7 @@ export default function DiasporaPage() {
             <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#0B3022]">
               Calculate your{" "}
               <span className="font-editorial italic font-normal underline decoration-[#D4A843] decoration-2 underline-offset-4">
-                cross-border pot.
+                shared circle pot.
               </span>
             </h2>
             <p className="text-sm text-[#0B3022]/65 mt-3">

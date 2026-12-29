@@ -109,7 +109,7 @@ export default function SecurityPage() {
           </div>
 
           <p className="text-[#0B3022]/80 leading-relaxed text-base mb-6">
-            <strong>Platform Disclosure:</strong> Àjọṣe is a financial technology platform, not a bank. Contributions are collected automatically by bank debit through Mono on the contribution date. Once NIBSS settles the funds into Àjọṣe&apos;s wallet, the payout is credited automatically to the member whose turn it is. Àjọṣe doesn&apos;t hold onto group funds.
+            <strong>Platform Disclosure:</strong> Àjọṣe is a financial technology platform, not a bank. Contributions are collected automatically by bank debit through Mono on the contribution date. Once the banks clear the payments, the payout goes straight to the member whose turn it is. Àjọṣe doesn&apos;t hold onto group funds.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-[#0B3022]/10 text-xs font-mono">

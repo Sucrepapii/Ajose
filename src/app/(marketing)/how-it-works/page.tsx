@@ -37,7 +37,7 @@ export default function HowItWorksPage() {
       num: "04",
       icon: <ArrowRightLeft className="h-5 w-5 text-[#D4A843]" />,
       title: "Automate Contributions",
-      description: "Set up a secure direct debit mandate. When it's time to contribute, the funds are automatically swept from your account into the secure Ajo pool.",
+      description: "Turn on automatic bank debit on your contribution day. Payments are collected on schedule and paid straight to the member whose turn it is.",
       align: "left"
     },
     {
