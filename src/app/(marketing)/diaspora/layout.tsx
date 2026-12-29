@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Diaspora Circles | Àjọṣe",
-  description: "Send contributions home from the UK, US, Canada, and Europe with real-time FX, automated turns, and bank-grade security.",
-  alternates: {
-    canonical: "/diaspora",
-  },
+  title: "Àjọṣe | Automated Naira Ajo",
+  description: "Àjọṣe supports Naira (₦) circles only. A valid Nigerian BVN and Nigerian bank account are required to create and verify an account.",
 };
 
 export default function DiasporaLayout({

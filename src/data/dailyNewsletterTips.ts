@@ -307,15 +307,15 @@ export const DAILY_TIPS: DailyTip[] = [
   },
   {
     id: 9,
-    title: "Diaspora Remittances via Ajo: Supporting Family with Transparency",
+    title: "Structured Family Support via Naira Ajo",
     category: "Wealth Building",
-    summary: "Sending one-off cash transfers to relatives often leads to misallocated funds. Structuring diaspora assistance through Ajo creates accountability.",
+    summary: "Sending ad-hoc cash transfers to relatives often leads to untracked spending. Organizing family goals through a Naira Ajo circle keeps every turn transparent.",
     bulletPoints: [
-      "Shared rotational pots eliminate non-transparent money transfers to extended family.",
-      "Every participant sees the real-time turn ledger and settlement confirmation.",
-      "Automated bank clearance ensures funds settle directly into the vendor or builder's account."
+      "Shared rotational pots replace scattered cash requests with a clear schedule.",
+      "Every participant has a verified BVN and sees the real-time turn ledger and settlement receipts.",
+      "Automated Naira bank debits run on schedule for members with Nigerian bank accounts."
     ],
-    actionPrompt: "Invite a trusted family member abroad to build an asset with you this quarter."
+    actionPrompt: "Set up a private Naira family circle with everyone who holds a valid Nigerian BVN and bank account."
   },
   {
     id: 10,

@@ -6,7 +6,7 @@ export default function SupportPage() {
   const faqs = [
     {
       q: "Where is our money held, and how do payouts arrive?",
-      a: "Contributions are collected automatically by bank debit through Mono. Once NIBSS settles the funds into Àjọṣe's wallet, the payout is credited automatically to the member whose turn it is. Àjọṣe doesn't hold onto group funds."
+      a: "Contributions are collected automatically by bank debit through Mono. Once the banks clear the payments, the payout goes straight to the member whose turn it is. Àjọṣe doesn't hold onto group funds."
     },
     {
       q: "How does the automated direct-debit (Mono) sweep work?",
@@ -25,8 +25,8 @@ export default function SupportPage() {
       a: "Daily Thrift sweeps at 06:00 AM WAT; Weekly circles open Monday with a 2-day collection window (cut-off Tuesday); and Monthly circles provide a 5-day salary grace window (1st to 5th). In line with NIBSS interbank clearing schedules, target pots disburse within 24 to 48 banking hours after the final contribution is confirmed to guarantee all funds are fully settled."
     },
     {
-      q: "Can diaspora members participate?",
-      a: "Yes! Any Nigerian abroad with a valid Nigerian commercial bank account and a registered BVN can participate seamlessly in Naira circles from anywhere globally."
+      q: "Can I use Àjọṣe if I live abroad? Do you support diaspora circles?",
+      a: "Àjọṣe is Naira (₦) only and does not support foreign-currency or diaspora circles. Even if you live abroad, you must have a valid Nigerian BVN and an active Nigerian commercial bank account to create an account and join a circle."
     },
     {
       q: "What are the commercial platform fees?",

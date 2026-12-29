@@ -25,7 +25,7 @@ export default function CareersPage() {
           </span>
         </h1>
         <p className="text-lg md:text-xl text-[#0B3022]/75 leading-relaxed max-w-2xl mx-auto mb-10">
-          We are building the trust layer for collaborative group finance across Africa and the diaspora. Even when we don&apos;t have open roles listed, we love hearing from exceptional engineers and operators.
+          We are building the trust layer for collaborative Naira group finance in Nigeria. Even when we don&apos;t have open roles listed, we love hearing from exceptional engineers and operators.
         </p>
         <a
           href="mailto:ajoseapp@gmail.com?subject=Careers%20at%20Ajose"

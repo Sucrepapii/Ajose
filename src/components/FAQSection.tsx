@@ -47,9 +47,9 @@ const FAQS: FAQItem[] = [
     a: "Free to sign up with ₦0 monthly subscriptions and 0% deducted at payout. Contribution fees: Daily Ajo is a flat ₦100 per debit, Weekly Ajo is a flat ₦300 per debit, and Monthly Ajo is 2.0% per debit (strictly capped at ₦10,000 max per debit). Two ways to lower your monthly rate: (1) Automatic Referral Discount drops your fee from 2.0% down to 0.5% as referred friends become active, and (2) Organizers running 6+ active circles can request a custom volume rate (1.5% for 6 to 10 circles, 1.0% for 11+) via Support. Circle organizers may also set an optional 0% to 10% management fee, always shown before you accept an invite." 
   },
   { 
-    category: "Diaspora",
-    q: "Can Nigerians in the diaspora participate?", 
-    a: "Yes! Any Nigerian living abroad with an active Nigerian commercial bank account and a valid BVN can join and contribute seamlessly to Naira-denominated circles from anywhere in the world." 
+    category: "Eligibility",
+    q: "Can I use Àjọṣe if I live abroad? Do you support diaspora circles?", 
+    a: "Àjọṣe is Naira (₦) only and does not support foreign-currency or diaspora circles (no GBP, USD, CAD, or EUR). Even if you live abroad, you must have a valid Nigerian BVN and an active Nigerian commercial bank account to create an account and join a circle." 
   },
   { 
     category: "Circle Privacy",

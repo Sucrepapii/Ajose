@@ -23,6 +23,20 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
   },
+  async redirects() {
+    return [
+      {
+        source: '/diaspora',
+        destination: '/',
+        permanent: false,
+      },
+      {
+        source: '/diaspora/:path*',
+        destination: '/',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

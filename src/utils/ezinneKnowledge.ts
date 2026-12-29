@@ -233,7 +233,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
       "Funds are secured cleanly as official event escrow & group payment partner",
     ],
     cta: { label: "Explore Owambe Tables", href: "/owambe" },
-    followUps: ["What are the fees on Àjọṣe?", "How do I start a circle?", "Can diaspora friends contribute?"],
+    followUps: ["What are the fees on Àjọṣe?", "How do I start a circle?", "Can I use Àjọṣe from abroad?"],
   },
   {
     id: "referrals",
@@ -256,13 +256,13 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["in the diaspora", "live abroad", "outside nigeria", "from uk", "from us", "from canada", "living abroad", "overseas"],
     keywords: ["diaspora", "abroad", "uk", "usa", "us", "canada", "europe", "overseas", "international", "foreign", "japa"],
     answer:
-      "Yes! Nigerians in the diaspora (UK, US, Canada, Europe & anywhere worldwide) can participate seamlessly as long as you have an active Nigerian commercial bank account and a valid BVN.",
+      "We do not currently offer foreign-currency or diaspora circles. Àjọṣe operates in Naira (₦) only, and every user (even if living abroad) must have a valid Nigerian BVN and an active Nigerian commercial bank account to create an account and join any circle.",
     bullets: [
-      "Join trusted family or friend Ajo circles back home from anywhere in the world",
-      "Automated Naira direct debits run on your Nigerian bank account on schedule",
-      "Transparent receipts & real-time progress tracking without calling home to confirm",
+      "Naira (₦) only: GBP, USD, CAD, and EUR contributions are not supported",
+      "A valid Nigerian BVN is mandatory for everyone to open and verify an account",
+      "Contributions run via automated Naira direct debit on a Nigerian commercial bank account",
     ],
-    cta: { label: "Diaspora Guide", href: "/diaspora" },
+    cta: { label: "Create Account (BVN Required)", href: "/signup" },
     followUps: ["How does Mono Direct Debit work?", "Why is BVN required?", "Is there a mobile app?"],
   },
   {

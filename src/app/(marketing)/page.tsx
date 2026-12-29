@@ -68,7 +68,7 @@ export default function Home() {
                   Turn by turn, no wahala
                 </span>
                 <span className="text-xs sm:text-sm font-semibold text-[#F3EEE3]">
-                  Ajo for Home &amp; Diaspora
+                  Automated Naira Ajo
                 </span>
               </motion.div>
 
@@ -504,12 +504,6 @@ export default function Home() {
                   </span>
                 )
               )}
-              <Link
-                href="/diaspora"
-                className="px-4 py-2 rounded-full bg-[#0B3022] text-[#D4A843] text-xs font-bold hover:bg-[#134733] transition"
-              >
-                Save from Diaspora →
-              </Link>
               <Link
                 href="/pricing"
                 className="px-4 py-2 rounded-full border border-[#0B3022]/20 text-xs font-bold text-[#0B3022] hover:bg-[#F3EEE3] transition"

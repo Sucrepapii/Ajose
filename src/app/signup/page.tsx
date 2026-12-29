@@ -748,6 +748,9 @@ export default function SignupPage() {
                       account.
                     </span>
                   </h2>
+                  <p className="text-xs sm:text-sm text-[#0B3022]/70 mt-2">
+                    Naira (₦) only. A valid Nigerian BVN and Nigerian bank account are required (even if you live abroad).
+                  </p>
                 </div>
 
                 <button
@@ -1055,7 +1058,7 @@ export default function SignupPage() {
                         </span>
                       </div>
                       <p className="text-xs text-[#0B3022]/70 leading-snug">
-                        For your privacy, BVN OTP verification runs strictly inside your logged-in dashboard right after you sign in, unlocking your +30 Trust Score and circles.
+                        For your privacy, BVN OTP verification runs strictly inside your logged-in dashboard right after you sign in. A valid Nigerian BVN is required for every account (even if you live abroad), unlocking your +30 Trust Score and Naira circles.
                       </p>
                     </div>
                   </div>
