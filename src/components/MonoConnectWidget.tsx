@@ -332,7 +332,7 @@ export function MonoConnectWidget({
 
   const launchMono = () => {
     const rawKey = (process.env.NEXT_PUBLIC_MONO_PUBLIC_KEY || "").trim();
-    const monoPublicKey = rawKey.startsWith("live_pk_") ? rawKey : "live_pk_t1zbb1s1lakxunvxd82e";
+    const monoPublicKey = rawKey.startsWith("live_pk_") ? rawKey : "live_pk_gp0syenudh9b7omli17l";
 
     try {
       // Automatically ensure any injected Mono iframe has camera & media permissions
