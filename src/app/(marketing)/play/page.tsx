@@ -1,5 +1,5 @@
 import { createClient } from "@/utils/supabase/server";
-import { AjoGameEngine } from "@/components/game/AjoGameEngine";
+import { AjoGameLoader } from "@/components/game/AjoGameLoader";
 import { cleanAliasInput } from "@/utils/alias";
 
 export const dynamic = "force-dynamic";
@@ -31,8 +31,8 @@ export default async function PlayPage() {
   }
 
   return (
-    <main className="flex-1 bg-[#F3EEE3] text-[#0B3022] py-10 sm:py-14 md:py-16 px-4 sm:px-6 lg:px-10">
-      <AjoGameEngine defaultAlias={defaultAlias} referralCode={referralCode} />
+    <main className="flex-1 w-full bg-[#0B3022]">
+      <AjoGameLoader defaultAlias={defaultAlias} referralCode={referralCode} />
     </main>
   );
 }

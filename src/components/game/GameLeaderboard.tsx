@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Trophy, RefreshCw, ShieldCheck, MessageSquareWarning } from "lucide-react";
+import { Trophy, RefreshCw } from "lucide-react";
 import type { GameMode, LeaderboardEntry } from "@/data/ajoGameCards";
 
 interface GameLeaderboardProps {
@@ -70,148 +70,105 @@ export function GameLeaderboard({
     };
   }, [mode, refreshSignal]);
 
-  const rankBadge = (index: number) => {
-    if (index === 0) return "bg-[#D4A843] text-[#0B3022]";
-    if (index === 1) return "bg-slate-200 text-slate-900";
-    if (index === 2) return "bg-amber-700/20 text-amber-900";
-    return "bg-[#F3EEE3] text-[#0B3022]/75";
-  };
-
   return (
     <section
       id="leaderboard"
-      className="bg-white rounded-3xl border border-[#0B3022]/10 p-5 sm:p-8 shadow-[0_12px_32px_rgba(11,48,34,0.04)]"
+      className="bg-[#124A35]/65 rounded-[24px] border border-[#D4A843]/25 p-4 sm:p-5 text-[#F3EEE3]"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B3022]/[0.06] border border-[#0B3022]/10 text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#0B3022] mb-2">
-            <Trophy className="w-3.5 h-3.5 text-[#D4A843]" />
-            <span>Weekly Leaderboard {weekKey ? `• ${weekKey}` : ""}</span>
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <div className="min-w-0">
+          <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#D4A843] truncate">
+            Weekly Board {weekKey ? `• ${weekKey}` : ""}
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#0B3022] tracking-tight">
-            Top Circle Organizers
-          </h2>
-          <p className="text-xs sm:text-sm text-[#0B3022]/65 mt-1">
-            Resets every Monday at 12:00 AM WAT. Public @aliases only, zero cash wagering.
-          </p>
+          <h3 className="font-editorial text-2xl leading-tight text-[#F3EEE3]">
+            Top Circle Organisers
+          </h3>
         </div>
 
         <button
           type="button"
           onClick={() => loadLeaderboard(mode)}
           disabled={loading}
-          className="self-start sm:self-auto min-h-[40px] px-4 py-2 rounded-full border border-[#0B3022]/15 hover:border-[#D4A843] text-xs font-bold text-[#0B3022] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          aria-label="Refresh leaderboard"
+          className="min-h-[36px] min-w-[36px] rounded-full border border-[#D4A843]/25 hover:border-[#D4A843] flex items-center justify-center cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          <span>Refresh</span>
+          <RefreshCw className={`w-3.5 h-3.5 text-[#D4A843] ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
 
-      {/* Mode Switch Tabs */}
-      <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#F3EEE3] mb-6">
+      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#07241A] mb-4">
         <button
           type="button"
           onClick={() => setMode("manual")}
-          className={`min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+          className={`min-h-[36px] rounded-full text-[11px] font-mono font-bold transition cursor-pointer ${
             mode === "manual"
-              ? "bg-[#0B3022] text-[#D4A843] shadow-sm"
-              : "text-[#0B3022]/70 hover:text-[#0B3022]"
+              ? "bg-[#F3EEE3] text-[#07241A]"
+              : "text-[#F3EEE3]/65 hover:text-[#F3EEE3]"
           }`}
         >
-          <MessageSquareWarning className="w-4 h-4 shrink-0" />
-          <span className="truncate">WhatsApp Manual</span>
+          WhatsApp
         </button>
         <button
           type="button"
           onClick={() => setMode("auto")}
-          className={`min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+          className={`min-h-[36px] rounded-full text-[11px] font-mono font-bold transition cursor-pointer ${
             mode === "auto"
-              ? "bg-[#0B3022] text-[#D4A843] shadow-sm"
-              : "text-[#0B3022]/70 hover:text-[#0B3022]"
+              ? "bg-[#D4A843] text-[#07241A]"
+              : "text-[#F3EEE3]/65 hover:text-[#F3EEE3]"
           }`}
         >
-          <ShieldCheck className="w-4 h-4 shrink-0" />
-          <span className="truncate">Àjọṣe Auto Mode</span>
+          Auto Mode
         </button>
       </div>
 
       {loading ? (
-        <div className="space-y-3 py-4">
-          {[0, 1, 2, 3].map((row) => (
-            <div
-              key={row}
-              className="h-14 rounded-2xl bg-[#F3EEE3]/70 animate-pulse"
-            />
+        <div className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-12 rounded-2xl bg-[#07241A]/50 animate-pulse" />
           ))}
         </div>
       ) : tablePending ? (
-        <div className="rounded-2xl bg-[#F3EEE3]/60 border border-dashed border-[#0B3022]/20 p-8 text-center">
-          <Trophy className="w-8 h-8 text-[#D4A843] mx-auto mb-2" />
-          <p className="font-bold text-sm text-[#0B3022]">
-            Leaderboard is warming up!
-          </p>
-          <p className="text-xs text-[#0B3022]/65 mt-1 max-w-md mx-auto">
-            Play now and download/share your score card. Once the weekly leaderboard table is enabled in Supabase, scores appear here live.
+        <div className="rounded-2xl bg-[#07241A]/45 border border-dashed border-[#D4A843]/25 p-5 text-center">
+          <Trophy className="w-6 h-6 text-[#D4A843] mx-auto mb-2" />
+          <p className="text-xs text-[#F3EEE3]/75">
+            Leaderboard activates as soon as the migration is applied in Supabase.
           </p>
         </div>
       ) : entries.length === 0 ? (
-        <div className="rounded-2xl bg-[#F3EEE3]/60 border border-dashed border-[#0B3022]/20 p-8 text-center">
-          <Trophy className="w-8 h-8 text-[#D4A843] mx-auto mb-2" />
-          <p className="font-bold text-sm text-[#0B3022]">
-            No scores on the board yet this week!
-          </p>
-          <p className="text-xs text-[#0B3022]/65 mt-1">
-            Finish a 12-month run above to claim the #1 spot.
+        <div className="rounded-2xl bg-[#07241A]/45 border border-dashed border-[#D4A843]/25 p-5 text-center">
+          <p className="text-xs text-[#F3EEE3]/75">
+            No runs posted yet this week. Claim the #1 spot.
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {entries.map((entry, idx) => {
-            const isHighlighted = highlightEntryId === entry.id;
-            return (
-              <div
-                key={entry.id}
-                className={`flex items-center justify-between gap-3 p-3.5 sm:px-4 rounded-2xl border transition ${
-                  isHighlighted
-                    ? "bg-[#D4A843]/15 border-[#D4A843]"
-                    : "bg-[#FAF7F0] border-[#0B3022]/10"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-8 h-8 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${rankBadge(
-                      idx
-                    )}`}
-                  >
-                    {idx + 1}
+        <div className="space-y-2">
+          {entries.map((entry, idx) => (
+            <div
+              key={entry.id}
+              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border ${
+                highlightEntryId === entry.id
+                  ? "bg-[#D4A843]/20 border-[#D4A843]"
+                  : "bg-[#07241A]/55 border-[#F3EEE3]/10"
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-6 h-6 rounded-full bg-[#D4A843]/20 text-[#D4A843] font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
+                  {idx + 1}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#F3EEE3] truncate">
+                    @{entry.alias}
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-[#0B3022] truncate">
-                        @{entry.alias}
-                      </span>
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#0B3022]/10 text-[#0B3022] whitespace-nowrap">
-                        {entry.archetype_title}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[#0B3022]/60 mt-0.5">
-                      Month {entry.month_reached}/12 &bull; Trust {entry.trust_score} &bull;{" "}
-                      ₦{Math.round(Number(entry.pot_balance) || 0).toLocaleString("en-NG")}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <div className="font-black text-base sm:text-lg text-[#0B3022] tabular-nums">
-                    {entry.score.toLocaleString("en-NG")}
-                  </div>
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#0B3022]/50">
-                    pts
+                  <div className="text-[10px] text-[#F3EEE3]/55 truncate">
+                    {entry.archetype_title} • M{entry.month_reached}/12 • Trust {entry.trust_score}/100
                   </div>
                 </div>
               </div>
-            );
-          })}
+              <div className="font-bold text-sm text-[#D4A843] tabular-nums shrink-0">
+                {entry.score.toLocaleString("en-NG")}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </section>

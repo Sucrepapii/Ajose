@@ -7,11 +7,13 @@ import {
   ARCHETYPES,
   MAX_POT,
   TOTAL_MONTHS,
-  computeGameScore,
-  getCurrentNigeriaWeekKey,
-  pickArchetype,
   type GameMode,
 } from "@/data/ajoGameCards";
+import {
+  getCurrentNigeriaWeekKey,
+  pickArchetype,
+  score as computeGameScore,
+} from "@/lib/ajoGameEngine";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,7 @@ function getClientHash(req: NextRequest): string {
   const ua = (req.headers.get("user-agent") || "").slice(0, 80);
   return crypto
     .createHash("sha256")
-    .update(`ajose_game_v1:${ip}:${ua}`)
+    .update(`ajose_game_v2:${ip}:${ua}`)
     .digest("hex")
     .slice(0, 32);
 }
@@ -32,7 +34,8 @@ function isMissingTableError(error: { code?: string; message?: string } | null):
   return (
     error.code === "42P01" ||
     error.code === "PGRST205" ||
-    /ajo_game_scores/i.test(error.message || "") && /does not exist|schema cache/i.test(error.message || "")
+    (/ajo_game_scores/i.test(error.message || "") &&
+      /does not exist|schema cache/i.test(error.message || ""))
   );
 }
 
@@ -102,46 +105,65 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const rawAlias = String(body?.alias || "");
-    const cleanedAlias = cleanAliasInput(rawAlias);
+    const cleanedAlias = cleanAliasInput(String(body?.alias || ""));
     const aliasCheck = validateAlias(cleanedAlias);
 
     if (!aliasCheck.valid) {
       return NextResponse.json(
-        { error: aliasCheck.error || "Please choose a valid nickname (3–20 letters/numbers)." },
+        { error: aliasCheck.error || "Please choose a valid nickname (3 to 20 letters/numbers)." },
         { status: 400 }
       );
     }
 
     const mode: GameMode = body?.mode === "auto" ? "auto" : "manual";
-    const monthReached = Math.max(1, Math.min(TOTAL_MONTHS, Math.round(Number(body?.monthReached) || 1)));
-    const potBalance = Math.max(0, Math.min(MAX_POT, Math.round(Number(body?.potBalance) || 0)));
-    const peaceScore = Math.max(0, Math.min(100, Math.round(Number(body?.peaceScore) || 0)));
-    const trustScore = Math.max(300, Math.min(1000, Math.round(Number(body?.trustScore) || 300)));
-    const survived = Boolean(body?.survived) && monthReached === TOTAL_MONTHS && potBalance > 0 && peaceScore > 0;
+    const monthReached = Math.max(
+      1,
+      Math.min(TOTAL_MONTHS, Math.round(Number(body?.monthReached) || 1))
+    );
+    const potBalance = Math.max(
+      0,
+      Math.min(MAX_POT, Math.round(Number(body?.potBalance) || 0))
+    );
+    const peaceScore = Math.max(
+      0,
+      Math.min(100, Math.round(Number(body?.peaceScore) || 0))
+    );
+    const trustScore = Math.max(
+      0,
+      Math.min(100, Math.round(Number(body?.trustScore) || 0))
+    );
+    const survived =
+      Boolean(body?.survived) &&
+      monthReached === TOTAL_MONTHS &&
+      potBalance > 0 &&
+      peaceScore > 0 &&
+      trustScore > 0;
 
-    // Recompute score & archetype server-side so scores cannot be spoofed
+    // Recompute score & archetype server-side using the pure engine formula
+    const fakeHistory = Array.from({ length: monthReached }).map((_, idx) => ({
+      month: idx + 1,
+      cardId: `m${idx + 1}`,
+      character: "Circle",
+      choice: "A" as const,
+      style: "neutral" as const,
+      outcome: { pot: 0, peace: 0, trust: 0, line: "" },
+    }));
+    const status = survived ? "won" : "failed";
     const serverScore = computeGameScore({
-      survived,
-      monthReached,
-      potBalance,
-      peaceScore,
-      trustScore,
-      mode,
+      history: fakeHistory,
+      status,
+      trust: trustScore,
+      peace: peaceScore,
     });
-    const archetype = pickArchetype({
-      survived,
-      monthReached,
-      potBalance,
-      peaceScore,
-      trustScore,
-      mode,
+    const archetype = pickArchetype(fakeHistory, {
+      status,
+      trust: trustScore,
+      peace: peaceScore,
     });
     const safeArchetype = ARCHETYPES[archetype.id] || archetype;
     const weekKey = getCurrentNigeriaWeekKey();
     const clientHash = getClientHash(req);
 
-    // Optional logged-in user association (never returned publicly)
     let userId: string | null = null;
     try {
       const supabase = await createClient();
@@ -153,7 +175,6 @@ export async function POST(req: NextRequest) {
 
     const admin = createAdminClient();
 
-    // Basic anti-spam rate limit: max 8 submissions per client hash per hour
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { count: recentCount, error: rateErr } = await admin
       .from("ajo_game_scores")
@@ -164,7 +185,7 @@ export async function POST(req: NextRequest) {
     if (rateErr && isMissingTableError(rateErr)) {
       return NextResponse.json(
         {
-          error: "Leaderboard migration is pending setup. Your game score is saved locally so you can still share your card!",
+          error: "Leaderboard table is not enabled yet. You can still share your score card!",
           tablePending: true,
         },
         { status: 503 }
@@ -173,7 +194,7 @@ export async function POST(req: NextRequest) {
 
     if (typeof recentCount === "number" && recentCount >= 8) {
       return NextResponse.json(
-        { error: "Too many submissions this hour. Please wait a bit before submitting again." },
+        { error: "Too many submissions this hour. Please try again later." },
         { status: 429 }
       );
     }
@@ -204,7 +225,7 @@ export async function POST(req: NextRequest) {
       if (isMissingTableError(insertError)) {
         return NextResponse.json(
           {
-            error: "Leaderboard migration is pending setup. You can still share your score card!",
+            error: "Leaderboard table is not enabled yet. You can still share your score card!",
             tablePending: true,
           },
           { status: 503 }
@@ -212,12 +233,11 @@ export async function POST(req: NextRequest) {
       }
       console.error("Leaderboard POST error:", insertError);
       return NextResponse.json(
-        { error: "Could not save your score. Please try again." },
+        { error: "Could not post your score right now." },
         { status: 500 }
       );
     }
 
-    // Calculate player's current rank for this week & mode
     const { count: higherCount } = await admin
       .from("ajo_game_scores")
       .select("id", { count: "exact", head: true })
@@ -225,21 +245,16 @@ export async function POST(req: NextRequest) {
       .eq("mode", mode)
       .gt("score", serverScore);
 
-    const rank = (higherCount || 0) + 1;
-
     return NextResponse.json(
       {
         entry: inserted,
-        rank,
+        rank: (higherCount || 0) + 1,
         weekKey,
       },
       { status: 201 }
     );
   } catch (err) {
     console.error("Leaderboard POST exception:", err);
-    return NextResponse.json(
-      { error: "Invalid request payload." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 }

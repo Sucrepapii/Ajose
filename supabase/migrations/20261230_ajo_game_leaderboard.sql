@@ -1,17 +1,17 @@
 -- ============================================================================
 -- Àjọṣe Online Game: "No Wahala: Run the Circle" Weekly Leaderboard
--- Strictly free entertainment simulation (NO wagering, NO real-money prizes)
--- Only public @alias + game scores are returned via /api/game/leaderboard
+-- Free entertainment simulation only (NO wagering, NO real-money prizes)
+-- Trust Score is strictly 0..100 to match the Àjọṣe product screens
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS public.ajo_game_scores (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   alias TEXT NOT NULL,
   mode TEXT NOT NULL CHECK (mode IN ('manual', 'auto')),
-  score INTEGER NOT NULL CHECK (score >= 0 AND score <= 5000),
+  score INTEGER NOT NULL CHECK (score >= 0 AND score <= 3000),
   month_reached INTEGER NOT NULL CHECK (month_reached >= 1 AND month_reached <= 12),
-  trust_score INTEGER NOT NULL CHECK (trust_score >= 300 AND trust_score <= 1000),
-  pot_balance BIGINT NOT NULL CHECK (pot_balance >= 0 AND pot_balance <= 2000000),
+  trust_score INTEGER NOT NULL CHECK (trust_score >= 0 AND trust_score <= 100),
+  pot_balance BIGINT NOT NULL CHECK (pot_balance >= 0 AND pot_balance <= 1500000),
   peace_score INTEGER NOT NULL CHECK (peace_score >= 0 AND peace_score <= 100),
   archetype_id TEXT NOT NULL,
   archetype_title TEXT NOT NULL,
@@ -30,8 +30,6 @@ CREATE INDEX IF NOT EXISTS idx_ajo_game_scores_client_rate
 
 ALTER TABLE public.ajo_game_scores ENABLE ROW LEVEL SECURITY;
 
--- All reads/writes go through /api/game/leaderboard (service role) so user_id
--- and client_hash are never exposed to anonymous clients.
 DROP POLICY IF EXISTS "No direct anon access to ajo_game_scores" ON public.ajo_game_scores;
 CREATE POLICY "No direct anon access to ajo_game_scores"
   ON public.ajo_game_scores
