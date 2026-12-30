@@ -224,11 +224,9 @@ export function AjoGame({
         mode: gameState.mode,
       });
 
-      beatTimerRef.current = window.setTimeout(() => {
-        commitNextState(nextState);
-      }, 1150);
+      // Keep the outcome beat visible until the player taps or presses Enter/Space to advance.
     },
-    [phase, activeBeat, gameState, sound, commitNextState]
+    [phase, activeBeat, gameState, sound]
   );
 
   const activeCard = gameState.deck[gameState.month - 1];
@@ -484,6 +482,11 @@ export function AjoGame({
                     key={`beat-${gameState.month}`}
                     outcome={activeBeat.outcome}
                     mode={gameState.mode}
+                    isEnd={
+                      activeBeat.nextState.status === "won" ||
+                      activeBeat.nextState.status === "failed"
+                    }
+                    nextMonth={activeBeat.nextState.month}
                     onSkip={() => commitNextState(activeBeat.nextState)}
                   />
                 ) : (
