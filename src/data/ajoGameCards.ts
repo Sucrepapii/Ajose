@@ -978,7 +978,7 @@ export const GAME_CARDS: Card[] = [
         peace: 8,
         trust: 8,
         line: "You were already here. Welcome.",
-        chip: "Pilot starts Jan 2027",
+        chip: "Automated & transparent",
       },
     },
   },

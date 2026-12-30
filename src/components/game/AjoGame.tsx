@@ -413,7 +413,7 @@ export function AjoGame({
                 )}
 
                 <p className="text-[11px] text-[#0B3022]/50 mt-5 leading-snug">
-                  Free simulation. Not a real Ajo. Contributions on Àjọṣe start in January 2027.
+                  Free simulation. Not a real Ajo.
                 </p>
               </div>
             </motion.section>
@@ -660,7 +660,7 @@ export function AjoGame({
                 </div>
               </form>
 
-              {/* Secondary Pilot CTA (January 2027) */}
+              {/* Secondary Pilot CTA */}
               <div className="text-center pt-2 space-y-2">
                 <Link
                   href={signupHref}
@@ -676,7 +676,7 @@ export function AjoGame({
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
                 <p className="text-[11px] text-[#F3EEE3]/50 leading-snug">
-                  Free simulation. Not a real Ajo. Contributions on Àjọṣe start in January 2027.
+                  Free simulation. Not a real Ajo.
                 </p>
               </div>
             </motion.section>
