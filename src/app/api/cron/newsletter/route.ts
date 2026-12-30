@@ -249,9 +249,19 @@ async function handleDailyNewsletter(req: NextRequest) {
       </div>
 
       <!-- Call to Action Button -->
-      <div style="text-align: center; margin-bottom: 24px;">
+      <div style="text-align: center; margin-bottom: 20px;">
         <a href="https://ajose.ng/dashboard" style="display: inline-block; background-color: #0B3022; color: #D4A843; font-weight: 800; font-size: 14px; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 4px 14px rgba(11, 48, 34, 0.2);">
           Open Your Àjọṣe Dashboard →
+        </a>
+      </div>
+
+      <!-- Play Game Teaser -->
+      <div style="text-align: center; background-color: #FAF7F0; border: 1px solid rgba(212, 168, 67, 0.35); border-radius: 16px; padding: 16px 18px; margin-bottom: 24px;">
+        <p style="margin: 0 0 8px 0; font-size: 13px; color: #0B3022; font-weight: 700;">
+          🎮 Take a 2-minute break: Can you survive 12 months of Nigerian Ajo?
+        </p>
+        <a href="https://ajose.ng/play?utm_source=daily_pulse" style="display: inline-block; color: #8A6417; font-size: 13px; font-weight: 800; text-decoration: underline;">
+          Play &ldquo;No Wahala: Run the Circle&rdquo; &amp; Beat the Leaderboard →
         </a>
       </div>
 

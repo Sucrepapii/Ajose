@@ -109,6 +109,12 @@ export function MarketingFooter() {
               </li>
               <li><Link href="/#how-it-works" className="text-[#F3EEE3]/65 hover:text-[#D4A843] transition-colors">How it Works</Link></li>
               <li>
+                <Link href="/play" className="text-[#F3EEE3]/75 hover:text-[#D4A843] transition-colors inline-flex items-center gap-1.5">
+                  <span>Play Ajo Game</span>
+                  <span className="text-[10px] bg-[#D4A843]/15 text-[#D4A843] border border-[#D4A843]/35 px-1.5 py-0.5 rounded-full font-bold">New</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/referrals" className="text-[#F3EEE3]/65 hover:text-[#D4A843] transition-colors flex items-center gap-1.5">
                   <span>Referral Program</span>
                   <span className="text-[10px] bg-[#D4A843]/15 text-[#D4A843] border border-[#D4A843]/35 px-1.5 py-0.5 rounded-full font-bold">Earn</span>

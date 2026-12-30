@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X, ArrowRight, Home, HelpCircle, Sparkles, Shield, User, Globe, Smartphone, PartyPopper } from "lucide-react";
+import { Menu, X, ArrowRight, Home, HelpCircle, Sparkles, Shield, User, Smartphone, PartyPopper, Gamepad2 } from "lucide-react";
 import { isOwambeExpired } from "@/utils/owambeConfig";
 
 
@@ -51,6 +51,10 @@ export function MarketingNavClient({ isLoggedIn }: MarketingNavClientProps) {
         </Link>
         <Link className="text-xs xl:text-sm font-medium hover:text-[#D4A843] transition-colors text-[#F3EEE3] whitespace-nowrap" href="/about">
           About
+        </Link>
+        <Link className="text-xs xl:text-sm font-bold hover:text-[#f4d388] transition-colors text-[#D4A843] flex items-center gap-1.5 whitespace-nowrap" href="/play">
+          <Gamepad2 className="h-3.5 w-3.5" />
+          <span>Play</span>
         </Link>
         {!isOwambeExpired() && (
           <Link 
@@ -184,6 +188,17 @@ export function MarketingNavClient({ isLoggedIn }: MarketingNavClientProps) {
               >
                 <Shield className="h-5 w-5 text-[#C5A059]" />
                 <span>About Àjọṣe</span>
+              </Link>
+              <Link
+                href="/play"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between px-4 py-3 rounded-xl text-[#D4A843] hover:bg-white/10 font-bold transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <Gamepad2 className="h-5 w-5 text-[#D4A843]" />
+                  <span>Play</span>
+                </div>
+                <span className="text-[10px] bg-[#D4A843]/20 text-[#D4A843] px-2 py-0.5 rounded-full font-mono uppercase">Game</span>
               </Link>
               {!isOwambeExpired() && (
                 <Link

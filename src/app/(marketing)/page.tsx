@@ -505,6 +505,12 @@ export default function Home() {
                 )
               )}
               <Link
+                href="/play"
+                className="px-4 py-2 rounded-full bg-[#0B3022] text-[#D4A843] text-xs font-bold hover:bg-[#134733] transition"
+              >
+                Play the Ajo Game →
+              </Link>
+              <Link
                 href="/pricing"
                 className="px-4 py-2 rounded-full border border-[#0B3022]/20 text-xs font-bold text-[#0B3022] hover:bg-[#F3EEE3] transition"
               >
