@@ -60,7 +60,7 @@ export function AjoseConciergeDock({
         label: "Link Bank & Mono Mandate",
         subtitle: "Enable hands-free auto-debit sweeps",
         done: bankLinked && mandateApproved,
-        href: "/dashboard/settings",
+        href: "/dashboard/verify",
       },
       {
         id: "circle",

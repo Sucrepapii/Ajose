@@ -78,6 +78,8 @@ const AJOSE_DOMAIN_ANCHORS = new Set([
   "bank", "banks", "gtbank", "zenith", "access", "uba", "wema", "kuda", "opay", "nuban", "naira",
   "safe", "safety", "secure", "security", "legit", "scam", "ndpr", "encrypt", "custody", "money", "held",
   "leave", "exit", "quit", "cancel", "chat", "blog", "newsletter", "feedback", "whatsapp",
+  "solo", "pots", "vault", "vaults", "game", "play", "no wahala", "leaderboard",
+  "settings", "dashboard", "profile", "link", "where", "navigate", "find",
 ]);
 
 const KNOWLEDGE_BASE: KnowledgeEntry[] = [
@@ -147,7 +149,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
   {
     id: "alias_privacy",
     pose: "bvn",
-    phrases: ["real name", "public alias", "hide my name", "can members see my name", "anonymous", "change my alias", "privacy in chat"],
+    phrases: ["real name", "public alias", "hide my name", "can members see my name", "anonymous", "privacy in chat"],
     keywords: ["alias", "nickname", "handle", "username", "name", "private", "privacy", "hidden", "visible", "cooldown", "chat"],
     answer:
       "Àjọṣe is privacy-first by design: other circle members and in-app group chat ONLY see your chosen public @alias (like @GoldenSaver_24), never your legal name or bank account number.",
@@ -162,7 +164,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
   {
     id: "mono_direct_debit",
     pose: "bank",
-    phrases: ["direct debit", "auto debit", "automated sweep", "link my bank", "link bank account", "50 naira", "mandate", "supported banks", "which banks"],
+    phrases: ["direct debit", "auto debit", "automated sweep", "50 naira", "supported banks", "which banks", "how does mono work"],
     keywords: ["mono", "mandate", "debit", "sweep", "sweeps", "bank", "banks", "nibss", "gtbank", "zenith", "access", "uba", "wema", "kuda", "opay", "autopilot", "transfer", "reauth"],
     answer:
       "Àjọṣe connects securely to Nigerian commercial banks through Mono Open Banking & NIBSS e-Mandates. Once you authorize your Direct Debit mandate (verified with a quick bank transfer), contributions are swept automatically on schedule.",
@@ -211,14 +213,73 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     phrases: ["trust score", "credit score", "how do i increase", "early turn", "turn 1", "platinum", "elite status"],
     keywords: ["trust", "score", "credit", "points", "rating", "reputation", "platinum", "elite", "turn", "turns", "slot", "position"],
     answer:
-      "Your Àjọṣe Trust Score measures your financial reliability across every circle you join. Paying on time unlocks earlier payout turns and high-value circles (up to ₦10,000,000+).",
+      "Your Àjọṣe Trust Score runs from 0 to 100 and measures your financial reliability across every circle you join:",
     bullets: [
-      "Verify BVN via OTP and approve your Mono Mandate to earn instant starter Trust Score boosts",
-      "On-time sweeps steadily elevate your reputation tier across circles",
-      "Defaults immediately deduct 50 points and restrict entry into premium circles",
+      "+30 pts: Verify your BVN and link your Nigerian bank account in Verify Identity",
+      "+30 pts: Authorize your Mono Direct Debit mandate",
+      "+10 pts: Join an active Ajo circle (+5 pts per successful auto-debit sweep, up to 100)",
     ],
-    cta: { label: "Explore Features", href: "/features" },
-    followUps: ["How do you stop defaulters?", "Why is BVN required?", "How do I get started?"],
+    cta: { label: "View Trust Score in Settings", href: "/dashboard/settings" },
+    followUps: ["Where do I link my bank?", "How do you stop defaulters?", "How do I get started?"],
+  },
+  {
+    id: "where_to_link_bank",
+    pose: "bank",
+    phrases: ["where do i link my bank", "how do i link my bank", "link my bank", "link bank account", "where to link bank", "where is mono", "where do i verify", "where is bvn", "link bank", "direct debit setup", "cant find bank"],
+    keywords: ["where", "locate", "find", "link", "mandate", "connect", "verify", "bvn", "settings"],
+    answer:
+      "Both BVN OTP verification AND Mono bank linking / Direct Debit mandate setup live in the same page: Dashboard → Verify Identity (not Settings).",
+    bullets: [
+      "On desktop: click 'Verify Identity' in the left sidebar",
+      "On mobile: tap Ezinne's floating Setup pill and choose 'Link Bank & Mono Mandate' to jump straight there",
+      "To edit your @alias or view your Trust Score breakdown, go to Dashboard → Profile & Settings",
+    ],
+    cta: { label: "Go to Verify Identity", href: "/dashboard/verify" },
+    followUps: ["Where do I change my @alias?", "How does Mono Direct Debit work?", "What if my BVN is locked?"],
+  },
+  {
+    id: "solo_pots",
+    pose: "bank",
+    phrases: ["solo pot", "solo pots", "solo savings", "personal vault", "locked pot", "save alone"],
+    keywords: ["solo", "pots", "vault", "vaults", "alone", "hard lock", "maturity"],
+    answer:
+      "Àjọṣe Solo Pots are invite-only hard-locked personal vaults for 3, 6, 9, or 12 months with a flat ₦200 fee per contribution and 0% withdrawal fee at maturity.",
+    bullets: [
+      "Strict hard lock (no early break) so you hit your exact maturity goal",
+      "Contributions range from ₦1,000 minimum to ₦20,000,000 maximum",
+      "Invite-only: once enabled for your account by Admin, Solo Pots appear directly in your Dashboard",
+    ],
+    cta: { label: "Open Solo Pots", href: "/dashboard/solo-pots" },
+    followUps: ["How do I start a circle?", "What are the fees?", "Contact Support"],
+  },
+  {
+    id: "play_game",
+    pose: "celebrate",
+    phrases: ["play game", "ajo game", "no wahala game", "run the circle", "online game", "leaderboard"],
+    keywords: ["game", "play", "leaderboard", "archetype", "score", "quiz", "challenge"],
+    answer:
+      "You can play 'No Wahala: Run the Circle' free at ajose.ng/play with no login required! Try surviving 12 months of Nigerian Ajo drama across 60 shuffled scenarios, then replay in Àjọṣe Auto Mode.",
+    bullets: [
+      "Includes 60 unique scenarios with randomized Nigerian names every fresh run",
+      "Compete on the weekly leaderboard using a public @alias (zero wagering or cash prizes)",
+      "Download & share your custom result card directly to WhatsApp",
+    ],
+    cta: { label: "Play Now at /play", href: "/play" },
+    followUps: ["How does Àjọṣe work?", "What are the fees?", "How do I sign up?"],
+  },
+  {
+    id: "settings_profile",
+    pose: "bvn",
+    phrases: ["change my alias", "change alias", "how do i change my alias", "update my alias", "update alias", "edit profile", "change my nickname", "where is settings"],
+    keywords: ["settings", "profile", "alias", "nickname", "change", "edit", "delete"],
+    answer:
+      "You can update your public @alias (once every 30 days), view your 0 to 100 Trust Score breakdown, or manage your account inside Dashboard → Profile & Settings.",
+    bullets: [
+      "Your @alias hides your real legal name from peers inside circles and chat",
+      "To verify your BVN or link your bank mandate, head to Dashboard → Verify Identity instead",
+    ],
+    cta: { label: "Open Profile & Settings", href: "/dashboard/settings" },
+    followUps: ["Where do I link my bank?", "Why is BVN required?", "Contact Support"],
   },
   {
     id: "owambe_tables",

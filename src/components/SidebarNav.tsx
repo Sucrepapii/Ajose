@@ -55,8 +55,8 @@ export function SidebarNav({
     { href: "/dashboard/chat", label: "Circle Chats", icon: MessageCircle, badge: chatUnread },
     { href: "/dashboard/transactions", label: "Transactions", icon: ArrowRightLeft, tourClass: "tour-desktop-transactions" },
     { href: "/dashboard/referrals", label: "Refer & Earn", icon: Gift },
-    { href: "/dashboard/verify", label: "Verify Identity", icon: ShieldCheck, tourClass: "tour-desktop-verify" },
-    { href: "/dashboard/settings", label: "Profile & Bank", icon: Settings, tourClass: "tour-desktop-link-bank" },
+    { href: "/dashboard/verify", label: "Verify Identity", icon: ShieldCheck, tourClass: "tour-desktop-verify tour-desktop-link-bank" },
+    { href: "/dashboard/settings", label: "Profile & Settings", icon: Settings },
     { href: "/dashboard/support", label: "Help & Support", icon: HelpCircle },
     { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquare },
   ];

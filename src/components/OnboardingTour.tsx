@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Sparkles, X, CheckCircle2 } from "lucide-react";
 
@@ -14,6 +15,8 @@ interface TourStep {
   desktopSelector?: string;
   mobileSelector?: string;
   ctaLabel?: string;
+  href?: string;
+  hrefLabel?: string;
 }
 
 interface SpotlightRect {
@@ -67,44 +70,52 @@ export function OnboardingTour({
       badge: "STEP 2 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
       title: "Verify Your BVN Once",
       content:
-        "Quick, encrypted identity verification via Mono Open Banking. Once verified, you earn your Trust Badge, join circles faster, and unlock automated payouts with zero stories.",
+        "Quick, encrypted identity verification via Mono Open Banking. Go to Verify Identity to unlock your Trust Score badge and automated payouts.",
       pose: "/guide/ezinne-bvn.webp",
       poseAlt: "Ezinne giving a confident thumbs-up beside the BVN verification shield",
       desktopSelector: ".tour-desktop-verify",
       mobileSelector: ".tour-mobile-verify",
+      href: "/dashboard/verify",
+      hrefLabel: "Open Verify Identity",
     },
     {
       id: "bank",
       badge: "STEP 3 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
       title: "Link Your Bank & Auto-Debit",
       content:
-        "Connect the bank account you want to contribute from and receive payouts into. Approve your NIBSS Direct Debit mandate once so your circle runs on autopilot.",
+        "Also inside Verify Identity: connect your Nigerian bank account and approve your Direct Debit mandate once so contributions run on autopilot.",
       pose: "/guide/ezinne-bank.webp",
       poseAlt: "Ezinne gesturing toward the bank link and auto-debit card",
       desktopSelector: ".tour-desktop-link-bank",
       mobileSelector: ".tour-mobile-link-bank",
+      href: "/dashboard/verify",
+      hrefLabel: "Link Bank Now",
     },
     {
       id: "groups",
       badge: "STEP 4 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
       title: "Create or Join a Circle",
       content:
-        "Start a Daily, Weekly, or Monthly Ajo circle with your trusted squad, or paste an invite link to pick your turn slot and start stacking together.",
+        "Start a Daily, Weekly, or Monthly Ajo circle with your trusted squad, or paste an invite link to pick your turn slot and start rotating together.",
       pose: "/guide/ezinne-welcome.webp",
       poseAlt: "Ezinne cradling the Àjọṣe pot ready to launch your circle",
       desktopSelector: ".tour-desktop-create-group",
       mobileSelector: ".tour-mobile-create-group",
+      href: "/dashboard/groups",
+      hrefLabel: "Go to My Groups",
     },
     {
       id: "transactions",
       badge: "STEP 5 OF 5 • EZINNE • ÀJỌṢẸ CONCIERGE",
       title: "Track Every Sweep & Payout",
       content:
-        "Watch every automated contribution, 48-hour NIBSS clearance, and rotational payout live in your ledger. I'll stay tucked in the bottom corner whenever you need me!",
+        "Watch every automated contribution and rotational payout live in your ledger. I'll stay tucked in the bottom corner whenever you need a direct link!",
       pose: "/guide/ezinne-celebrate.webp",
       poseAlt: "Ezinne celebrating with the glowing Àjọṣe pot and golden confetti",
       desktopSelector: ".tour-desktop-transactions",
       mobileSelector: ".tour-mobile-transactions",
+      href: "/dashboard/transactions",
+      hrefLabel: "View Transactions",
       ctaLabel: "Finish Tour",
     },
   ];
@@ -412,6 +423,19 @@ export function OnboardingTour({
                 <p className="mt-2 text-sm text-[#F3EEE3]/85 leading-relaxed">
                   {activeStep.content}
                 </p>
+
+                {activeStep.href && activeStep.hrefLabel && (
+                  <div className="mt-3">
+                    <Link
+                      href={activeStep.href}
+                      onClick={closeTour}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F3EEE3]/10 hover:bg-[#F3EEE3]/20 border border-[#D4A843]/40 text-xs font-bold text-[#D4A843] transition-colors"
+                    >
+                      <span>{activeStep.hrefLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                )}
 
                 {/* Step progress dots */}
                 <div className="flex items-center gap-1.5 mt-4">
