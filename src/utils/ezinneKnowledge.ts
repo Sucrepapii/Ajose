@@ -79,24 +79,39 @@ const AJOSE_DOMAIN_ANCHORS = new Set([
   "safe", "safety", "secure", "security", "legit", "scam", "ndpr", "encrypt", "custody", "money", "held",
   "leave", "exit", "quit", "cancel", "chat", "blog", "newsletter", "feedback", "whatsapp",
   "solo", "pots", "vault", "vaults", "game", "play", "no wahala", "leaderboard",
-  "settings", "dashboard", "profile", "link", "where", "navigate", "find",
+  "settings", "dashboard", "profile", "link", "signin", "sign in", "about", "founder", "owner", "company", "forgot", "reset",
 ]);
 
 const KNOWLEDGE_BASE: KnowledgeEntry[] = [
   {
     id: "what_is_ajose",
     pose: "welcome",
-    phrases: ["what is ajose", "about ajose", "how does ajose work", "explain ajose", "tell me about ajose", "what does this app do", "what does ajose do"],
+    phrases: ["what is ajose", "how does ajose work", "how does it work", "explain ajose", "what does this app do", "what does ajose do"],
     keywords: ["ajose", "ajoshe", "ajo", "esusu", "adashi", "overview", "platform", "app", "work", "works"],
     answer:
-      "Àjọṣe is Nigeria's automated rotating savings (Ajo / Esusu / Adashi) and group table-funding platform. Instead of chasing friends on WhatsApp or tracking spreadsheets, Àjọṣe automates contributions via Mono Direct Debit, verifies every member with BVN OTP, protects circles with a 15% Defaulter Reserve, and pays each member's full pot straight to their Nigerian bank account. Turn by turn, no wahala.",
+      "Àjọṣe is Nigeria's automated rotating contribution (Ajo / Esusu / Adashi) platform. Instead of chasing friends on WhatsApp or tracking spreadsheets, Àjọṣe automates Naira contributions via bank Direct Debit, verifies every member with BVN OTP, and pays each member's full pot straight to their Nigerian bank account. Turn by turn, no wahala.",
     bullets: [
-      "Private, invite-only Daily, Weekly, or Monthly Ajo circles",
-      "Automated Mono Direct Debit sweeps + direct bank payouts",
-      "Built-in @alias privacy, Trust Score & Owambe Table Funds",
+      "Private, invite-only Daily, Weekly, or Monthly Naira Ajo circles",
+      "Automated bank debits and direct payouts to your Nigerian bank account",
+      "Built-in @alias privacy, 0 to 100 Trust Score & Owambe Table Funds",
     ],
     cta: { label: "See How It Works", href: "/how-it-works" },
-    followUps: ["How do you stop defaulters?", "What are the fees?", "How do I start a circle?"],
+    followUps: ["About Àjọṣe", "What are the fees?", "How do I sign up?"],
+  },
+  {
+    id: "about_ajose",
+    pose: "welcome",
+    phrases: ["about ajose", "tell me about ajose", "who owns ajose", "who built ajose", "who is behind ajose", "ajose story", "ajose company", "founder of ajose", "our story"],
+    keywords: ["about", "founder", "owner", "owns", "company", "team", "mission", "story", "registered", "cac"],
+    answer:
+      "Àjọṣe (Àjọṣe Technologies, BN: 9965199) is a Nigerian fintech platform built to modernize trusted traditional Ajo / Esusu circles with transparent automation, BVN verification, and zero WhatsApp chasing.",
+    bullets: [
+      "Naira (₦) only, built for trusted Nigerian circles with valid BVN verification",
+      "Àjọṣe means 'let's do it together' in Yoruba",
+      "Visit our About page to read our mission, story, and principles",
+    ],
+    cta: { label: "Read About Àjọṣe", href: "/about" },
+    followUps: ["How does Àjọṣe work?", "How do I sign up?", "Contact Support"],
   },
   {
     id: "fees_pricing",
@@ -226,7 +241,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     id: "where_to_link_bank",
     pose: "bank",
     phrases: ["where do i link my bank", "how do i link my bank", "link my bank", "link bank account", "where to link bank", "where is mono", "where do i verify", "where is bvn", "link bank", "direct debit setup", "cant find bank"],
-    keywords: ["where", "locate", "find", "link", "mandate", "connect", "verify", "bvn", "settings"],
+    keywords: ["mandate", "connect", "link"],
     answer:
       "Both BVN OTP verification AND Mono bank linking / Direct Debit mandate setup live in the same page: Dashboard → Verify Identity (not Settings).",
     bullets: [
@@ -403,24 +418,52 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
   {
     id: "signup_onboarding",
     pose: "welcome",
-    phrases: ["how do i start", "how to sign up", "how do i register", "get started", "create an account", "how long does signup take"],
-    keywords: ["signup", "register", "registration", "onboard", "onboarding", "account", "login", "started", "begin", "steps"],
+    phrases: ["sign up", "signup", "how do i sign up", "where do i sign up", "how do i start", "how to sign up", "how do i register", "get started", "create an account", "create account", "join ajose", "open an account", "how long does signup take"],
+    keywords: ["signup", "sign up", "register", "registration", "onboard", "onboarding", "started", "begin", "steps"],
     answer:
-      "Getting started on Àjọṣe takes under 2 minutes:",
+      "Getting started on Àjọṣe takes under 2 minutes (Naira only, valid Nigerian BVN required even if living abroad):",
     bullets: [
-      "1. Sign up free at ajose.ng/signup with your name, private @alias, email, phone & password",
+      "1. Sign up free at ajose.ng/signup (or Continue with Google / Apple)",
       "2. Confirm your email and enter your dashboard",
-      "3. Complete the quick 30-second Mono BVN OTP popup (+30 Trust Score)",
-      "4. Link your Nigerian bank account, authorize Direct Debit & create or join a circle!",
+      "3. Complete the quick 30-second BVN OTP popup",
+      "4. Link your Nigerian bank account & Direct Debit inside Verify Identity, then create or join a circle!",
     ],
     cta: { label: "Create Free Account", href: "/signup" },
-    followUps: ["Why is BVN required?", "What are the fees?", "Which Nigerian banks work?"],
+    followUps: ["Where do I log in?", "Where do I link my bank?", "What are the fees?"],
+  },
+  {
+    id: "login_account",
+    pose: "welcome",
+    phrases: ["log in", "login", "sign in", "signin", "where do i log in", "how do i log in", "where is login", "access my account"],
+    keywords: ["login", "log in", "signin", "sign in"],
+    answer:
+      "You can sign back in to your Àjọṣe account at ajose.ng/login using your email and password, or Continue with Google / Apple.",
+    bullets: [
+      "Forgot your password? Use the reset link at /forgot-password",
+      "Already signed in? Head straight to /dashboard",
+    ],
+    cta: { label: "Go to Login", href: "/login" },
+    followUps: ["Forgot password", "How do I sign up?", "Where do I link my bank?"],
+  },
+  {
+    id: "forgot_password",
+    pose: "bvn",
+    phrases: ["forgot password", "reset password", "lost password", "change password", "cant log in", "can't log in", "cannot log in"],
+    keywords: ["forgot", "reset", "password"],
+    answer:
+      "No worries! You can request a fresh password reset link right at ajose.ng/forgot-password using the email linked to your account.",
+    bullets: [
+      "Signed up with Google or Apple? Use that same button on /login instead of a password",
+      "Still stuck? Email hello@ajose.ng or reach us via /contact",
+    ],
+    cta: { label: "Reset Password", href: "/forgot-password" },
+    followUps: ["Go to Login", "Contact Support", "How do I sign up?"],
   },
   {
     id: "support_account_deletion",
     pose: "welcome",
-    phrases: ["contact support", "customer service", "help desk", "delete my account", "close my account", "forgot password", "reset password", "social media", "instagram", "twitter"],
-    keywords: ["support", "contact", "help", "email", "delete", "close", "reset", "instagram", "twitter", "feedback", "reach", "issue", "problem"],
+    phrases: ["contact support", "customer service", "help desk", "delete my account", "close my account", "social media", "instagram", "twitter"],
+    keywords: ["support", "contact", "help", "email", "delete", "close", "instagram", "twitter", "feedback", "reach", "issue", "problem"],
     answer:
       "Need human support, account help, or want to leave feedback? Our team is always ready to help:",
     bullets: [
