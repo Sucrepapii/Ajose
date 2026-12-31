@@ -102,7 +102,7 @@ export const ARCHETYPES: Record<string, Archetype> = {
   },
 };
 
-export const GAME_CARDS: Card[] = [
+export const BASE_GAME_CARDS: Card[] = [
   // ================= FIXED MONTH 1 =================
   {
     id: "tunde_no_bvn",
@@ -983,3 +983,7 @@ export const GAME_CARDS: Card[] = [
     },
   },
 ];
+
+import { EXTRA_GAME_CARDS } from "@/data/ajoGameCardsExtra";
+
+export const GAME_CARDS: Card[] = [...BASE_GAME_CARDS, ...EXTRA_GAME_CARDS];

@@ -70,6 +70,7 @@ export function AjoGame({
   const [deltas, setDeltas] = useState<MeterDeltas | null>(null);
   const [playedAuto, setPlayedAuto] = useState(false);
   const [bestScore, setBestScore] = useState(0);
+  const [recentCardIds, setRecentCardIds] = useState<string[]>([]);
   const [preservedRef, setPreservedRef] = useState<string | null>(null);
 
   // Weekly leaderboard state (collapsed gracefully below stage so game stays focused)
@@ -90,6 +91,7 @@ export function AjoGame({
       const stats = readBestStats();
       setBestScore(stats.bestScore);
       setPlayedAuto(stats.playedAuto);
+      setRecentCardIds(stats.recentCardIds);
       try {
         const params = new URLSearchParams(window.location.search);
         const ref = params.get("ref");
@@ -121,7 +123,21 @@ export function AjoGame({
   const startRun = (mode: GameMode, reuseSeed?: number) => {
     clearBeatTimer();
     const seed = reuseSeed ?? randomSeed();
-    setGameState(createRun(seed, mode));
+    // Pass recentCardIds only on fresh runs so Auto Mode replay keeps the exact same cards & names
+    const nextRun = createRun(
+      seed,
+      mode,
+      undefined,
+      reuseSeed !== undefined ? [] : recentCardIds
+    );
+    setGameState(nextRun);
+    if (reuseSeed === undefined) {
+      const seenNow = nextRun.deck
+        .filter((c) => !c.fixedMonth)
+        .map((c) => c.id);
+      const saved = saveBestStats({ recentCardIds: seenNow });
+      setRecentCardIds(saved.recentCardIds);
+    }
     setActiveBeat(null);
     setDeltas(null);
     setSavedRank(null);

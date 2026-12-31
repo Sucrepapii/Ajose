@@ -14,21 +14,41 @@ import {
   score,
 } from "../ajoGameEngine";
 
-// 1. Deck integrity: 20 cards total, fixed month 1 & 12, deterministic seed
-assert.equal(GAME_CARDS.length, 20, "Pool must have exactly 20 cards");
+// 1. Deck integrity: 60 unique cards total, fixed month 1 & 12, deterministic seed
+assert.equal(GAME_CARDS.length, 60, "Pool must have exactly 60 cards");
+assert.equal(
+  new Set(GAME_CARDS.map((c) => c.id)).size,
+  60,
+  "All 60 card IDs must be unique"
+);
 const runA = createRun(12345, "manual");
 const runB = createRun(12345, "manual");
+const runC = createRun(98765, "manual");
 assert.equal(runA.deck.length, TOTAL_MONTHS, "Deck must have 12 cards");
 assert.deepEqual(
+  runA.deck.map((c) => `${c.id}:${c.character}:${c.setup}`),
+  runB.deck.map((c) => `${c.id}:${c.character}:${c.setup}`),
+  "Same seed must produce identical deck order and randomized names/amounts"
+);
+assert.notDeepEqual(
   runA.deck.map((c) => c.id),
-  runB.deck.map((c) => c.id),
-  "Same seed must produce identical deck order"
+  runC.deck.map((c) => c.id),
+  "Different seeds should draw different card decks"
 );
 assert.equal(runA.deck[0].fixedMonth, 1, "Month 1 must be fixed Brother Tunde");
+assert.equal(runA.deck[0].character, "Brother Tunde");
 assert.equal(runA.deck[11].fixedMonth, 12, "Month 12 must be fixed Rival Circle");
+assert.equal(runA.deck[11].character, "The rival circle");
 assert.equal(runA.pot, STARTING_POT);
 assert.equal(runA.peace, STARTING_PEACE);
 assert.equal(runA.trust, STARTING_TRUST);
+
+// Recent card avoidance prioritizes unseen cards
+const recentIds = runA.deck.filter((c) => !c.fixedMonth).map((c) => c.id);
+const runFresh = createRun(55555, "manual", GAME_CARDS, recentIds);
+const overlapCount = runFresh.deck
+  .filter((c) => !c.fixedMonth && recentIds.includes(c.id)).length;
+assert.equal(overlapCount, 0, "With 60 cards, next fresh run must have zero repeats");
 
 // 2. End conditions
 assert.equal(isGameOver({ pot: 1000, peace: 10, trust: 10 }), false);
