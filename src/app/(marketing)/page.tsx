@@ -21,6 +21,7 @@ import { FAQSection } from "@/components/FAQSection";
 import { InviteCodeModal } from "@/components/InviteCodeModal";
 import { PotPreviewCalculator } from "@/components/PotPreviewCalculator";
 import { LandingRetentionBar } from "@/components/LandingRetentionBar";
+import { NewYear2027Modal } from "@/components/NewYear2027Modal";
 import { trackEvent } from "@/components/Analytics";
 
 const fadeIn: Variants = {
@@ -563,6 +564,7 @@ export default function Home() {
 
       <InviteCodeModal open={inviteModalOpen} onClose={() => setInviteModalOpen(false)} />
       <LandingRetentionBar onOpenInvite={() => setInviteModalOpen(true)} />
+      <NewYear2027Modal />
     </main>
   );
 }
